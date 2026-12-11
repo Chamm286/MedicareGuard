@@ -18,6 +18,8 @@ test("high-volume sensitive exports produce a deterministic SOC alert", () => {
   assert.ok(result.riskScore >= 80);
   assert.equal(result.severity, "critical");
   assert.equal(result.highSensitivityEvents, 38);
+  assert.equal(result.successEventCount, 38);
+  assert.equal(result.failedEventCount, 0);
   assert.ok(result.eventDeviation >= 4);
   assert.equal("subjects" in result, false);
 });
@@ -49,7 +51,27 @@ test("behavioral scoring uses the maximum per-actor baseline deviation", () => {
 
 test("invalid telemetry is rejected rather than scored as a safe default", () => {
   assert.throws(() => scoreDataExfiltration([{ event_count: "NaN" }]), /invalid numeric values/);
+  assert.throws(() => scoreDataExfiltration([{ event_count: 1, failed_event_count: -1 }]), /invalid numeric values/);
   assert.throws(() => scoreDataExfiltration({ event_count: 5 }), /must be an array/);
+});
+
+test("failed and cancelled access attempts contribute to detection risk", () => {
+  const result = scoreDataExfiltration([{
+    role_name: "viewer",
+    resource_category: "medical",
+    event_count: 20,
+    success_event_count: 10,
+    failed_event_count: 6,
+    cancelled_event_count: 4,
+    exported_bytes: 4096,
+    baseline_events_per_day: 20,
+    baseline_bytes_per_day: 65536,
+  }]);
+
+  assert.equal(result.successEventCount, 10);
+  assert.equal(result.failedEventCount, 6);
+  assert.equal(result.cancelledEventCount, 4);
+  assert.ok(result.riskScore >= 60);
 });
 
 test("webhook requires scoped bearer authentication and explicit mode", () => {
@@ -93,6 +115,11 @@ test("live query returns only aggregates and scores per-account baseline deviati
 
   assert.match(query, /max\(event_deviation\)/i);
   assert.match(query, /max\(volume_deviation\)/i);
+  assert.match(query, /l\.action IN \('data_read', 'data_export'\)/i);
+  assert.match(query, /failed_event_count/i);
+  assert.match(query, /cancelled_event_count/i);
+  assert.match(query, /bytesSent/i);
+  assert.match(query, /COALESCE\(l\.details->>'outcome', 'success'\) = 'success'/i);
   assert.doesNotMatch(output, /actor_email|actor_ref|md5/i);
 });
 
@@ -111,6 +138,8 @@ test("workflow sends only aggregate evidence to Gemini and performs no containme
   assert.ok(workflow.nodes.some((item) => item.name === "10 · Tạo cảnh báo MedicareGuard"));
   assert.ok(workflow.nodes.some((item) => item.name === "15 · Ghi nhận kết quả execution"));
   assert.equal(workflow.nodes.some((item) => /isolate|revoke|contain|delete/i.test(item.name)), false);
+  const alertRequest = workflow.nodes.find((item) => item.name === "10 · Tạo cảnh báo MedicareGuard");
+  assert.match(alertRequest.parameters.jsonBody, /dedupeKey/);
   assert.doesNotMatch(JSON.stringify(workflow.nodes.find((item) => item.name === "14 · Thông báo SOC")), /actor_ref|actor_email|subjects\\.join/i);
   for (const connections of Object.values(workflow.connections)) {
     for (const output of connections.main || []) {

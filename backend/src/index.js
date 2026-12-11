@@ -10,6 +10,7 @@ const { healthCheck } = require("./config/db");
 const logger = require("./utils/logger");
 const { notFound, errorHandler } = require("./middleware/error");
 const { authenticate } = require("./middleware/auth");
+const { createSensitiveDataAuditMiddleware } = require("./middleware/sensitiveDataAudit");
 const { enumerateRoutes } = require("./utils/routes");
 const swaggerUiDist = require("swagger-ui-dist");
 const swaggerUi = require("swagger-ui-express");
@@ -33,7 +34,7 @@ const ingestRoutes = require("./routes/ingest");
 const storeRoutes = require("./routes/store");
 const systemRoutes = require("./routes/system");
 const { buildGenericRouter } = require("./routes/generic");
-const { recordActivity } = require("./services/audit");
+const { recordActivity, recordAudit } = require("./services/audit");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -65,32 +66,7 @@ app.use(
   }),
 );
 
-app.use((req, res, next) => {
-  res.once("finish", () => {
-    const disposition = String(res.getHeader("content-disposition") || "");
-    if (req.method !== "GET" || res.statusCode >= 400 || !req.user || !/attachment/i.test(disposition)) return;
-    const segments = new URL(req.originalUrl, "http://localhost").pathname.split("/").filter(Boolean);
-    const apiSegment = config.apiPrefix.replace(/^\/+|\/+$/g, "");
-    const routeSegments = segments[0] === apiSegment ? segments.slice(1) : segments;
-    const resource = routeSegments[0] === "store" && routeSegments[1]
-      ? `${routeSegments[0]}_${routeSegments[1]}`
-      : routeSegments[0];
-    if (!resource) return;
-    const contentType = String(res.getHeader("content-type") || "").split(";")[0].slice(0, 100);
-    const contentLength = Number(res.getHeader("content-length"));
-    void recordAudit({
-      req,
-      action: "data_export",
-      resource: resource.slice(0, 64),
-      details: {
-        bytes: Number.isSafeInteger(contentLength) && contentLength > 0 ? contentLength : 0,
-        contentLengthKnown: Number.isSafeInteger(contentLength) && contentLength > 0,
-        contentType,
-      },
-    });
-  });
-  next();
-});
+app.use(createSensitiveDataAuditMiddleware({ apiPrefix: config.apiPrefix, recordAudit }));
 
 const api = config.apiPrefix;
 

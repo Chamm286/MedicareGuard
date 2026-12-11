@@ -72,10 +72,13 @@ export const scoreDataExfiltration = (rows) => {
     const bytes = Number(row.exported_bytes);
     const baselineEventsPerDay = Number(row.baseline_events_per_day);
     const baselineBytesPerDay = Number(row.baseline_bytes_per_day);
+    const successEventCount = Number(row.success_event_count ?? row.event_count);
+    const failedEventCount = Number(row.failed_event_count ?? 0);
+    const cancelledEventCount = Number(row.cancelled_event_count ?? 0);
     const eventDeviation = row.event_deviation === undefined ? null : Number(row.event_deviation);
     const volumeDeviation = row.volume_deviation === undefined ? null : Number(row.volume_deviation);
-    if (![eventCount, bytes, baselineEventsPerDay, baselineBytesPerDay].every(Number.isFinite)
-      || [eventCount, bytes, baselineEventsPerDay, baselineBytesPerDay, eventDeviation, volumeDeviation]
+    if (![eventCount, bytes, baselineEventsPerDay, baselineBytesPerDay, successEventCount, failedEventCount, cancelledEventCount].every(Number.isFinite)
+      || [eventCount, bytes, baselineEventsPerDay, baselineBytesPerDay, successEventCount, failedEventCount, cancelledEventCount, eventDeviation, volumeDeviation]
         .some((value) => value !== null && (!Number.isFinite(value) || value < 0))) {
       throw new TypeError("telemetry contains invalid numeric values");
     }
@@ -84,6 +87,9 @@ export const scoreDataExfiltration = (rows) => {
       resourceCategory: String(row.resource_category || "other").toLowerCase(),
       eventCount,
       bytes,
+      successEventCount,
+      failedEventCount,
+      cancelledEventCount,
       baselineEventsPerDay,
       baselineBytesPerDay,
       eventDeviation,
@@ -91,6 +97,9 @@ export const scoreDataExfiltration = (rows) => {
     };
   });
   const eventCount = telemetry.reduce((sum, item) => sum + item.eventCount, 0);
+  const successEventCount = telemetry.reduce((sum, item) => sum + item.successEventCount, 0);
+  const failedEventCount = telemetry.reduce((sum, item) => sum + item.failedEventCount, 0);
+  const cancelledEventCount = telemetry.reduce((sum, item) => sum + item.cancelledEventCount, 0);
   const exportedBytes = telemetry.reduce((sum, item) => sum + item.bytes, 0);
   const highSensitivityEvents = telemetry
     .filter((item) => ["medical", "patient", "prescription", "clinical"].includes(item.resourceCategory))
@@ -119,11 +128,16 @@ export const scoreDataExfiltration = (rows) => {
   else if (eventDeviation >= 2) riskScore += 10;
   if (volumeDeviation >= 4) riskScore += 15;
   else if (volumeDeviation >= 2) riskScore += 8;
+  if (failedEventCount + cancelledEventCount >= 20) riskScore += 15;
+  else if (failedEventCount + cancelledEventCount >= 5) riskScore += 8;
   riskScore = Math.min(100, riskScore);
 
   const severity = riskScore >= 80 ? "critical" : riskScore >= 60 ? "high" : riskScore >= 40 ? "medium" : "low";
   return {
     eventCount,
+    successEventCount,
+    failedEventCount,
+    cancelledEventCount,
     exportedBytes,
     highSensitivityEvents,
     elevatedRoleEvents,
@@ -148,9 +162,12 @@ const telemetryQuery = `WITH candidate_events AS (
            ELSE 'other'
          END AS resource_category,
          count(*)::numeric AS event_count,
+         count(*) FILTER (WHERE COALESCE(l.details->>'outcome', 'success') = 'success')::numeric AS success_event_count,
+         count(*) FILTER (WHERE l.details->>'outcome' = 'failure')::numeric AS failed_event_count,
+         count(*) FILTER (WHERE l.details->>'outcome' = 'cancelled')::numeric AS cancelled_event_count,
          COALESCE(sum(CASE
-           WHEN COALESCE(l.details->>'exportedBytes', l.details->>'bytes', '') ~ '^[0-9]{1,15}$'
-             THEN COALESCE(l.details->>'exportedBytes', l.details->>'bytes')::numeric
+           WHEN COALESCE(l.details->>'bytesSent', l.details->>'exportedBytes', l.details->>'bytes', '') ~ '^[0-9]{1,15}$'
+             THEN COALESCE(l.details->>'bytesSent', l.details->>'exportedBytes', l.details->>'bytes')::numeric
            ELSE 0
          END), 0)::numeric AS exported_bytes
   FROM audit_logs l
@@ -158,7 +175,7 @@ const telemetryQuery = `WITH candidate_events AS (
   LEFT JOIN roles r ON r.id = u.role_id
   WHERE l.actor_email IS NOT NULL
     AND l.created_at > now() - interval '15 minutes'
-    AND l.action = 'data_export'
+    AND l.action IN ('data_read', 'data_export')
   GROUP BY l.actor_email, r.name, resource_category
 ), baseline_events AS (
   SELECT l.actor_email,
@@ -170,19 +187,23 @@ const telemetryQuery = `WITH candidate_events AS (
          END AS resource_category,
          count(*)::numeric / 30 AS events_per_day,
          COALESCE(sum(CASE
-           WHEN COALESCE(l.details->>'exportedBytes', l.details->>'bytes', '') ~ '^[0-9]{1,15}$'
-             THEN COALESCE(l.details->>'exportedBytes', l.details->>'bytes')::numeric
+           WHEN COALESCE(l.details->>'bytesSent', l.details->>'exportedBytes', l.details->>'bytes', '') ~ '^[0-9]{1,15}$'
+             THEN COALESCE(l.details->>'bytesSent', l.details->>'exportedBytes', l.details->>'bytes')::numeric
            ELSE 0
          END), 0) / 30 AS bytes_per_day
   FROM audit_logs l
   WHERE l.actor_email IS NOT NULL
     AND l.created_at BETWEEN now() - interval '30 days' AND now() - interval '15 minutes'
-    AND l.action = 'data_export'
+    AND l.action IN ('data_read', 'data_export')
+    AND COALESCE(l.details->>'outcome', 'success') = 'success'
   GROUP BY l.actor_email, resource_category
 ), actor_metrics AS (
   SELECT c.role_name,
          c.resource_category,
          c.event_count,
+         c.success_event_count,
+         c.failed_event_count,
+         c.cancelled_event_count,
          c.exported_bytes,
          COALESCE(b.events_per_day, 0)::numeric AS baseline_events_per_day,
          COALESCE(b.bytes_per_day, 0)::numeric AS baseline_bytes_per_day,
@@ -196,6 +217,9 @@ const telemetryQuery = `WITH candidate_events AS (
   SELECT role_name,
          resource_category,
          sum(event_count)::numeric AS event_count,
+         sum(success_event_count)::numeric AS success_event_count,
+         sum(failed_event_count)::numeric AS failed_event_count,
+         sum(cancelled_event_count)::numeric AS cancelled_event_count,
          sum(exported_bytes)::numeric AS exported_bytes,
          sum(baseline_events_per_day)::numeric AS baseline_events_per_day,
          sum(baseline_bytes_per_day)::numeric AS baseline_bytes_per_day,
@@ -223,8 +247,8 @@ if (!Number.isFinite(startedAt.getTime()) || Math.abs(Date.now() - startedAt.get
 return [{ json: { executionId, mode, startedAt: startedAt.toISOString(), workflowId: '${workflowId}', receivedAt: new Date().toISOString() } }];`;
 
 const demoCode = `return [{ json: { rows: [
-  { actor_ref: 'demo-user-a1b2', role_name: 'viewer', resource_category: 'medical', event_count: 38, exported_bytes: 52428800, baseline_events_per_day: 1, baseline_bytes_per_day: 1048576 },
-  { actor_ref: 'demo-user-c3d4', role_name: 'analyst', resource_category: 'commerce', event_count: 2, exported_bytes: 4096, baseline_events_per_day: 3, baseline_bytes_per_day: 65536 }
+  { actor_ref: 'demo-user-a1b2', role_name: 'viewer', resource_category: 'medical', event_count: 38, success_event_count: 34, failed_event_count: 3, cancelled_event_count: 1, exported_bytes: 52428800, baseline_events_per_day: 1, baseline_bytes_per_day: 1048576 },
+  { actor_ref: 'demo-user-c3d4', role_name: 'analyst', resource_category: 'commerce', event_count: 2, success_event_count: 2, failed_event_count: 0, cancelled_event_count: 0, exported_bytes: 4096, baseline_events_per_day: 3, baseline_bytes_per_day: 65536 }
 ] } }];`;
 
 const scoreCode = `const base = $('02 · Xác thực & kiểm tra đầu vào').first().json;
@@ -333,6 +357,9 @@ export const build = () => {
       executionId: ${scoreRef}.executionId,
       riskScore: ${scoreRef}.riskScore,
       eventCount: ${scoreRef}.eventCount,
+      successEventCount: ${scoreRef}.successEventCount,
+      failedEventCount: ${scoreRef}.failedEventCount,
+      cancelledEventCount: ${scoreRef}.cancelledEventCount,
       exportedBytes: ${scoreRef}.exportedBytes,
       highSensitivityEvents: ${scoreRef}.highSensitivityEvents,
       elevatedRoleEvents: ${scoreRef}.elevatedRoleEvents,
@@ -382,6 +409,9 @@ export const build = () => {
           riskScore: ${scoreRef}.riskScore,
           severity: ${scoreRef}.severity,
           eventCount: ${scoreRef}.eventCount,
+          successEventCount: ${scoreRef}.successEventCount,
+          failedEventCount: ${scoreRef}.failedEventCount,
+          cancelledEventCount: ${scoreRef}.cancelledEventCount,
           exportedBytes: ${scoreRef}.exportedBytes,
           highSensitivityEvents: ${scoreRef}.highSensitivityEvents,
           elevatedRoleEvents: ${scoreRef}.elevatedRoleEvents,
