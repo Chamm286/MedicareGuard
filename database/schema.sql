@@ -629,6 +629,9 @@ CREATE INDEX IF NOT EXISTS idx_alerts_severity ON alerts(severity);
 CREATE INDEX IF NOT EXISTS idx_alerts_detected ON alerts(detected_at DESC);
 CREATE INDEX IF NOT EXISTS idx_alerts_country ON alerts(country_code);
 CREATE INDEX IF NOT EXISTS idx_alerts_source_ip ON alerts(source_ip);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_alerts_dedupe_key
+  ON alerts ((metadata->>'dedupeKey'))
+  WHERE metadata ? 'dedupeKey';
 CREATE INDEX IF NOT EXISTS idx_threats_severity ON threats(severity);
 CREATE INDEX IF NOT EXISTS idx_threats_country ON threats(country);
 CREATE INDEX IF NOT EXISTS idx_threats_last_seen ON threats(last_seen DESC);

@@ -1,5 +1,5 @@
 {
-  "nodeCount": 155,
+  "nodeCount": 170,
   "workflows": [
     {
       "id": "ransomware-containment",
@@ -72,6 +72,67 @@
       "stickyNotes": 3,
       "connections": 23,
       "file": "n8n/workflows/impossible-travel.json"
+    },
+    {
+      "id": "data-exfil-detection",
+      "name": "Phát hiện Rò rỉ Dữ liệu bằng AI",
+      "executable": 15,
+      "stickyNotes": 2,
+      "connections": 14,
+      "file": "n8n/workflows/data-exfil-detection.json",
+      "registry": {
+        "id": "data-exfil-detection",
+        "name": "Phát hiện Rò rỉ Dữ liệu bằng AI",
+        "description": "Đối chiếu sự kiện tải/xuất dữ liệu với thể tích, độ nhạy tài nguyên, vai trò và baseline 30 ngày; AI chỉ giải thích dữ liệu tổng hợp.",
+        "category": "Phát hiện dữ liệu",
+        "trigger": "Webhook · audit log tải/xuất dữ liệu",
+        "webhook": "/webhook/mg-data-exfiltration",
+        "schedule": "Hướng sự kiện",
+        "status": "active",
+        "enabled": true,
+        "version": "1.0.0",
+        "owner": "Tự động hóa SOC",
+        "targetSla": "5 phút",
+        "nodeCount": 15,
+        "tags": [
+          "data-exfiltration",
+          "audit-log",
+          "baseline",
+          "Gemini AI"
+        ],
+        "integrations": [
+          "PostgreSQL",
+          "MedicareGuard API",
+          "Gemini AI",
+          "Telegram"
+        ],
+        "stages": [
+          {
+            "name": "Tiếp nhận",
+            "detail": "Xác thực webhook theo bí mật riêng của workflow và giới hạn độ mới của execution."
+          },
+          {
+            "name": "Làm giàu",
+            "detail": "Đọc audit log gần đây và baseline 30 ngày; chỉ xuất số liệu tổng hợp theo vai trò và loại tài nguyên."
+          },
+          {
+            "name": "Đánh giá",
+            "detail": "Tính điểm xác định từ dung lượng, số sự kiện, vai trò, độ nhạy và sai lệch baseline."
+          },
+          {
+            "name": "Phân tích AI",
+            "detail": "Gemini chỉ diễn giải số liệu đã khử nhận diện; kiểm tra schema và dùng fallback xác định."
+          },
+          {
+            "name": "Cảnh báo",
+            "detail": "Ghi alert, bằng chứng tổng hợp và lịch sử execution; không tự động containment."
+          },
+          {
+            "name": "SOC xử lý",
+            "detail": "Thông báo SOC tùy chọn; mọi hành động tiếp theo cần analyst/admin xem xét."
+          }
+        ]
+      }
     }
   ]
 }

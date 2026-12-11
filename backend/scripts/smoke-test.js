@@ -1,4 +1,6 @@
 const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
 const base = process.env.API_URL || "http://localhost:4000/api";
 
 const request = async (path, options = {}) => {
@@ -6,6 +8,16 @@ const request = async (path, options = {}) => {
   const contentType = response.headers.get("content-type") || "";
   const body = contentType.includes("application/json") ? await response.json() : await response.text();
   return { status: response.status, ok: response.ok, body };
+};
+
+const loadWorkflowDefinition = (fileName) => {
+  const candidates = [
+    path.resolve(__dirname, "../../n8n/workflows", fileName),
+    path.resolve(__dirname, "../n8n/workflows", fileName),
+  ];
+  const workflowPath = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!workflowPath) throw new Error(`Workflow definition is missing from the backend test image: ${fileName}`);
+  return require(workflowPath);
 };
 
 const run = async () => {
@@ -90,6 +102,62 @@ const run = async () => {
       results.push({ name: `${method} ${path}`, status: 0, ok: false, error: error.message });
     }
   }
+
+  const alertDedupeKey = `smoke:${crypto.randomUUID()}`;
+  const deduplicatedAlertPayload = {
+    title: "Smoke-test deduplicated alert",
+    description: "Synthetic alert for idempotency verification.",
+    severity: "medium",
+    source: "smoke-test",
+    risk_score: 40,
+    tags: ["synthetic", "smoke-test"],
+    metadata: { dedupeKey: alertDedupeKey },
+  };
+  const firstDedupeAlert = await request("/alerts", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(deduplicatedAlertPayload),
+  });
+  const repeatedDedupeAlert = await request("/alerts", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(deduplicatedAlertPayload),
+  });
+  results.push({
+    name: "alert ingestion is idempotent for a duplicate dedupe key",
+    status: repeatedDedupeAlert.status,
+    ok: firstDedupeAlert.status === 201
+      && firstDedupeAlert.body?.created === true
+      && repeatedDedupeAlert.ok
+      && repeatedDedupeAlert.body?.created === false
+      && repeatedDedupeAlert.body?.data?.id === firstDedupeAlert.body?.data?.id,
+  });
+  const invalidDedupeAlert = await request("/alerts", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ ...deduplicatedAlertPayload, metadata: { dedupeKey: "bad key" } }),
+  });
+  results.push({
+    name: "alert ingestion rejects invalid idempotency keys",
+    status: invalidDedupeAlert.status,
+    ok: invalidDedupeAlert.status === 400,
+  });
+
+  const alertExport = await request("/alerts/export", { headers });
+  let exportAudit = { ok: false, body: {} };
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    exportAudit = await request("/logs/audit?action=data_export&resource=alerts", { headers });
+    if (exportAudit.body?.data?.some((event) => event.action === "data_export")) break;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  results.push({
+    name: "successful authenticated exports are written to the audit log",
+    status: exportAudit.status,
+    ok: alertExport.ok
+      && (alertExport.body || "").length > 0
+      && exportAudit.ok
+      && exportAudit.body?.data?.some((event) => event.action === "data_export" && event.resource === "alerts"),
+  });
 
   const chat = await request("/ai/chat", {
     method: "POST",
@@ -229,12 +297,13 @@ const run = async () => {
     "live-attack-monitor": 18,
     "identity-attack": 23,
     "impossible-travel": 24,
+    "data-exfil-detection": 15,
   };
   const actualNodes = Object.fromEntries(suite.map((workflow) => [workflow.id, workflow.nodeCount]));
   results.push({
-    name: "automation suite exposes 8 workflows",
+    name: "automation suite exposes all registered workflows",
     status: suiteResponse.status,
-    ok: suiteResponse.ok && suite.length === 8 && suiteSummary.active === enabledWorkflowCount,
+    ok: suiteResponse.ok && suite.length === 9 && suiteSummary.active === enabledWorkflowCount,
   });
   const identityWorkflow = suite.find((workflow) => workflow.id === "identity-attack");
   results.push({
@@ -243,16 +312,16 @@ const run = async () => {
     ok: Boolean(identityWorkflow && identityWorkflow.name === "Phát hiện tấn công danh tính" && identityWorkflow.integrations.includes("Groq AI")),
   });
   results.push({
-    name: "automation suite totals 150 nodes",
+    name: "automation suite totals 165 nodes",
     status: suiteResponse.status,
-    ok: suiteResponse.ok && suiteSummary.nodes === 150,
+    ok: suiteResponse.ok && suiteSummary.nodes === 165,
   });
   results.push({
     name: "automation node counts match the compact design",
     status: suiteResponse.status,
     ok: suiteResponse.ok && Object.entries(expectedNodes).every(([id, count]) => actualNodes[id] === count),
   });
-  const identityDefinition = require("../../n8n/workflows/identity-attrack.json");
+  const identityDefinition = loadWorkflowDefinition("identity-attrack.json");
   const identityExecutableNodes = identityDefinition.nodes.filter((node) => node.type !== "n8n-nodes-base.stickyNote");
   results.push({
     name: "identity workflow has more than 15 executable nodes and no PostgreSQL nodes",
@@ -260,7 +329,7 @@ const run = async () => {
     ok: identityExecutableNodes.length > 15 && identityExecutableNodes.every((node) => node.type !== "n8n-nodes-base.postgres"),
   });
   const travelWorkflow = suite.find((workflow) => workflow.id === "impossible-travel");
-  const travelDefinition = require("../../n8n/workflows/impossible-travel.json");
+  const travelDefinition = loadWorkflowDefinition("impossible-travel.json");
   const travelExecutableNodes = travelDefinition.nodes.filter((node) => node.type !== "n8n-nodes-base.stickyNote");
   results.push({
     name: "impossible-travel workflow has 24 executable nodes and no SQL nodes",
@@ -269,6 +338,12 @@ const run = async () => {
       && travelExecutableNodes.length === 24
       && travelExecutableNodes.every((node) => node.type !== "n8n-nodes-base.postgres")
       && travelDefinition.connections["20 · Mô hình chat Groq"]?.ai_languageModel?.[0]?.[0]?.node === "19 · Chuyên gia AI phân tích danh tính",
+  });
+  const exfiltrationWorkflow = suite.find((workflow) => workflow.id === "data-exfil-detection");
+  results.push({
+    name: "data-exfiltration workflow is registered for the SOC console",
+    status: suiteResponse.status,
+    ok: Boolean(exfiltrationWorkflow && exfiltrationWorkflow.nodeCount === 15 && exfiltrationWorkflow.webhook === "/webhook/mg-data-exfiltration"),
   });
 
   const meta = await request("/_meta/endpoints", { headers });

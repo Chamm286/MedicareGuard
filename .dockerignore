@@ -12,6 +12,12 @@
 
 docs
 n8n
+!n8n/
+n8n/*
+!n8n/workflows/
+n8n/workflows/*
+!n8n/workflows/manifest.json
+!n8n/workflows/*.json
 frontend
 test-results
 playwright-report

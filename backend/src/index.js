@@ -10,6 +10,7 @@ const { healthCheck } = require("./config/db");
 const logger = require("./utils/logger");
 const { notFound, errorHandler } = require("./middleware/error");
 const { authenticate } = require("./middleware/auth");
+const { createSensitiveDataAuditMiddleware } = require("./middleware/sensitiveDataAudit");
 const { enumerateRoutes } = require("./utils/routes");
 const swaggerUiDist = require("swagger-ui-dist");
 const swaggerUi = require("swagger-ui-express");
@@ -33,7 +34,7 @@ const ingestRoutes = require("./routes/ingest");
 const storeRoutes = require("./routes/store");
 const systemRoutes = require("./routes/system");
 const { buildGenericRouter } = require("./routes/generic");
-const { recordActivity } = require("./services/audit");
+const { recordActivity, recordAudit } = require("./services/audit");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -64,6 +65,8 @@ app.use(
     legacyHeaders: false,
   }),
 );
+
+app.use(createSensitiveDataAuditMiddleware({ apiPrefix: config.apiPrefix, recordAudit }));
 
 const api = config.apiPrefix;
 

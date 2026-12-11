@@ -108,6 +108,7 @@ const sampleEntity = async (workflowId) => {
     );
     return result.rows[0]?.email || null;
   }
+  if (workflowId === "data-exfil-detection") return "recent-audit-events";
   return null;
 };
 
@@ -693,6 +694,12 @@ router.post(
     if (workflow.id === "impossible-travel" && !process.env.MG_API_TOKEN) {
       throw new HttpError(503, "Thiếu MG_API_TOKEN để xác thực webhook di chuyển bất khả thi");
     }
+    if (workflow.id === "data-exfil-detection" && (!process.env.MG_DATA_EXFILTRATION_TOKEN || process.env.MG_DATA_EXFILTRATION_TOKEN.length < 32)) {
+      throw new HttpError(503, "MG_DATA_EXFILTRATION_TOKEN phải được cấu hình với ít nhất 32 ký tự ngẫu nhiên");
+    }
+    if (workflow.id === "data-exfil-detection" && !process.env.MG_API_TOKEN) {
+      throw new HttpError(503, "Thiếu MG_API_TOKEN để workflow ghi cảnh báo và bằng chứng");
+    }
 
     const executionId = crypto.randomUUID();
     const startedAt = new Date().toISOString();
@@ -700,7 +707,23 @@ router.post(
     if (workflow.id === "impossible-travel" && !entityId) {
       throw new HttpError(409, "Cần tài khoản không phải quản trị có ít nhất hai phiên hoạt động để chạy mô phỏng");
     }
-    const payload = { executionId, workflowId: workflow.id, entityId, mode: "manual", triggeredBy: req.user?.email, startedAt, source: "medicareguard-console" };
+    const detectionWorkflow = workflow.id === "data-exfil-detection";
+    const detectionMode = req.body?.mode ?? "demo";
+    if (detectionWorkflow && !["demo", "live"].includes(detectionMode)) {
+      throw new HttpError(400, "Chế độ workflow phải là demo hoặc live");
+    }
+    if (detectionWorkflow && detectionMode === "live" && req.user?.role !== "admin") {
+      throw new HttpError(403, "Chỉ quản trị viên mới được chạy phân tích audit log ở chế độ live");
+    }
+    const payload = {
+      executionId,
+      workflowId: workflow.id,
+      entityId,
+      mode: detectionWorkflow ? detectionMode : "manual",
+      triggeredBy: req.user?.email,
+      startedAt,
+      source: "medicareguard-console",
+    };
     if (workflow.id === "impossible-travel") {
       const currentSession = await query(
         `SELECT s.id FROM sessions s
@@ -726,6 +749,9 @@ router.post(
       if (workflow.id === "impossible-travel") {
         headers.Authorization = `Bearer ${process.env.MG_API_TOKEN}`;
       }
+      if (detectionWorkflow) {
+        headers.Authorization = `Bearer ${process.env.MG_DATA_EXFILTRATION_TOKEN}`;
+      }
       const response = await fetch(`${n8nBaseUrl()}${workflow.webhook}`, {
         method: "POST",
         headers,
@@ -749,7 +775,7 @@ router.post(
       resourceId: workflow.id,
       action: "run",
       message: dispatched ? `Đã gửi quy trình tới n8n: ${workflow.name}` : `Đã xếp hàng quy trình (n8n ngoại tuyến): ${workflow.name}`,
-      metadata: { executionId, workflowId: workflow.id, workflowName: workflow.name, status, mode: "manual", durationMs, nodeCount: workflow.nodeCount, triggeredBy: req.user?.email },
+      metadata: { executionId, workflowId: workflow.id, workflowName: workflow.name, status, mode: detectionWorkflow ? detectionMode : "manual", durationMs, nodeCount: workflow.nodeCount, triggeredBy: req.user?.email },
     });
     await recordAudit({ req, action: "run_workflow", resource: "automation", resourceId: workflow.id, details: { executionId, status } });
 

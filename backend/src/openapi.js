@@ -111,6 +111,27 @@ const operationSummary = (path, method) => {
 const requestBody = (path, method) => {
   if (!["post", "put", "patch"].includes(method)) return undefined;
   if (path.endsWith("/export") || path.endsWith("/complete")) return undefined;
+  if (method === "post" && path.endsWith("/automation/workflows/:id/run")) {
+    return {
+      required: false,
+      content: {
+        "application/json": {
+          schema: {
+            type: "object",
+            properties: {
+              mode: {
+                type: "string",
+                enum: ["demo", "live"],
+                default: "demo",
+                description: "Chế độ demo dùng dữ liệu tổng hợp; chế độ live chỉ dành cho quản trị viên.",
+              },
+            },
+            additionalProperties: false,
+          },
+        },
+      },
+    };
+  }
   const tag = tagForPath(path);
   const resource = resourceBySegment.get(tag);
   const schema = resource
