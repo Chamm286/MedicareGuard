@@ -1,5 +1,5 @@
 {
-  "id": "data-exfiltration-detection",
+  "id": "data-exfil-detection",
   "name": "Phát hiện Rò rỉ Dữ liệu bằng AI",
   "active": false,
   "nodes": [
@@ -17,21 +17,21 @@
         0,
         0
       ],
-      "id": "fe69bc20-69d8-51ee-a844-50818ada9125",
-      "webhookId": "53262f85-1edb-57f2-9b47-96f01589fb72"
+      "id": "ee6b8a26-81f0-56b0-a7aa-ed7c8e43877b",
+      "webhookId": "e170c592-cc08-5408-8941-54366aae9842"
     },
     {
       "name": "02 · Xác thực & kiểm tra đầu vào",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "const body = $json.body ?? $json;\nconst headers = $json.headers || {};\nconst authorization = String(headers.authorization || headers.Authorization || '');\nconst bearer = authorization.match(/^Bearer\\s+([^\\s]+)$/i);\nconst supplied = bearer?.[1] || '';\nconst expected = String($env.MG_DATA_EXFILTRATION_TOKEN || '');\nif (expected.length < 32 || supplied !== expected) throw new Error('Webhook authentication failed');\nconst mode = String(body.mode || '');\nif (!['demo', 'live'].includes(mode)) throw new Error('mode must be demo or live');\nconst executionId = String(body.executionId || '');\nif (!/^[a-zA-Z0-9._:-]{1,64}$/.test(executionId)) throw new Error('executionId is invalid');\nconst startedAt = new Date(body.startedAt || Date.now());\nif (!Number.isFinite(startedAt.getTime()) || Math.abs(Date.now() - startedAt.getTime()) > 300000) throw new Error('startedAt is invalid or outside the five-minute window');\nreturn [{ json: { executionId, mode, startedAt: startedAt.toISOString(), workflowId: 'data-exfiltration-detection', receivedAt: new Date().toISOString() } }];"
+        "jsCode": "const body = $json.body ?? $json;\nconst headers = $json.headers || {};\nconst authorization = String(headers.authorization || headers.Authorization || '');\nconst bearer = authorization.match(/^Bearer\\s+([^\\s]+)$/i);\nconst supplied = bearer?.[1] || '';\nconst expected = String($env.MG_DATA_EXFILTRATION_TOKEN || '');\nif (expected.length < 32 || supplied !== expected) throw new Error('Webhook authentication failed');\nconst mode = String(body.mode || '');\nif (!['demo', 'live'].includes(mode)) throw new Error('mode must be demo or live');\nconst executionId = String(body.executionId || '');\nif (!/^[a-zA-Z0-9._:-]{1,64}$/.test(executionId)) throw new Error('executionId is invalid');\nconst startedAt = new Date(body.startedAt || Date.now());\nif (!Number.isFinite(startedAt.getTime()) || Math.abs(Date.now() - startedAt.getTime()) > 300000) throw new Error('startedAt is invalid or outside the five-minute window');\nreturn [{ json: { executionId, mode, startedAt: startedAt.toISOString(), workflowId: 'data-exfil-detection', receivedAt: new Date().toISOString() } }];"
       },
       "position": [
         250,
         0
       ],
-      "id": "9ba5cb82-7424-5f3d-a644-dc2c94c86847",
+      "id": "0532e292-7236-533f-bca5-df5f30854e4e",
       "onError": "stopWorkflow"
     },
     {
@@ -48,7 +48,7 @@
           },
           "conditions": [
             {
-              "id": "6fa5f753-5cc9-5dda-b627-42933a2daa4a",
+              "id": "233176b5-7da8-560c-915f-51e2596b8d59",
               "leftValue": "={{ $('02 · Xác thực & kiểm tra đầu vào').first().json.mode === 'demo' }}",
               "rightValue": true,
               "operator": {
@@ -65,7 +65,7 @@
         500,
         0
       ],
-      "id": "b8c6b522-cdea-5423-98b8-645c42e1f14a"
+      "id": "836e49df-7703-5e04-807e-9d221be86dc6"
     },
     {
       "name": "04 · Tạo dữ liệu demo tổng hợp",
@@ -78,7 +78,7 @@
         750,
         -120
       ],
-      "id": "9535f0f3-def0-5f7b-a067-0d14c3b1835a",
+      "id": "e7d78592-500d-5ae5-b905-15faefb22e80",
       "onError": "stopWorkflow"
     },
     {
@@ -87,14 +87,14 @@
       "typeVersion": 2.5,
       "parameters": {
         "operation": "executeQuery",
-        "query": "WITH candidate_events AS (\n  SELECT l.actor_email,\n         COALESCE(r.name, 'unknown') AS role_name,\n         CASE\n           WHEN lower(COALESCE(l.resource, '')) ~ '(patient|medical|clinical|prescription|health)' THEN 'medical'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(order|payment|customer)' THEN 'commerce'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(user|account)' THEN 'identity'\n           ELSE 'other'\n         END AS resource_category,\n         count(*)::numeric AS event_count,\n         count(*) FILTER (WHERE COALESCE(l.details->>'outcome', 'success') = 'success')::numeric AS success_event_count,\n         count(*) FILTER (WHERE l.details->>'outcome' = 'failure')::numeric AS failed_event_count,\n         count(*) FILTER (WHERE l.details->>'outcome' = 'cancelled')::numeric AS cancelled_event_count,\n         COALESCE(sum(CASE\n           WHEN COALESCE(l.details->>'bytesSent', l.details->>'exportedBytes', l.details->>'bytes', '') ~ '^[0-9]{1,15}$'\n             THEN COALESCE(l.details->>'bytesSent', l.details->>'exportedBytes', l.details->>'bytes')::numeric\n           ELSE 0\n         END), 0)::numeric AS exported_bytes\n  FROM audit_logs l\n  LEFT JOIN users u ON lower(u.email) = lower(l.actor_email)\n  LEFT JOIN roles r ON r.id = u.role_id\n  WHERE l.actor_email IS NOT NULL\n    AND l.created_at > now() - interval '15 minutes'\n    AND l.action IN ('data_read', 'data_export')\n  GROUP BY l.actor_email, r.name, resource_category\n), baseline_events AS (\n  SELECT l.actor_email,\n         CASE\n           WHEN lower(COALESCE(l.resource, '')) ~ '(patient|medical|clinical|prescription|health)' THEN 'medical'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(order|payment|customer)' THEN 'commerce'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(user|account)' THEN 'identity'\n           ELSE 'other'\n         END AS resource_category,\n         count(*)::numeric / 30 AS events_per_day,\n         COALESCE(sum(CASE\n           WHEN COALESCE(l.details->>'bytesSent', l.details->>'exportedBytes', l.details->>'bytes', '') ~ '^[0-9]{1,15}$'\n             THEN COALESCE(l.details->>'bytesSent', l.details->>'exportedBytes', l.details->>'bytes')::numeric\n           ELSE 0\n         END), 0) / 30 AS bytes_per_day\n  FROM audit_logs l\n  WHERE l.actor_email IS NOT NULL\n    AND l.created_at BETWEEN now() - interval '30 days' AND now() - interval '15 minutes'\n    AND l.action IN ('data_read', 'data_export')\n    AND COALESCE(l.details->>'outcome', 'success') = 'success'\n  GROUP BY l.actor_email, resource_category\n), actor_metrics AS (\n  SELECT c.role_name,\n         c.resource_category,\n         c.event_count,\n         c.success_event_count,\n         c.failed_event_count,\n         c.cancelled_event_count,\n         c.exported_bytes,\n         COALESCE(b.events_per_day, 0)::numeric AS baseline_events_per_day,\n         COALESCE(b.bytes_per_day, 0)::numeric AS baseline_bytes_per_day,\n         c.event_count / GREATEST(1, COALESCE(b.events_per_day, 0) / 96) AS event_deviation,\n         c.exported_bytes / GREATEST(1024, COALESCE(b.bytes_per_day, 0) / 96) AS volume_deviation\n  FROM candidate_events c\n  LEFT JOIN baseline_events b\n    ON lower(b.actor_email) = lower(c.actor_email)\n   AND b.resource_category = c.resource_category\n), aggregate_metrics AS (\n  SELECT role_name,\n         resource_category,\n         sum(event_count)::numeric AS event_count,\n         sum(success_event_count)::numeric AS success_event_count,\n         sum(failed_event_count)::numeric AS failed_event_count,\n         sum(cancelled_event_count)::numeric AS cancelled_event_count,\n         sum(exported_bytes)::numeric AS exported_bytes,\n         sum(baseline_events_per_day)::numeric AS baseline_events_per_day,\n         sum(baseline_bytes_per_day)::numeric AS baseline_bytes_per_day,\n         max(event_deviation)::numeric AS event_deviation,\n         max(volume_deviation)::numeric AS volume_deviation\n  FROM actor_metrics\n  GROUP BY role_name, resource_category\n)\nSELECT COALESCE(json_agg(row_to_json(events)), '[]'::json) AS rows\nFROM aggregate_metrics events;",
+        "query": "WITH candidate_events AS (\n  SELECT l.actor_email,\n         CASE WHEN c.id IS NOT NULL THEN 'customer' ELSE COALESCE(r.name, 'unknown') END AS actor_role,\n         CASE\n           WHEN lower(COALESCE(l.resource, '')) ~ '(patient|medical|clinical|prescription|health)' THEN 'medical'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(order|payment|customer|store_admin)' THEN 'commerce_sensitive'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(user|account)' THEN 'identity'\n           ELSE 'other'\n         END AS resource_category,\n         count(*)::numeric AS event_count,\n         count(*) FILTER (WHERE COALESCE(l.details->>'outcome', 'success') = 'success')::numeric AS success_event_count,\n         count(*) FILTER (WHERE l.details->>'outcome' = 'failure')::numeric AS failed_event_count,\n         count(*) FILTER (WHERE l.details->>'outcome' = 'cancelled')::numeric AS cancelled_event_count,\n         COALESCE(sum(CASE\n           WHEN COALESCE(l.details->>'bytesSent', l.details->>'exportedBytes', l.details->>'bytes', '') ~ '^[0-9]{1,15}$'\n             THEN COALESCE(l.details->>'bytesSent', l.details->>'exportedBytes', l.details->>'bytes')::numeric\n           ELSE 0\n         END), 0)::numeric AS exported_bytes\n  FROM audit_logs l\n  LEFT JOIN users u ON lower(u.email) = lower(l.actor_email)\n  LEFT JOIN store_customers c ON lower(c.email) = lower(l.actor_email)\n  LEFT JOIN roles r ON r.id = u.role_id\n  WHERE l.actor_email IS NOT NULL\n    AND l.created_at > now() - interval '15 minutes'\n    AND l.action IN ('data_read', 'data_export')\n  GROUP BY l.actor_email, actor_role, resource_category\n), baseline_events AS (\n  SELECT l.actor_email,\n         CASE\n           WHEN lower(COALESCE(l.resource, '')) ~ '(patient|medical|clinical|prescription|health)' THEN 'medical'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(order|payment|customer|store_admin)' THEN 'commerce_sensitive'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(user|account)' THEN 'identity'\n           ELSE 'other'\n         END AS resource_category,\n         count(*)::numeric / 30 AS events_per_day,\n         COALESCE(sum(CASE\n           WHEN COALESCE(l.details->>'bytesSent', l.details->>'exportedBytes', l.details->>'bytes', '') ~ '^[0-9]{1,15}$'\n             THEN COALESCE(l.details->>'bytesSent', l.details->>'exportedBytes', l.details->>'bytes')::numeric\n           ELSE 0\n         END), 0) / 30 AS bytes_per_day\n  FROM audit_logs l\n  WHERE l.actor_email IS NOT NULL\n    AND l.created_at BETWEEN now() - interval '30 days' AND now() - interval '15 minutes'\n    AND l.action IN ('data_read', 'data_export')\n    AND COALESCE(l.details->>'outcome', 'success') = 'success'\n  GROUP BY l.actor_email, resource_category\n), actor_metrics AS (\n  SELECT c.actor_role AS role_name,\n         c.resource_category,\n         c.event_count,\n         c.success_event_count,\n         c.failed_event_count,\n         c.cancelled_event_count,\n         c.exported_bytes,\n         COALESCE(b.events_per_day, 0)::numeric AS baseline_events_per_day,\n         COALESCE(b.bytes_per_day, 0)::numeric AS baseline_bytes_per_day,\n         c.event_count / GREATEST(1, COALESCE(b.events_per_day, 0) / 96) AS event_deviation,\n         c.exported_bytes / GREATEST(1024, COALESCE(b.bytes_per_day, 0) / 96) AS volume_deviation\n  FROM candidate_events c\n  LEFT JOIN baseline_events b\n    ON lower(b.actor_email) = lower(c.actor_email)\n   AND b.resource_category = c.resource_category\n), aggregate_metrics AS (\n  SELECT role_name,\n         resource_category,\n         sum(event_count)::numeric AS event_count,\n         sum(success_event_count)::numeric AS success_event_count,\n         sum(failed_event_count)::numeric AS failed_event_count,\n         sum(cancelled_event_count)::numeric AS cancelled_event_count,\n         sum(exported_bytes)::numeric AS exported_bytes,\n         sum(baseline_events_per_day)::numeric AS baseline_events_per_day,\n         sum(baseline_bytes_per_day)::numeric AS baseline_bytes_per_day,\n         max(event_deviation)::numeric AS event_deviation,\n         max(volume_deviation)::numeric AS volume_deviation\n  FROM actor_metrics\n  GROUP BY role_name, resource_category\n)\nSELECT COALESCE(json_agg(row_to_json(events)), '[]'::json) AS rows\nFROM aggregate_metrics events;",
         "options": {}
       },
       "position": [
         750,
         120
       ],
-      "id": "9cab1217-e81c-5d68-b7ab-0e80797fda21",
+      "id": "3200b11f-b9a0-55e5-8eb1-013c11c91253",
       "credentials": {
         "postgres": {
           "id": "mg-postgres-credential",
@@ -108,13 +108,13 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "const base = $('02 · Xác thực & kiểm tra đầu vào').first().json;\nconst payload = $json.rows ?? [];\nconst rows = Array.isArray(payload) ? payload : typeof payload === 'string' ? JSON.parse(payload) : [];\nconst result = ((rows) => {\n  if (!Array.isArray(rows)) throw new TypeError(\"telemetry rows must be an array\");\n  const telemetry = rows.map((row) => {\n    const eventCount = Number(row.event_count);\n    const bytes = Number(row.exported_bytes);\n    const baselineEventsPerDay = Number(row.baseline_events_per_day);\n    const baselineBytesPerDay = Number(row.baseline_bytes_per_day);\n    const successEventCount = Number(row.success_event_count ?? row.event_count);\n    const failedEventCount = Number(row.failed_event_count ?? 0);\n    const cancelledEventCount = Number(row.cancelled_event_count ?? 0);\n    const eventDeviation = row.event_deviation === undefined ? null : Number(row.event_deviation);\n    const volumeDeviation = row.volume_deviation === undefined ? null : Number(row.volume_deviation);\n    if (![eventCount, bytes, baselineEventsPerDay, baselineBytesPerDay, successEventCount, failedEventCount, cancelledEventCount].every(Number.isFinite)\n      || [eventCount, bytes, baselineEventsPerDay, baselineBytesPerDay, successEventCount, failedEventCount, cancelledEventCount, eventDeviation, volumeDeviation]\n        .some((value) => value !== null && (!Number.isFinite(value) || value < 0))) {\n      throw new TypeError(\"telemetry contains invalid numeric values\");\n    }\n    return {\n      role: String(row.role_name || \"unknown\").toLowerCase(),\n      resourceCategory: String(row.resource_category || \"other\").toLowerCase(),\n      eventCount,\n      bytes,\n      successEventCount,\n      failedEventCount,\n      cancelledEventCount,\n      baselineEventsPerDay,\n      baselineBytesPerDay,\n      eventDeviation,\n      volumeDeviation,\n    };\n  });\n  const eventCount = telemetry.reduce((sum, item) => sum + item.eventCount, 0);\n  const successEventCount = telemetry.reduce((sum, item) => sum + item.successEventCount, 0);\n  const failedEventCount = telemetry.reduce((sum, item) => sum + item.failedEventCount, 0);\n  const cancelledEventCount = telemetry.reduce((sum, item) => sum + item.cancelledEventCount, 0);\n  const exportedBytes = telemetry.reduce((sum, item) => sum + item.bytes, 0);\n  const highSensitivityEvents = telemetry\n    .filter((item) => [\"medical\", \"patient\", \"prescription\", \"clinical\"].includes(item.resourceCategory))\n    .reduce((sum, item) => sum + item.eventCount, 0);\n  const elevatedRoleEvents = telemetry\n    .filter((item) => ![\"admin\", \"analyst\", \"security\"].includes(item.role)\n      && [\"medical\", \"patient\", \"prescription\", \"clinical\"].includes(item.resourceCategory))\n    .reduce((sum, item) => sum + item.eventCount, 0);\n  const baselineEventsPerDay = telemetry.reduce((sum, item) => sum + item.baselineEventsPerDay, 0);\n  const baselineBytesPerDay = telemetry.reduce((sum, item) => sum + item.baselineBytesPerDay, 0);\n  const eventDeviation = Math.max(0, ...telemetry.map((item) => item.eventDeviation\n    ?? item.eventCount / Math.max(1, item.baselineEventsPerDay / 96)));\n  const volumeDeviation = Math.max(0, ...telemetry.map((item) => item.volumeDeviation\n    ?? item.bytes / Math.max(1024, item.baselineBytesPerDay / 96)));\n\n  let riskScore = 0;\n  if (exportedBytes >= 100 * 1024 * 1024) riskScore += 35;\n  else if (exportedBytes >= 10 * 1024 * 1024) riskScore += 25;\n  else if (exportedBytes >= 1024 * 1024) riskScore += 12;\n  if (eventCount >= 50) riskScore += 25;\n  else if (eventCount >= 20) riskScore += 18;\n  else if (eventCount >= 8) riskScore += 10;\n  if (highSensitivityEvents > 0) riskScore += 20;\n  if (elevatedRoleEvents > 0) riskScore += 15;\n  if (eventDeviation >= 4) riskScore += 20;\n  else if (eventDeviation >= 2) riskScore += 10;\n  if (volumeDeviation >= 4) riskScore += 15;\n  else if (volumeDeviation >= 2) riskScore += 8;\n  if (failedEventCount + cancelledEventCount >= 20) riskScore += 15;\n  else if (failedEventCount + cancelledEventCount >= 5) riskScore += 8;\n  riskScore = Math.min(100, riskScore);\n\n  const severity = riskScore >= 80 ? \"critical\" : riskScore >= 60 ? \"high\" : riskScore >= 40 ? \"medium\" : \"low\";\n  return {\n    eventCount,\n    successEventCount,\n    failedEventCount,\n    cancelledEventCount,\n    exportedBytes,\n    highSensitivityEvents,\n    elevatedRoleEvents,\n    baselineEventsPerDay: Math.round(baselineEventsPerDay * 100) / 100,\n    baselineBytesPerDay: Math.round(baselineBytesPerDay),\n    eventDeviation: Math.round(eventDeviation * 100) / 100,\n    volumeDeviation: Math.round(volumeDeviation * 100) / 100,\n    resourceCategories: [...new Set(telemetry.map((item) => item.resourceCategory))].slice(0, 10),\n    riskScore,\n    severity,\n    alertRequired: eventCount > 0 && riskScore >= 40,\n  };\n})(rows);\nreturn [{ json: { ...base, ...result } }];"
+        "jsCode": "const base = $('02 · Xác thực & kiểm tra đầu vào').first().json;\nconst payload = $json.rows ?? [];\nconst rows = Array.isArray(payload) ? payload : typeof payload === 'string' ? JSON.parse(payload) : [];\nconst result = ((rows) => {\n  if (!Array.isArray(rows)) throw new TypeError(\"telemetry rows must be an array\");\n  const telemetry = rows.map((row) => {\n    const eventCount = Number(row.event_count);\n    const bytes = Number(row.exported_bytes);\n    const baselineEventsPerDay = Number(row.baseline_events_per_day);\n    const baselineBytesPerDay = Number(row.baseline_bytes_per_day);\n    const successEventCount = Number(row.success_event_count ?? row.event_count);\n    const failedEventCount = Number(row.failed_event_count ?? 0);\n    const cancelledEventCount = Number(row.cancelled_event_count ?? 0);\n    const eventDeviation = row.event_deviation === undefined ? null : Number(row.event_deviation);\n    const volumeDeviation = row.volume_deviation === undefined ? null : Number(row.volume_deviation);\n    if (![eventCount, bytes, baselineEventsPerDay, baselineBytesPerDay, successEventCount, failedEventCount, cancelledEventCount].every(Number.isFinite)\n      || [eventCount, bytes, baselineEventsPerDay, baselineBytesPerDay, successEventCount, failedEventCount, cancelledEventCount, eventDeviation, volumeDeviation]\n        .some((value) => value !== null && (!Number.isFinite(value) || value < 0))) {\n      throw new TypeError(\"telemetry contains invalid numeric values\");\n    }\n    return {\n      role: String(row.role_name || \"unknown\").toLowerCase(),\n      resourceCategory: String(row.resource_category || \"other\").toLowerCase(),\n      eventCount,\n      bytes,\n      successEventCount,\n      failedEventCount,\n      cancelledEventCount,\n      baselineEventsPerDay,\n      baselineBytesPerDay,\n      eventDeviation,\n      volumeDeviation,\n    };\n  });\n  const eventCount = telemetry.reduce((sum, item) => sum + item.eventCount, 0);\n  const successEventCount = telemetry.reduce((sum, item) => sum + item.successEventCount, 0);\n  const failedEventCount = telemetry.reduce((sum, item) => sum + item.failedEventCount, 0);\n  const cancelledEventCount = telemetry.reduce((sum, item) => sum + item.cancelledEventCount, 0);\n  const exportedBytes = telemetry.reduce((sum, item) => sum + item.bytes, 0);\n  const highSensitivityEvents = telemetry\n    .filter((item) => [\"medical\", \"patient\", \"prescription\", \"clinical\", \"commerce_sensitive\", \"identity\"].includes(item.resourceCategory))\n    .reduce((sum, item) => sum + item.eventCount, 0);\n  const elevatedRoleEvents = telemetry\n    .filter((item) => ![\"admin\", \"analyst\", \"security\", \"customer\"].includes(item.role)\n      && [\"medical\", \"patient\", \"prescription\", \"clinical\", \"commerce_sensitive\", \"identity\"].includes(item.resourceCategory))\n    .reduce((sum, item) => sum + item.eventCount, 0);\n  const baselineEventsPerDay = telemetry.reduce((sum, item) => sum + item.baselineEventsPerDay, 0);\n  const baselineBytesPerDay = telemetry.reduce((sum, item) => sum + item.baselineBytesPerDay, 0);\n  const eventDeviation = Math.max(0, ...telemetry.map((item) => item.eventDeviation\n    ?? item.eventCount / Math.max(1, item.baselineEventsPerDay / 96)));\n  const volumeDeviation = Math.max(0, ...telemetry.map((item) => item.volumeDeviation\n    ?? item.bytes / Math.max(1024, item.baselineBytesPerDay / 96)));\n\n  let riskScore = 0;\n  if (exportedBytes >= 100 * 1024 * 1024) riskScore += 35;\n  else if (exportedBytes >= 10 * 1024 * 1024) riskScore += 25;\n  else if (exportedBytes >= 1024 * 1024) riskScore += 12;\n  if (eventCount >= 50) riskScore += 25;\n  else if (eventCount >= 20) riskScore += 18;\n  else if (eventCount >= 8) riskScore += 10;\n  if (highSensitivityEvents > 0) riskScore += 20;\n  if (elevatedRoleEvents > 0) riskScore += 15;\n  if (eventDeviation >= 4) riskScore += 20;\n  else if (eventDeviation >= 2) riskScore += 10;\n  if (volumeDeviation >= 4) riskScore += 15;\n  else if (volumeDeviation >= 2) riskScore += 8;\n  if (failedEventCount + cancelledEventCount >= 20) riskScore += 15;\n  else if (failedEventCount + cancelledEventCount >= 5) riskScore += 8;\n  riskScore = Math.min(100, riskScore);\n\n  const severity = riskScore >= 80 ? \"critical\" : riskScore >= 60 ? \"high\" : riskScore >= 40 ? \"medium\" : \"low\";\n  return {\n    eventCount,\n    successEventCount,\n    failedEventCount,\n    cancelledEventCount,\n    exportedBytes,\n    highSensitivityEvents,\n    elevatedRoleEvents,\n    baselineEventsPerDay: Math.round(baselineEventsPerDay * 100) / 100,\n    baselineBytesPerDay: Math.round(baselineBytesPerDay),\n    eventDeviation: Math.round(eventDeviation * 100) / 100,\n    volumeDeviation: Math.round(volumeDeviation * 100) / 100,\n    resourceCategories: [...new Set(telemetry.map((item) => item.resourceCategory))].slice(0, 10),\n    riskScore,\n    severity,\n    alertRequired: eventCount > 0 && riskScore >= 40,\n  };\n})(rows);\nreturn [{ json: { ...base, ...result } }];"
       },
       "position": [
         1000,
         0
       ],
-      "id": "c8ce2b00-61e2-5c84-8070-a463fed57883",
+      "id": "7e9c1773-ce2c-5cbd-a272-612ef6865b81",
       "onError": "stopWorkflow"
     },
     {
@@ -131,7 +131,7 @@
           },
           "conditions": [
             {
-              "id": "5976a6bc-9bc2-5508-92de-1cd5e859e3c0",
+              "id": "2d339ece-f514-5b46-86e1-005c36753f02",
               "leftValue": "={{ $('06 · Chấm điểm rủi ro theo quy tắc').first().json.alertRequired }}",
               "rightValue": true,
               "operator": {
@@ -148,7 +148,7 @@
         1500,
         0
       ],
-      "id": "a3ba5575-393b-501f-a3b2-9763ca8a76f1"
+      "id": "cc66827f-37f1-56c3-8bff-4b027877b4ea"
     },
     {
       "name": "08 · Gemini phân tích bằng chứng đã ẩn danh",
@@ -156,7 +156,7 @@
       "typeVersion": 4.2,
       "parameters": {
         "method": "POST",
-        "url": "={{ 'https://generativelanguage.googleapis.com/v1beta/models/' + ($env.GEMINI_MODEL || 'gemini-2.0-flash') + ':generateContent' }}",
+        "url": "={{ 'https://generativelanguage.googleapis.com/v1beta/models/' + ($env.GEMINI_MODEL || 'gemini-3.5-flash-lite') + ':generateContent' }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -182,7 +182,7 @@
         1750,
         0
       ],
-      "id": "0e11392a-c150-581e-90f1-16ae81b9bdf1",
+      "id": "692bd9d7-c4e3-5216-b79c-c6d00ded2a62",
       "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 2,
@@ -199,7 +199,7 @@
         2000,
         0
       ],
-      "id": "5ab77223-84f2-5c41-ae4c-1ef4ea61ec7f",
+      "id": "3b92ffec-2595-5227-a083-04ec3ceced67",
       "onError": "stopWorkflow"
     },
     {
@@ -225,7 +225,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n    title: 'Tải/xuất dữ liệu bất thường — ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.severity,\n    description: 'Phát hiện ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.eventCount + ' sự kiện tải/xuất, ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.highSensitivityEvents + ' sự kiện tài nguyên nhạy cảm; risk score ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.riskScore + '/100. Định danh chủ thể đã được băm.',\n    severity: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.severity,\n    status: 'open',\n    source: 'Phát hiện Rò rỉ Dữ liệu bằng AI',\n    risk_score: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.riskScore,\n    confidence: 80,\n    tags: ['data-exfiltration', 'audit-log', 'human-review'],\n    metadata: {\n      dedupeKey: 'data-exfiltration-detection:' + Math.floor(Date.now() / 900000) + ':' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.severity + ':' + ($('06 · Chấm điểm rủi ro theo quy tắc').first().json.resourceCategories.map((value) => String(value).replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 16)).sort().slice(0, 4).join('-') || 'other')\n    }\n  }) }}",
+        "jsonBody": "={{ JSON.stringify({\n    title: 'Tải/xuất dữ liệu bất thường — ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.severity,\n    description: 'Phát hiện ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.eventCount + ' sự kiện tải/xuất, ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.highSensitivityEvents + ' sự kiện tài nguyên nhạy cảm; risk score ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.riskScore + '/100. Định danh chủ thể đã được băm.',\n    severity: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.severity,\n    status: 'open',\n    source: 'Phát hiện Rò rỉ Dữ liệu bằng AI',\n    risk_score: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.riskScore,\n    confidence: 80,\n    tags: ['data-exfiltration', 'audit-log', 'human-review'],\n    metadata: {\n      dedupeKey: 'data-exfil-detection:' + Math.floor(Date.now() / 900000) + ':' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.severity + ':' + ($('06 · Chấm điểm rủi ro theo quy tắc').first().json.resourceCategories.map((value) => String(value).replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 16)).sort().slice(0, 4).join('-') || 'other')\n    }\n  }) }}",
         "options": {
           "timeout": 15000
         }
@@ -234,7 +234,7 @@
         2250,
         0
       ],
-      "id": "23c845fa-959b-5b99-8dbd-28da53e05813",
+      "id": "7fede963-54d4-5899-812b-9e2eee900153",
       "onError": "stopWorkflow"
     },
     {
@@ -251,7 +251,7 @@
           },
           "conditions": [
             {
-              "id": "20c21151-83d2-5ded-bbe5-957d3d9c016c",
+              "id": "e1f28c68-610d-57cb-9cb0-22c9114c3b5a",
               "leftValue": "={{ $('10 · Tạo cảnh báo MedicareGuard').first().json.created }}",
               "rightValue": true,
               "operator": {
@@ -268,7 +268,7 @@
         2500,
         -120
       ],
-      "id": "f5ddaec8-b840-5dd8-a984-42982707314b"
+      "id": "dd51c2df-a7d6-54ff-a6c2-29f767005c87"
     },
     {
       "name": "12 · Lưu bằng chứng tổng hợp",
@@ -293,7 +293,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n    level: 'warn',\n    event_type: 'security',\n    resource: 'data_exfiltration',\n    resource_id: $('10 · Tạo cảnh báo MedicareGuard').first().json.data.id,\n    action: 'detect',\n    message: 'Phát hiện bất thường tải/xuất dữ liệu; không ghi thông tin khách hàng hoặc dữ liệu y tế.',\n    metadata: {\n      workflowId: 'data-exfiltration-detection',\n      executionId: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.executionId,\n      riskScore: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.riskScore,\n      eventCount: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.eventCount,\n      successEventCount: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.successEventCount,\n      failedEventCount: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.failedEventCount,\n      cancelledEventCount: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.cancelledEventCount,\n      exportedBytes: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.exportedBytes,\n      highSensitivityEvents: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.highSensitivityEvents,\n      elevatedRoleEvents: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.elevatedRoleEvents,\n      baselineEventsPerDay: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.baselineEventsPerDay,\n      baselineBytesPerDay: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.baselineBytesPerDay,\n      resourceCategories: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.resourceCategories,\n      aiAnalysis: $('09 · Kiểm tra đầu ra AI & fallback').first().json.aiAnalysis\n    }\n  }) }}",
+        "jsonBody": "={{ JSON.stringify({\n    level: 'warn',\n    event_type: 'security',\n    resource: 'data_exfiltration',\n    resource_id: $('10 · Tạo cảnh báo MedicareGuard').first().json.data.id,\n    action: 'detect',\n    message: 'Phát hiện bất thường tải/xuất dữ liệu; không ghi thông tin khách hàng hoặc dữ liệu y tế.',\n    metadata: {\n      workflowId: 'data-exfil-detection',\n      executionId: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.executionId,\n      riskScore: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.riskScore,\n      eventCount: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.eventCount,\n      successEventCount: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.successEventCount,\n      failedEventCount: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.failedEventCount,\n      cancelledEventCount: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.cancelledEventCount,\n      exportedBytes: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.exportedBytes,\n      highSensitivityEvents: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.highSensitivityEvents,\n      elevatedRoleEvents: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.elevatedRoleEvents,\n      baselineEventsPerDay: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.baselineEventsPerDay,\n      baselineBytesPerDay: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.baselineBytesPerDay,\n      resourceCategories: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.resourceCategories,\n      aiAnalysis: $('09 · Kiểm tra đầu ra AI & fallback').first().json.aiAnalysis\n    }\n  }) }}",
         "options": {
           "timeout": 15000
         }
@@ -302,7 +302,7 @@
         2750,
         0
       ],
-      "id": "aebc046a-d588-52b3-8c0e-909a67b016ca",
+      "id": "3c095772-c39d-579c-8462-f4f9f61c81bc",
       "onError": "stopWorkflow"
     },
     {
@@ -319,7 +319,7 @@
           },
           "conditions": [
             {
-              "id": "68503f40-ea73-5ecb-9be7-57eac1a5fcf6",
+              "id": "9f7d9eac-90fb-576b-af5d-f51d1b75f4ad",
               "leftValue": "={{ Boolean($env.TELEGRAM_BOT_TOKEN && $env.TELEGRAM_CHAT_ID) }}",
               "rightValue": true,
               "operator": {
@@ -336,7 +336,7 @@
         3000,
         0
       ],
-      "id": "99cacb12-000a-5dea-a692-afab92980ce1"
+      "id": "75a4ac3a-64bf-55c0-b23e-a1732dd78a16"
     },
     {
       "name": "14 · Thông báo SOC",
@@ -355,7 +355,7 @@
         3250,
         0
       ],
-      "id": "d9f16847-f67f-5cac-ad15-70204a1fb925",
+      "id": "5b7085a8-e285-59b7-8b05-23af63d2123f",
       "credentials": {
         "telegramApi": {
           "id": "mg-telegram-credential",
@@ -390,7 +390,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n        workflowId: 'data-exfiltration-detection',\n        status: 'success',\n        durationMs: Math.max(1, Date.now() - new Date($('02 · Xác thực & kiểm tra đầu vào').first().json.startedAt).getTime()),\n        nodeCount: 15,\n        metrics: {\n          risk_score: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.riskScore,\n          detections: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.eventCount,\n          alert_created: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.alertRequired,\n          mode: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.mode\n        },\n        message: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.alertRequired ? 'Đã tạo cảnh báo tải/xuất dữ liệu bất thường' : 'Quét audit log hoàn tất, không có dấu hiệu vượt ngưỡng'\n      }) }}",
+        "jsonBody": "={{ JSON.stringify({\n        workflowId: 'data-exfil-detection',\n        status: 'success',\n        durationMs: Math.max(1, Date.now() - new Date($('02 · Xác thực & kiểm tra đầu vào').first().json.startedAt).getTime()),\n        nodeCount: 15,\n        metrics: {\n          risk_score: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.riskScore,\n          detections: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.eventCount,\n          alert_created: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.alertRequired,\n          mode: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.mode\n        },\n        message: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.alertRequired ? 'Đã tạo cảnh báo tải/xuất dữ liệu bất thường' : 'Quét audit log hoàn tất, không có dấu hiệu vượt ngưỡng'\n      }) }}",
         "options": {
           "timeout": 15000
         }
@@ -399,7 +399,7 @@
         3250,
         0
       ],
-      "id": "f4dfd643-e4e5-5628-90ee-a13633ff4dde",
+      "id": "c6a775bb-c9bf-5754-bc7a-32fc4dd54578",
       "onError": "stopWorkflow"
     },
     {
@@ -416,7 +416,7 @@
         0,
         -420
       ],
-      "id": "f1a4300e-e73e-50d0-b984-e761739a5de4"
+      "id": "ac34b99a-b1f0-5e53-9dbd-3f6a78b646bb"
     },
     {
       "name": "Ghi chú — Quyết định & phản hồi",
@@ -432,7 +432,7 @@
         1550,
         -420
       ],
-      "id": "f05b6b57-26ec-5461-80e0-ddefa8be8ae3"
+      "id": "c1aae77a-a0bb-5b8c-bf1f-eba4bff603fe"
     }
   ],
   "connections": {
@@ -636,7 +636,7 @@
       "name": "MedicareGuard"
     },
     {
-      "name": "data-exfiltration-detection"
+      "name": "data-exfil-detection"
     }
   ]
 }

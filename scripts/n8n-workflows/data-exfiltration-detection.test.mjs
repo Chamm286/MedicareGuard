@@ -74,6 +74,21 @@ test("failed and cancelled access attempts contribute to detection risk", () => 
   assert.ok(result.riskScore >= 60);
 });
 
+test("customer role does not count as an elevated insider role for commerce reads", () => {
+  const result = scoreDataExfiltration([{
+    role_name: "customer",
+    resource_category: "commerce_sensitive",
+    event_count: 1,
+    exported_bytes: 4096,
+    baseline_events_per_day: 4,
+    baseline_bytes_per_day: 65536,
+  }]);
+
+  assert.equal(result.highSensitivityEvents, 1);
+  assert.equal(result.elevatedRoleEvents, 0);
+  assert.equal(result.alertRequired, false);
+});
+
 test("webhook requires scoped bearer authentication and explicit mode", () => {
   const workflow = build();
   const source = workflow.nodes.find((item) => item.name === "02 · Xác thực & kiểm tra đầu vào").parameters.jsCode;
@@ -119,18 +134,22 @@ test("live query returns only aggregates and scores per-account baseline deviati
   assert.match(query, /failed_event_count/i);
   assert.match(query, /cancelled_event_count/i);
   assert.match(query, /bytesSent/i);
+  assert.match(query, /LEFT JOIN store_customers/i);
+  assert.match(query, /commerce_sensitive/i);
   assert.match(query, /COALESCE\(l\.details->>'outcome', 'success'\) = 'success'/i);
   assert.doesNotMatch(output, /actor_email|actor_ref|md5/i);
 });
 
 test("workflow sends only aggregate evidence to Gemini and performs no containment", () => {
   const workflow = build();
-  const generated = JSON.parse(fs.readFileSync(new URL("../../n8n/workflows/data-exfiltration-detection.json", import.meta.url), "utf8"));
+  const generated = JSON.parse(fs.readFileSync(new URL("../../n8n/workflows/data-exfil-detection.json", import.meta.url), "utf8"));
   const ai = workflow.nodes.find((item) => item.name === "08 · Gemini phân tích bằng chứng đã ẩn danh");
   const aiInput = ai.parameters.jsonBody;
+  assert.match(ai.parameters.url, /gemini-3\.5-flash-lite/);
   const nodeNames = new Set(workflow.nodes.map((item) => item.name));
 
   assert.equal(workflow.id, registry.id);
+  assert.ok(workflow.id.length <= 24, "n8n workflow IDs must fit its varchar(24) database column");
   assert.equal(generated.id, workflow.id);
   assert.equal(workflow.nodes.filter((item) => !item.type.endsWith(".stickyNote")).length, registry.nodeCount);
   assert.doesNotMatch(aiInput, /actor_email|userEmail|source_ip|patientName|medicalRecord/i);

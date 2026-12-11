@@ -74,14 +74,14 @@
       "file": "n8n/workflows/impossible-travel.json"
     },
     {
-      "id": "data-exfiltration-detection",
+      "id": "data-exfil-detection",
       "name": "Phát hiện Rò rỉ Dữ liệu bằng AI",
       "executable": 15,
       "stickyNotes": 2,
       "connections": 14,
-      "file": "n8n/workflows/data-exfiltration-detection.json",
+      "file": "n8n/workflows/data-exfil-detection.json",
       "registry": {
-        "id": "data-exfiltration-detection",
+        "id": "data-exfil-detection",
         "name": "Phát hiện Rò rỉ Dữ liệu bằng AI",
         "description": "Đối chiếu sự kiện tải/xuất dữ liệu với thể tích, độ nhạy tài nguyên, vai trò và baseline 30 ngày; AI chỉ giải thích dữ liệu tổng hợp.",
         "category": "Phát hiện dữ liệu",

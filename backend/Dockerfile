@@ -8,7 +8,7 @@ RUN npm install --omit=dev
 COPY backend/src ./src
 COPY backend/scripts ./scripts
 COPY database ./database
-COPY n8n/workflows/manifest.json ./n8n/workflows/manifest.json
+COPY n8n/workflows ./n8n/workflows
 
 ENV NODE_ENV=production
 ENV PORT=4000

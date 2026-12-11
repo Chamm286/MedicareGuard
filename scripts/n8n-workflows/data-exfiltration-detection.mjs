@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 
-const workflowId = "data-exfiltration-detection";
+const workflowId = "data-exfil-detection";
 const workflowName = "Phát hiện Rò rỉ Dữ liệu bằng AI";
 const webhookPath = "mg-data-exfiltration";
 
@@ -102,11 +102,11 @@ export const scoreDataExfiltration = (rows) => {
   const cancelledEventCount = telemetry.reduce((sum, item) => sum + item.cancelledEventCount, 0);
   const exportedBytes = telemetry.reduce((sum, item) => sum + item.bytes, 0);
   const highSensitivityEvents = telemetry
-    .filter((item) => ["medical", "patient", "prescription", "clinical"].includes(item.resourceCategory))
+    .filter((item) => ["medical", "patient", "prescription", "clinical", "commerce_sensitive", "identity"].includes(item.resourceCategory))
     .reduce((sum, item) => sum + item.eventCount, 0);
   const elevatedRoleEvents = telemetry
-    .filter((item) => !["admin", "analyst", "security"].includes(item.role)
-      && ["medical", "patient", "prescription", "clinical"].includes(item.resourceCategory))
+    .filter((item) => !["admin", "analyst", "security", "customer"].includes(item.role)
+      && ["medical", "patient", "prescription", "clinical", "commerce_sensitive", "identity"].includes(item.resourceCategory))
     .reduce((sum, item) => sum + item.eventCount, 0);
   const baselineEventsPerDay = telemetry.reduce((sum, item) => sum + item.baselineEventsPerDay, 0);
   const baselineBytesPerDay = telemetry.reduce((sum, item) => sum + item.baselineBytesPerDay, 0);
@@ -154,10 +154,10 @@ export const scoreDataExfiltration = (rows) => {
 
 const telemetryQuery = `WITH candidate_events AS (
   SELECT l.actor_email,
-         COALESCE(r.name, 'unknown') AS role_name,
+         CASE WHEN c.id IS NOT NULL THEN 'customer' ELSE COALESCE(r.name, 'unknown') END AS actor_role,
          CASE
            WHEN lower(COALESCE(l.resource, '')) ~ '(patient|medical|clinical|prescription|health)' THEN 'medical'
-           WHEN lower(COALESCE(l.resource, '')) ~ '(order|payment|customer)' THEN 'commerce'
+           WHEN lower(COALESCE(l.resource, '')) ~ '(order|payment|customer|store_admin)' THEN 'commerce_sensitive'
            WHEN lower(COALESCE(l.resource, '')) ~ '(user|account)' THEN 'identity'
            ELSE 'other'
          END AS resource_category,
@@ -172,16 +172,17 @@ const telemetryQuery = `WITH candidate_events AS (
          END), 0)::numeric AS exported_bytes
   FROM audit_logs l
   LEFT JOIN users u ON lower(u.email) = lower(l.actor_email)
+  LEFT JOIN store_customers c ON lower(c.email) = lower(l.actor_email)
   LEFT JOIN roles r ON r.id = u.role_id
   WHERE l.actor_email IS NOT NULL
     AND l.created_at > now() - interval '15 minutes'
     AND l.action IN ('data_read', 'data_export')
-  GROUP BY l.actor_email, r.name, resource_category
+  GROUP BY l.actor_email, actor_role, resource_category
 ), baseline_events AS (
   SELECT l.actor_email,
          CASE
            WHEN lower(COALESCE(l.resource, '')) ~ '(patient|medical|clinical|prescription|health)' THEN 'medical'
-           WHEN lower(COALESCE(l.resource, '')) ~ '(order|payment|customer)' THEN 'commerce'
+           WHEN lower(COALESCE(l.resource, '')) ~ '(order|payment|customer|store_admin)' THEN 'commerce_sensitive'
            WHEN lower(COALESCE(l.resource, '')) ~ '(user|account)' THEN 'identity'
            ELSE 'other'
          END AS resource_category,
@@ -198,7 +199,7 @@ const telemetryQuery = `WITH candidate_events AS (
     AND COALESCE(l.details->>'outcome', 'success') = 'success'
   GROUP BY l.actor_email, resource_category
 ), actor_metrics AS (
-  SELECT c.role_name,
+  SELECT c.actor_role AS role_name,
          c.resource_category,
          c.event_count,
          c.success_event_count,
@@ -395,7 +396,7 @@ export const build = () => {
     alertGate,
     node(names.gemini, "n8n-nodes-base.httpRequest", 4.2, {
       method: "POST",
-      url: "={{ 'https://generativelanguage.googleapis.com/v1beta/models/' + ($env.GEMINI_MODEL || 'gemini-2.0-flash') + ':generateContent' }}",
+      url: "={{ 'https://generativelanguage.googleapis.com/v1beta/models/' + ($env.GEMINI_MODEL || 'gemini-3.5-flash-lite') + ':generateContent' }}",
       sendHeaders: true,
       headerParameters: { parameters: [
         { name: "x-goog-api-key", value: "={{ $env.GEMINI_API_KEY || '' }}" },

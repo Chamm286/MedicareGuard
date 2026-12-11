@@ -1,4 +1,6 @@
 const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
 const base = process.env.API_URL || "http://localhost:4000/api";
 
 const request = async (path, options = {}) => {
@@ -6,6 +8,16 @@ const request = async (path, options = {}) => {
   const contentType = response.headers.get("content-type") || "";
   const body = contentType.includes("application/json") ? await response.json() : await response.text();
   return { status: response.status, ok: response.ok, body };
+};
+
+const loadWorkflowDefinition = (fileName) => {
+  const candidates = [
+    path.resolve(__dirname, "../../n8n/workflows", fileName),
+    path.resolve(__dirname, "../n8n/workflows", fileName),
+  ];
+  const workflowPath = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!workflowPath) throw new Error(`Workflow definition is missing from the backend test image: ${fileName}`);
+  return require(workflowPath);
 };
 
 const run = async () => {
@@ -285,7 +297,7 @@ const run = async () => {
     "live-attack-monitor": 18,
     "identity-attack": 23,
     "impossible-travel": 24,
-    "data-exfiltration-detection": 15,
+    "data-exfil-detection": 15,
   };
   const actualNodes = Object.fromEntries(suite.map((workflow) => [workflow.id, workflow.nodeCount]));
   results.push({
@@ -309,7 +321,7 @@ const run = async () => {
     status: suiteResponse.status,
     ok: suiteResponse.ok && Object.entries(expectedNodes).every(([id, count]) => actualNodes[id] === count),
   });
-  const identityDefinition = require("../../n8n/workflows/identity-attrack.json");
+  const identityDefinition = loadWorkflowDefinition("identity-attrack.json");
   const identityExecutableNodes = identityDefinition.nodes.filter((node) => node.type !== "n8n-nodes-base.stickyNote");
   results.push({
     name: "identity workflow has more than 15 executable nodes and no PostgreSQL nodes",
@@ -317,7 +329,7 @@ const run = async () => {
     ok: identityExecutableNodes.length > 15 && identityExecutableNodes.every((node) => node.type !== "n8n-nodes-base.postgres"),
   });
   const travelWorkflow = suite.find((workflow) => workflow.id === "impossible-travel");
-  const travelDefinition = require("../../n8n/workflows/impossible-travel.json");
+  const travelDefinition = loadWorkflowDefinition("impossible-travel.json");
   const travelExecutableNodes = travelDefinition.nodes.filter((node) => node.type !== "n8n-nodes-base.stickyNote");
   results.push({
     name: "impossible-travel workflow has 24 executable nodes and no SQL nodes",
@@ -327,7 +339,7 @@ const run = async () => {
       && travelExecutableNodes.every((node) => node.type !== "n8n-nodes-base.postgres")
       && travelDefinition.connections["20 · Mô hình chat Groq"]?.ai_languageModel?.[0]?.[0]?.node === "19 · Chuyên gia AI phân tích danh tính",
   });
-  const exfiltrationWorkflow = suite.find((workflow) => workflow.id === "data-exfiltration-detection");
+  const exfiltrationWorkflow = suite.find((workflow) => workflow.id === "data-exfil-detection");
   results.push({
     name: "data-exfiltration workflow is registered for the SOC console",
     status: suiteResponse.status,

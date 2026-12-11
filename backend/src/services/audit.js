@@ -4,7 +4,7 @@ const logger = require("../utils/logger");
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const actorFrom = (req, fallbackEmail = null) => {
-  const actor = req?.user || {};
+  const actor = req?.user || req?.customer || {};
   return {
     id: UUID_RE.test(String(actor.id || "")) ? String(actor.id) : null,
     email: actor.email || fallbackEmail,
