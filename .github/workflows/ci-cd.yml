@@ -68,6 +68,17 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      - name: Validate Docker Hub publishing credentials
+        if: github.event_name == 'push'
+        env:
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [[ -z "$DOCKERHUB_USERNAME" || -z "$DOCKERHUB_TOKEN" ]]; then
+            echo "::error::DOCKERHUB_USERNAME variable and DOCKERHUB_TOKEN secret are required for publishing."
+            exit 1
+          fi
+
       # 3) Đăng nhập Docker Hub.
       #    Chỉ chạy khi KHÔNG phải pull_request (PR từ fork không có secrets).
       #    Username lấy từ Variable, Token lấy từ Secret -> không hardcode.
@@ -87,7 +98,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ vars.DOCKERHUB_USERNAME }}/${{ matrix.image }}
+          images: ${{ github.event_name == 'pull_request' && matrix.image || format('{0}/{1}', vars.DOCKERHUB_USERNAME, matrix.image) }}
           tags: |
             type=ref,event=branch
             type=ref,event=pr
