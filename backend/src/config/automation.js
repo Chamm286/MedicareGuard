@@ -201,6 +201,31 @@ const workflows = [
       { name: "Duyệt", detail: "Chờ quản trị viên resume execution trong n8n trước khi yêu cầu thu hồi đúng phiên nghi vấn" },
     ],
   },
+  {
+    id: "insider-threat-detection",
+    name: "Phát hiện Mối đe dọa Nội bộ",
+    description: "Phát hiện truy cập ngoài giờ, đăng nhập thất bại, thay đổi hàng loạt, truy cập bị từ chối và sai lệch baseline thích ứng; Gemini chỉ phân tích bằng chứng tổng hợp.",
+    category: "Phát hiện hành vi",
+    trigger: "Webhook · audit/activity log hệ thống",
+    webhook: "/webhook/mg-insider-threat",
+    schedule: "Mỗi 5 phút · webhook",
+    status: "active",
+    enabled: true,
+    version: "1.0.0",
+    owner: "Tự động hóa SOC",
+    targetSla: "5 phút",
+    nodeCount: 21,
+    tags: ["insider-threat", "audit-log", "ngoài giờ", "baseline"],
+    integrations: ["PostgreSQL", "MedicareGuard API", "Gemini AI", "Telegram"],
+    stages: [
+      { name: "Tiếp nhận", detail: "Xác thực webhook, chế độ thực thi và độ mới của request; chỉ phản hồi HTTP 202 sau validation" },
+      { name: "Làm giàu", detail: "Đối chiếu audit/activity log với vai trò, loại tài nguyên và baseline thích ứng tối đa 30 ngày; không xuất danh tính" },
+      { name: "Đánh giá", detail: "Tính điểm xác định cho truy cập ngoài giờ, thay đổi hàng loạt, quyền và sai lệch hành vi" },
+      { name: "Phân tích AI", detail: "Gemini chỉ giải thích số liệu tổng hợp; xác thực schema và dùng fallback xác định" },
+      { name: "Cảnh báo", detail: "Tạo cảnh báo và bằng chứng tổng hợp; không tự khóa tài khoản hoặc xóa dữ liệu" },
+      { name: "SOC xử lý", detail: "Chuyển cảnh báo cho chuyên viên để xác minh và quyết định biện pháp tiếp theo" },
+    ],
+  },
 ];
 
 const byId = (id) => workflows.find((workflow) => workflow.id === id);

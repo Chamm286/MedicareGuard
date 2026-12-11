@@ -161,6 +161,7 @@ export default function AlertDetailPage() {
   }
 
   const metadata = alert.metadata || {};
+  const evidence = metadata.evidence && typeof metadata.evidence === "object" ? metadata.evidence : null;
   const entries = timeline.data?.data || [];
   const aiPrompt = encodeURIComponent(`Phân loại cảnh báo "${alert.title}" (${alert.severity}, ${alert.status}). Nguồn ${alert.source_ip || "không rõ"}. Tôi nên làm gì tiếp theo?`);
 
@@ -201,6 +202,40 @@ export default function AlertDetailPage() {
           </div>
         </div>
       </Card>
+
+      {evidence?.workflowId === "insider-threat-detection" && (
+        <Card className="mb-4 p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <h2 className="font-display text-sm font-semibold text-slate-200">Bằng chứng tổng hợp</h2>
+              <p className="mt-0.5 text-[11px] text-slate-600">Chỉ số đã khử định danh; không bao gồm tên người dùng hoặc dữ liệu thô.</p>
+            </div>
+            <ShieldCheck className="h-4 w-4 text-low" />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <KeyValue label="Sự kiện phân tích" value={formatNumber(evidence.eventCount)} />
+            <KeyValue label="Ngoài giờ" value={formatNumber(evidence.offHoursEvents)} />
+            <KeyValue label="Thay đổi hàng loạt" value={formatNumber(evidence.bulkChanges)} />
+            <KeyValue label="Truy cập bị từ chối" value={formatNumber(evidence.deniedAccesses)} />
+            <KeyValue label="Thay đổi quyền cao" value={formatNumber(evidence.elevatedChanges)} />
+            <KeyValue label="Sự kiện nhạy cảm" value={formatNumber(evidence.sensitiveEvents)} />
+            <KeyValue label="Độ lệch baseline" value={`${formatNumber(evidence.baselineDeviation)}×`} />
+            <KeyValue label="Độ tin cậy baseline" value={`${formatNumber(Number(evidence.baselineConfidence) * 100)}%`} />
+            {Array.isArray(evidence.roles) && evidence.roles.length > 0 && (
+              <div className="sm:col-span-2">
+                <p className="text-[9px] uppercase tracking-wider text-slate-600">Vai trò liên quan</p>
+                <p className="mt-1 text-[11px] text-slate-300">{evidence.roles.join(", ")}</p>
+              </div>
+            )}
+            {Array.isArray(evidence.resourceCategories) && evidence.resourceCategories.length > 0 && (
+              <div className="sm:col-span-2">
+                <p className="text-[9px] uppercase tracking-wider text-slate-600">Nhóm tài nguyên</p>
+                <p className="mt-1 text-[11px] text-slate-300">{evidence.resourceCategories.join(", ")}</p>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
 
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="space-y-4 xl:col-span-2">

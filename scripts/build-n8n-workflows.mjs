@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildInsiderThreatWorkflow } from "./insider-threat-detection.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const outputDir = path.resolve(__dirname, "../n8n/workflows");
@@ -356,6 +357,14 @@ WHERE id = '${sqlRef("🔍 Kiểm tra dữ liệu", "entityId")}' RETURNING id, 
     triggerLabel: "Đăng nhập thành công",
     webhookPath: "mg-impossible-travel",
     stageSummary: "Phân tích vị trí đăng nhập · phát hiện di chuyển bất khả thi · Groq AI · cảnh báo SOC · duyệt thu hồi phiên",
+  },
+  {
+    id: "insider-threat-detection",
+    name: "Phát hiện Mối đe dọa Nội bộ",
+    triggerLabel: "Sự kiện audit nội bộ",
+    webhookPath: "mg-insider-threat",
+    entityType: "audit",
+    stageSummary: "Phát hiện ngoài giờ · thay đổi hàng loạt · truy cập bị từ chối · baseline hành vi · human review",
   },
 ];
 
@@ -961,6 +970,7 @@ return [{ json: { ...base, riskScore, severity, alertTitle: 'Phát hiện di chu
 
 const buildWorkflow = (spec) => {
   resetIds();
+  if (spec.id === "insider-threat-detection") return buildInsiderThreatWorkflow();
   if (spec.id === "ai-chat-analyst") return buildAiChatWorkflow(spec);
   if (spec.id === "live-attack-monitor") return buildMonitorWorkflow(spec);
   if (spec.id === "ecommerce-fraud-response") return buildEcommerceWorkflow(spec);

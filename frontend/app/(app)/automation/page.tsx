@@ -9,8 +9,9 @@ import { DataTable, type Column } from "@/components/DataTable";
 import { useToast } from "@/components/toast";
 import { Badge, Button, Card, Modal, PageHeader, Skeleton, StatCard, Toggle } from "@/components/ui";
 
-const STATUS_TONE: Record<string, string> = { success: "low", dispatched: "low", queued: "warning", failed: "critical", running: "info", awaiting_approval: "warning", approval_approved: "low", approval_rejected: "neutral", approval_expired: "neutral" };
+const STATUS_TONE: Record<string, string> = { success: "low", dispatched: "low", queued: "warning", failed: "critical", running: "info", skipped: "neutral", awaiting_approval: "warning", approval_approved: "low", approval_rejected: "neutral", approval_expired: "neutral" };
 const statusLabel = (status: string) => ({
+  skipped: "Bỏ qua",
   awaiting_approval: "Chờ duyệt",
   approval_approved: "Đã duyệt · chờ thu hồi",
   approval_rejected: "Đã từ chối",
@@ -43,6 +44,7 @@ export default function AutomationPage() {
     "live-attack-monitor",
     "identity-attack",
     "impossible-travel",
+    "insider-threat-detection",
   ]);
   const list = workflows.filter((workflow: any) => visibleWorkflowIds.has(workflow.id));
   const summary = data?.summary;

@@ -186,6 +186,7 @@ router.post(
       }
       return rows;
     });
+    await recordAudit({ req, action: "bulk_create", resource: "users", details: { count: created.length } });
     res.status(201).json({ data: created, count: created.length });
   }),
 );

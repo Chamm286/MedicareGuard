@@ -108,6 +108,7 @@ const sampleEntity = async (workflowId) => {
     );
     return result.rows[0]?.email || null;
   }
+  if (workflowId === "insider-threat-detection") return "recent-audit-events";
   return null;
 };
 
@@ -693,6 +694,9 @@ router.post(
     if (workflow.id === "impossible-travel" && !process.env.MG_API_TOKEN) {
       throw new HttpError(503, "Thiếu MG_API_TOKEN để xác thực webhook di chuyển bất khả thi");
     }
+    if (workflow.id === "insider-threat-detection" && !process.env.MG_API_TOKEN) {
+      throw new HttpError(503, "Thiếu MG_API_TOKEN để xác thực webhook phát hiện mối đe dọa nội bộ");
+    }
 
     const executionId = crypto.randomUUID();
     const startedAt = new Date().toISOString();
@@ -700,7 +704,23 @@ router.post(
     if (workflow.id === "impossible-travel" && !entityId) {
       throw new HttpError(409, "Cần tài khoản không phải quản trị có ít nhất hai phiên hoạt động để chạy mô phỏng");
     }
-    const payload = { executionId, workflowId: workflow.id, entityId, mode: "manual", triggeredBy: req.user?.email, startedAt, source: "medicareguard-console" };
+    const detectionWorkflow = workflow.id === "insider-threat-detection";
+    const detectionMode = req.body?.mode ?? "demo";
+    if (detectionWorkflow && !["demo", "live"].includes(detectionMode)) {
+      throw new HttpError(400, "Chế độ workflow phải là demo hoặc live");
+    }
+    if (detectionWorkflow && detectionMode === "live" && req.user?.role !== "admin") {
+      throw new HttpError(403, "Chỉ quản trị viên mới được chạy phân tích audit log ở chế độ live");
+    }
+    const payload = {
+      executionId,
+      workflowId: workflow.id,
+      entityId,
+      mode: detectionWorkflow ? detectionMode : "manual",
+      triggeredBy: detectionWorkflow ? "soc-console" : req.user?.email,
+      startedAt,
+      source: "medicareguard-console",
+    };
     if (workflow.id === "impossible-travel") {
       const currentSession = await query(
         `SELECT s.id FROM sessions s
@@ -726,6 +746,9 @@ router.post(
       if (workflow.id === "impossible-travel") {
         headers.Authorization = `Bearer ${process.env.MG_API_TOKEN}`;
       }
+      if (detectionWorkflow) {
+        headers.Authorization = `Bearer ${process.env.MG_API_TOKEN}`;
+      }
       const response = await fetch(`${n8nBaseUrl()}${workflow.webhook}`, {
         method: "POST",
         headers,
@@ -735,12 +758,15 @@ router.post(
       if (response.ok) {
         status = "dispatched";
         dispatched = true;
+      } else if (detectionWorkflow) {
+        status = "failed";
       }
     } catch (_error) {
-      status = "queued";
+      status = detectionWorkflow ? "failed" : "queued";
     }
 
     const durationMs = Math.max(1, Date.now() - new Date(startedAt).getTime());
+    const dispatchFailed = detectionWorkflow && !dispatched;
     await recordActivity({
       level: dispatched ? "info" : "warn",
       eventType: "automation",
@@ -748,23 +774,32 @@ router.post(
       resource: "automation_workflow",
       resourceId: workflow.id,
       action: "run",
-      message: dispatched ? `Đã gửi quy trình tới n8n: ${workflow.name}` : `Đã xếp hàng quy trình (n8n ngoại tuyến): ${workflow.name}`,
-      metadata: { executionId, workflowId: workflow.id, workflowName: workflow.name, status, mode: "manual", durationMs, nodeCount: workflow.nodeCount, triggeredBy: req.user?.email },
+      message: dispatched
+        ? `Đã gửi quy trình tới n8n: ${workflow.name}`
+        : dispatchFailed
+          ? `Không thể gửi quy trình tới n8n; lần chạy chưa được thực thi: ${workflow.name}`
+          : `Đã xếp hàng quy trình (n8n ngoại tuyến): ${workflow.name}`,
+      metadata: { executionId, workflowId: workflow.id, workflowName: workflow.name, status, mode: payload.mode, durationMs, nodeCount: workflow.nodeCount, triggeredBy: req.user?.email },
     });
     await recordAudit({ req, action: "run_workflow", resource: "automation", resourceId: workflow.id, details: { executionId, status } });
 
-    res.status(202).json({
+    res.status(dispatchFailed ? 503 : 202).json({
       data: {
         executionId,
         workflowId: workflow.id,
         workflowName: workflow.name,
         status,
         dispatched,
+        mode: payload.mode,
         n8n: n8nUiUrl(),
         nodeCount: workflow.nodeCount,
         startedAt,
         durationMs,
-        message: dispatched ? "Đã gửi quy trình tới n8n" : "Đã xếp hàng quy trình — API không thể kết nối tới n8n",
+        message: dispatched
+          ? "Đã gửi quy trình tới n8n"
+          : dispatchFailed
+            ? "Không thể kết nối tới n8n; lần chạy chưa được thực thi"
+            : "Đã xếp hàng quy trình — API không thể kết nối tới n8n",
       },
     });
   }),

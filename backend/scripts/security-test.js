@@ -37,7 +37,11 @@ const catalog = await request("/store/products?limit=24");
 const products = catalog.body?.data || [];
 expect("Store catalog is reachable", catalog.ok && products.length > 0, `${products.length} products`);
 const cheap = products.find((product) => product.stock > 10) || products[0];
-const expensive = products.filter((product) => product.effective_price >= 2_000_000).sort((a, b) => b.effective_price - a.effective_price)[0] || products[0];
+const expensive = products
+  .filter((product) => product.effective_price >= 2_000_000 && product.stock > 0)
+  .sort((a, b) => b.effective_price - a.effective_price)[0]
+  || products.find((product) => product.stock > 0)
+  || products[0];
 
 const sqliSearch = await request(`/store/products?q=${encodeURIComponent("' OR 1=1--")}`);
 expect("SQL injection in product search is parameterized", sqliSearch.status === 200 && (sqliSearch.body?.data || []).length === 0, `HTTP ${sqliSearch.status}, ${(sqliSearch.body?.data || []).length} rows`);
@@ -89,7 +93,7 @@ expect("Coupon minimum spend is enforced", lowValueCoupon.status === 400, `HTTP 
 await request(`/store/cart/${cartToken}/items`, { method: "POST", body: { productId: cheap.id, quantity: 1 } });
 const tamperedCheckout = await request("/store/checkout", {
   method: "POST",
-  headers: { "CF-Connecting-IP": "113.161.72.18", "CF-IPCountry": "VN" },
+  headers: { "CF-Connecting-IP": "198.51.100.22", "CF-IPCountry": "VN" },
   body: {
     cartToken,
     paymentMethod: "cod",
@@ -121,10 +125,15 @@ expect("Stored XSS in reviews is sanitized", xssReview.status === 201 && !/<scri
 
 const fraudCart = await request("/store/cart", { method: "POST", body: {} });
 const fraudToken = fraudCart.body?.data?.token;
-await request(`/store/cart/${fraudToken}/items`, { method: "POST", body: { productId: expensive.id, quantity: 4 } });
+const fraudQuantity = Math.min(4, Math.max(1, Number(expensive.stock) || 1));
+const fraudCartItem = await request(`/store/cart/${fraudToken}/items`, {
+  method: "POST",
+  body: { productId: expensive.id, quantity: fraudQuantity },
+});
+expect("High-value fraud item is added within available stock", fraudCartItem.status === 201, `HTTP ${fraudCartItem.status}, error ${fraudCartItem.body?.error || "none"}`);
 const fraudCheckout = await request("/store/checkout", {
   method: "POST",
-  headers: { "CF-Connecting-IP": "77.35.40.181", "CF-IPCountry": "NL", "User-Agent": "MedicareGuard-Security-Test/1.0" },
+  headers: { "CF-Connecting-IP": "198.51.100.77", "CF-IPCountry": "NL", "User-Agent": "MedicareGuard-Security-Test/1.0" },
   body: {
     cartToken: fraudToken,
     paymentMethod: "card",
@@ -132,8 +141,8 @@ const fraudCheckout = await request("/store/checkout", {
   },
 });
 const fraudData = fraudCheckout.body?.data;
-expect("IP/country mismatch and high value trigger fraud review", fraudCheckout.status === 201 && fraudData?.order?.status === "on_hold" && fraudData?.risk?.riskScore >= 65, `status ${fraudData?.order?.status}, risk ${fraudData?.risk?.riskScore}`);
-expect("Fraud alert is created and dispatched to n8n", Boolean(fraudData?.fraud?.alertId) && fraudData?.fraud?.dispatch?.dispatched === true, `dispatch ${JSON.stringify(fraudData?.fraud?.dispatch)}`);
+expect("IP/country mismatch and high value trigger fraud review", fraudCheckout.status === 201 && fraudData?.order?.status === "on_hold" && fraudData?.risk?.riskScore >= 65, `HTTP ${fraudCheckout.status}, error ${fraudCheckout.body?.error || "none"}, status ${fraudData?.order?.status}, risk ${fraudData?.risk?.riskScore}`);
+expect("Fraud alert is created and dispatched to n8n", Boolean(fraudData?.fraud?.alertId) && fraudData?.fraud?.dispatch?.dispatched === true, `HTTP ${fraudCheckout.status}, error ${fraudCheckout.body?.error || "none"}, dispatch ${JSON.stringify(fraudData?.fraud?.dispatch)}`);
 
 const adminOrders = await request("/store/admin/orders?limit=5", { token: adminToken });
 expect("SOC admin can review store orders", adminOrders.ok && Array.isArray(adminOrders.body?.data), `HTTP ${adminOrders.status}`);

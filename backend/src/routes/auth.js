@@ -63,13 +63,35 @@ router.post(
     const { email, password } = req.body;
     if (!email || !password) throw new HttpError(400, "Email và mật khẩu là bắt buộc");
 
+    const actorEmail = typeof email === "string" && email.trim().length <= 255
+      ? email.trim().toLowerCase()
+      : null;
+    const recordFailedLogin = (reason) => recordActivity({
+      level: "warn",
+      eventType: "auth",
+      actorEmail,
+      resource: "users",
+      action: "login_failed",
+      message: "Đăng nhập thất bại",
+      metadata: { reason },
+    });
+
     const result = await query(`SELECT u.*, r.name AS role_name, r.permissions FROM users u LEFT JOIN roles r ON r.id = u.role_id WHERE lower(u.email) = lower($1)`, [email]);
     const user = result.rows[0];
-    if (!user) throw new HttpError(401, "Thông tin đăng nhập không hợp lệ");
-    if (user.status !== "active") throw new HttpError(403, "Tài khoản không hoạt động");
+    if (!user) {
+      await recordFailedLogin("account_not_found");
+      throw new HttpError(401, "Thông tin đăng nhập không hợp lệ");
+    }
+    if (user.status !== "active") {
+      await recordFailedLogin("account_inactive");
+      throw new HttpError(403, "Tài khoản không hoạt động");
+    }
 
     const valid = await bcrypt.compare(password, user.password_hash);
-    if (!valid) throw new HttpError(401, "Thông tin đăng nhập không hợp lệ");
+    if (!valid) {
+      await recordFailedLogin("invalid_password");
+      throw new HttpError(401, "Thông tin đăng nhập không hợp lệ");
+    }
 
     const token = signAccessToken(user);
     await query("UPDATE users SET last_login_at = now() WHERE id = $1", [user.id]);
@@ -77,6 +99,7 @@ router.post(
     await recordActivity({
       eventType: "auth",
       req,
+      actorEmail: user.email,
       resource: "users",
       resourceId: user.id,
       action: "login",
