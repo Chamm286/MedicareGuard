@@ -91,6 +91,34 @@ const run = async () => {
     }
   }
 
+  const viewerLogin = await request("/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "viewer@medicareguard.io", password: "Viewer@123" }),
+  });
+  let deniedWorkflowRun = { status: 0 };
+  let accessDeniedAudit = { ok: false, body: {} };
+  if (viewerLogin.ok && viewerLogin.body?.token) {
+    deniedWorkflowRun = await request("/automation/workflows/insider-threat-detection/run", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${viewerLogin.body.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "demo" }),
+    });
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      accessDeniedAudit = await request("/logs/audit?action=access_denied&resource=automation", { headers });
+      if (accessDeniedAudit.body?.data?.some((event) => event.action === "access_denied" && event.resource === "automation")) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+  results.push({
+    name: "insufficient workflow permissions are denied and audited",
+    status: deniedWorkflowRun.status,
+    ok: viewerLogin.ok
+      && deniedWorkflowRun.status === 403
+      && accessDeniedAudit.ok
+      && accessDeniedAudit.body?.data?.some((event) => event.action === "access_denied" && event.resource === "automation"),
+  });
+
   const chat = await request("/ai/chat", {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },

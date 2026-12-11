@@ -1,6 +1,21 @@
 const jwt = require("jsonwebtoken");
 const config = require("../config/env");
 const { HttpError } = require("../utils/http");
+const { recordAudit } = require("../services/audit");
+
+const recordAccessDenied = (req, details) => {
+  const resource = String(req.baseUrl || "").split("/").filter(Boolean).pop() || "api";
+  void recordAudit({
+    req,
+    action: "access_denied",
+    resource,
+    details: {
+      method: req.method,
+      route: typeof req.route?.path === "string" ? req.route.path : null,
+      ...details,
+    },
+  });
+};
 
 const authenticate = (req, _res, next) => {
   const header = req.headers.authorization || "";
@@ -48,6 +63,7 @@ const optionalAuth = (req, _res, next) => {
 const authorize = (...roles) => (req, _res, next) => {
   if (!req.user) return next(new HttpError(401, "Yêu cầu xác thực"));
   if (roles.length && !roles.includes(req.user.role)) {
+    recordAccessDenied(req, { reason: "role_not_allowed", requiredRoles: roles });
     return next(new HttpError(403, "Bạn không có quyền thực hiện hành động này"));
   }
   return next();
@@ -57,6 +73,7 @@ const requirePermission = (permission) => (req, _res, next) => {
   if (!req.user) return next(new HttpError(401, "Yêu cầu xác thực"));
   if (req.user.role === "admin") return next();
   if (!req.user.permissions.includes(permission) && !req.user.permissions.includes("*")) {
+    recordAccessDenied(req, { reason: "permission_missing", requiredPermission: permission });
     return next(new HttpError(403, `Thiếu quyền: ${permission}`));
   }
   return next();
