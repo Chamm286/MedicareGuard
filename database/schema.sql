@@ -329,6 +329,13 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS automation_workflow_locks (
+  workflow_id  VARCHAR(64) PRIMARY KEY,
+  execution_id VARCHAR(64) NOT NULL,
+  acquired_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  lease_until  TIMESTAMPTZ NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS notifications (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id     UUID REFERENCES users(id) ON DELETE CASCADE,

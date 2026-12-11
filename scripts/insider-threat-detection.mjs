@@ -75,12 +75,17 @@ export const scoreInsiderThreat = (rows) => {
       deniedAccesses: Number(row.denied_accesses),
       elevatedChanges: Number(row.elevated_changes),
       baselineDeviation: Number(row.baseline_deviation),
+      baselineHistoryDays: Number(row.baseline_history_days ?? 30),
+      baselineSampleCount: Number(row.baseline_sample_count ?? 5),
     };
     if (Object.values(numbers).some((value) => !Number.isFinite(value) || value < 0)) {
       throw new TypeError("telemetry contains invalid numeric values");
     }
+    const baselineConfidence = Math.min(1, numbers.baselineHistoryDays / 7, numbers.baselineSampleCount / 3);
     return {
       ...numbers,
+      baselineDeviation: numbers.baselineDeviation * baselineConfidence,
+      baselineConfidence,
       role: String(row.role_name || "unknown").toLowerCase(),
       resourceCategory: String(row.resource_category || "other").toLowerCase(),
       actionCategory: String(row.action_category || "other").toLowerCase(),
@@ -90,10 +95,13 @@ export const scoreInsiderThreat = (rows) => {
   const sum = (field) => telemetry.reduce((total, row) => total + row[field], 0);
   const eventCount = sum("eventCount");
   const offHoursEvents = sum("offHoursEvents");
-  const bulkChanges = sum("bulkChanges");
+  const bulkChanges = telemetry.reduce((total, row) => (
+    total + (row.baselineDeviation >= 2 || row.elevatedChanges > 0 ? row.bulkChanges : 0)
+  ), 0);
   const deniedAccesses = sum("deniedAccesses");
   const elevatedChanges = sum("elevatedChanges");
   const baselineDeviation = Math.max(0, ...telemetry.map((row) => row.baselineDeviation));
+  const baselineConfidence = telemetry.length ? Math.min(1, ...telemetry.map((row) => row.baselineConfidence)) : 0;
   const sensitiveEvents = telemetry
     .filter((row) => ["clinical", "identity"].includes(row.resourceCategory))
     .reduce((total, row) => total + row.eventCount, 0);
@@ -125,6 +133,7 @@ export const scoreInsiderThreat = (rows) => {
     elevatedChanges,
     sensitiveEvents,
     baselineDeviation: Math.round(baselineDeviation * 100) / 100,
+    baselineConfidence: Math.round(baselineConfidence * 100) / 100,
     roles,
     resourceCategories,
     actionCategories,
@@ -134,7 +143,15 @@ export const scoreInsiderThreat = (rows) => {
   };
 };
 
-const telemetryQuery = `WITH recent_activity AS (
+const telemetryQuery = `WITH source_events AS (
+  SELECT actor_email, action, resource, details, created_at
+  FROM audit_logs
+  WHERE actor_email IS NOT NULL AND created_at >= now() - interval '30 days'
+  UNION ALL
+  SELECT actor_email, action, resource, metadata AS details, created_at
+  FROM activity_logs
+  WHERE actor_email IS NOT NULL AND created_at >= now() - interval '30 days'
+), classified_events AS (
   SELECT l.actor_email,
          CASE WHEN lower(COALESCE(r.name, '')) IN ('admin', 'analyst', 'viewer', 'security')
               THEN lower(r.name) ELSE 'other' END AS role_name,
@@ -146,53 +163,52 @@ const telemetryQuery = `WITH recent_activity AS (
          END AS resource_category,
          CASE
            WHEN lower(l.action) = 'access_denied' THEN 'access_denied'
+           WHEN lower(l.action) = 'login_failed' THEN 'authentication_failure'
            WHEN lower(l.action) LIKE 'bulk_%' THEN 'bulk_change'
-           WHEN lower(l.action) IN ('create', 'update', 'delete', 'update_permissions') THEN 'change'
-           WHEN lower(l.action) = 'data_export' THEN 'data_access'
+           WHEN lower(l.action) IN ('create', 'update', 'delete', 'update_permissions', 'register',
+                                    'assign_owner', 'revoke_sessions', 'reset_password', 'change_password',
+                                    'activate', 'deactivate', 'status_change', 'assign', 'resolve',
+                                    'escalate', 'toggle', 'apply', 'block', 'purge', 'generate',
+                                    'cancel_fraud') THEN 'change'
+           WHEN lower(l.action) IN ('data_read', 'data_export') THEN 'data_access'
            WHEN lower(l.action) LIKE 'login%' THEN 'authentication'
            ELSE 'other'
          END AS action_category,
          CASE WHEN extract(hour FROM (l.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')) NOT BETWEEN 7 AND 18
               THEN true ELSE false END AS outside_hours,
-         count(*)::numeric AS event_count,
-         COALESCE(sum(CASE
+         l.action,
+         l.details,
+         COALESCE(CASE
            WHEN lower(l.action) LIKE 'bulk_%' AND l.details->>'count' ~ '^[0-9]{1,9}$'
              THEN LEAST((l.details->>'count')::numeric, 1000000000)
            WHEN lower(l.action) LIKE 'bulk_%' AND jsonb_typeof(l.details->'ids') = 'array'
              THEN jsonb_array_length(l.details->'ids')::numeric
            ELSE 1
-         END), 0)::numeric AS affected_count
-  FROM audit_logs l
+         END, 0)::numeric AS affected_count,
+         l.created_at
+  FROM source_events l
   LEFT JOIN users u ON lower(u.email) = lower(l.actor_email)
   LEFT JOIN roles r ON r.id = u.role_id
-  WHERE l.actor_email IS NOT NULL
-    AND l.created_at > now() - interval '15 minutes'
-    AND lower(l.action) IN ('access_denied', 'create', 'update', 'delete', 'update_permissions', 'data_export',
-                            'bulk_create', 'bulk_update', 'bulk_delete', 'login')
-  GROUP BY l.actor_email, r.name, resource_category, action_category, outside_hours
+  WHERE lower(l.action) IN ('access_denied', 'create', 'update', 'delete', 'update_permissions', 'data_read',
+                            'data_export', 'bulk_create', 'bulk_update', 'bulk_delete', 'login', 'login_failed',
+                            'register', 'assign_owner', 'revoke_sessions', 'reset_password', 'change_password',
+                            'activate', 'deactivate', 'status_change', 'assign', 'resolve', 'escalate', 'toggle',
+                            'apply', 'block', 'purge', 'generate', 'checkout', 'cancel_fraud', 'scan')
+), recent_activity AS (
+  SELECT actor_email, role_name, resource_category, action_category, outside_hours,
+         count(*)::numeric AS event_count,
+         COALESCE(sum(l.affected_count), 0)::numeric AS affected_count
+  FROM classified_events l
+  WHERE l.created_at > now() - interval '15 minutes'
+  GROUP BY actor_email, role_name, resource_category, action_category, outside_hours
 ), baseline_activity AS (
-  SELECT l.actor_email,
-         CASE
-           WHEN lower(COALESCE(l.resource, '')) ~ '(patient|medical|clinical|prescription|health)' THEN 'clinical'
-           WHEN lower(COALESCE(l.resource, '')) ~ '(user|account|role|permission|policy)' THEN 'identity'
-           WHEN lower(COALESCE(l.resource, '')) ~ '(order|payment|customer)' THEN 'commerce'
-           ELSE 'operational'
-         END AS resource_category,
-         CASE
-           WHEN lower(l.action) = 'access_denied' THEN 'access_denied'
-           WHEN lower(l.action) LIKE 'bulk_%' THEN 'bulk_change'
-           WHEN lower(l.action) IN ('create', 'update', 'delete', 'update_permissions') THEN 'change'
-           WHEN lower(l.action) = 'data_export' THEN 'data_access'
-           WHEN lower(l.action) LIKE 'login%' THEN 'authentication'
-           ELSE 'other'
-         END AS action_category,
-         count(*)::numeric / 30 AS events_per_day
-  FROM audit_logs l
-  WHERE l.actor_email IS NOT NULL
-    AND l.created_at BETWEEN now() - interval '30 days' AND now() - interval '15 minutes'
-    AND lower(l.action) IN ('access_denied', 'create', 'update', 'delete', 'update_permissions', 'data_export',
-                            'bulk_create', 'bulk_update', 'bulk_delete', 'login')
-  GROUP BY l.actor_email, resource_category, action_category
+  SELECT actor_email, resource_category, action_category,
+         count(*)::numeric AS sample_count,
+         count(*) FILTER (WHERE outside_hours)::numeric AS off_hours_sample_count,
+         LEAST(30, GREATEST(1, extract(epoch FROM (now() - min(created_at))) / 86400))::numeric AS history_days
+  FROM classified_events
+  WHERE created_at <= now() - interval '15 minutes'
+  GROUP BY actor_email, resource_category, action_category
 ), actor_metrics AS (
   SELECT recent.actor_email,
          recent.role_name,
@@ -201,8 +217,19 @@ const telemetryQuery = `WITH recent_activity AS (
          recent.outside_hours,
          recent.event_count,
          recent.affected_count,
-         COALESCE(baseline.events_per_day, 0)::numeric AS events_per_day,
-         recent.event_count / GREATEST(1, COALESCE(baseline.events_per_day, 0) / 96) AS baseline_deviation
+         COALESCE(baseline.sample_count, 0)::numeric AS baseline_sample_count,
+         COALESCE(baseline.history_days, 0)::numeric AS baseline_history_days,
+         COALESCE(baseline.sample_count / NULLIF(baseline.history_days, 0), 0)::numeric AS events_per_day,
+         recent.event_count / GREATEST(1, COALESCE(baseline.sample_count / NULLIF(baseline.history_days, 0), 0) / 96) AS baseline_deviation,
+         CASE
+           WHEN recent.outside_hours
+             AND COALESCE(baseline.sample_count, 0) >= 3
+             AND COALESCE(baseline.history_days, 0) >= 7
+             AND COALESCE(baseline.off_hours_sample_count / NULLIF(baseline.sample_count, 0), 0) < 0.1
+             AND recent.event_count >= 3
+             THEN recent.event_count
+           ELSE 0
+         END::numeric AS off_hours_anomalies
   FROM recent_activity recent
   LEFT JOIN baseline_activity baseline
     ON lower(baseline.actor_email) = lower(recent.actor_email)
@@ -213,14 +240,19 @@ const telemetryQuery = `WITH recent_activity AS (
          resource_category,
          action_category,
          sum(event_count)::numeric AS event_count,
-         sum(event_count) FILTER (WHERE outside_hours)::numeric AS off_hours_events,
-         sum(affected_count) FILTER (WHERE action_category = 'bulk_change'
-           OR (action_category = 'change' AND event_count >= 10))::numeric AS bulk_changes,
-         sum(event_count) FILTER (WHERE action_category = 'access_denied')::numeric AS denied_accesses,
+         sum(off_hours_anomalies)::numeric AS off_hours_events,
+         sum(affected_count) FILTER (WHERE
+           (action_category = 'bulk_change' OR (action_category = 'change' AND event_count >= 10))
+           AND (baseline_deviation * LEAST(1, baseline_history_days / 7, baseline_sample_count / 3) >= 2
+             OR (role_name NOT IN ('admin', 'security') AND resource_category IN ('clinical', 'identity')))
+         )::numeric AS bulk_changes,
+         sum(event_count) FILTER (WHERE action_category IN ('access_denied', 'authentication_failure'))::numeric AS denied_accesses,
          sum(affected_count) FILTER (WHERE action_category IN ('change', 'bulk_change')
            AND role_name NOT IN ('admin', 'security')
            AND resource_category IN ('clinical', 'identity'))::numeric AS elevated_changes,
-         max(baseline_deviation)::numeric AS baseline_deviation
+         max(baseline_deviation)::numeric AS baseline_deviation,
+         max(baseline_history_days)::numeric AS baseline_history_days,
+         max(baseline_sample_count)::numeric AS baseline_sample_count
   FROM actor_metrics
   GROUP BY role_name, resource_category, action_category
 )
@@ -258,13 +290,20 @@ const result = (${scoreInsiderThreat.toString()})(rows);
 return [{ json: { ...base, ...result } }];`;
 
 const scheduleCode = `return [{ json: {
-  executionId: String($execution.id || ('scheduled-' + Date.now())).slice(0, 64),
+  executionId: String($execution.id || ('scheduled-' + Date.now())).replace(/[^a-zA-Z0-9._:-]/g, '').slice(0, 64),
   mode: 'live',
   workflowId: '${workflowId}',
   startedAt: new Date().toISOString(),
   receivedAt: new Date().toISOString(),
   source: 'scheduled-scan'
 } }];`;
+
+const lockQuery = `={{ "WITH acquired AS (INSERT INTO automation_workflow_locks (workflow_id, execution_id, lease_until) " +
+  "VALUES ('insider-threat-detection', '" + $json.executionId + "', now() + interval '10 minutes') " +
+  "ON CONFLICT (workflow_id) DO UPDATE SET execution_id = EXCLUDED.execution_id, acquired_at = now(), lease_until = EXCLUDED.lease_until " +
+  "WHERE automation_workflow_locks.lease_until <= now() RETURNING workflow_id) " +
+  "SELECT EXISTS (SELECT 1 FROM acquired) AS acquired, '" + $json.executionId + "' AS execution_id, '" +
+  $json.mode + "' AS mode, '" + $json.startedAt + "' AS started_at, '" + $json.workflowId + "' AS workflow_id" }}`;
 
 const aiCode = `const base = $('06 · Chấm điểm hành vi theo quy tắc').first().json;
 const response = $json || {};
@@ -295,9 +334,9 @@ return [{ json: { ...base, aiAnalysis: analysis, aiAvailable } }];`;
 export const registry = {
   id: workflowId,
   name: workflowName,
-  description: "Phát hiện truy cập ngoài giờ, thay đổi hàng loạt, truy cập bị từ chối và sai lệch baseline theo vai trò/tài nguyên.",
+  description: "Phát hiện truy cập ngoài giờ, đăng nhập thất bại, thay đổi hàng loạt, truy cập bị từ chối và sai lệch baseline thích ứng.",
   category: "Phát hiện hành vi",
-  trigger: "Webhook · audit log hệ thống",
+  trigger: "Webhook · audit/activity log hệ thống",
   webhook: `/webhook/${webhookPath}`,
   schedule: "Webhook · quét mỗi 5 phút",
   status: "active",
@@ -305,15 +344,15 @@ export const registry = {
   version: "1.0.0",
   owner: "Tự động hóa SOC",
   targetSla: "5 phút",
-  nodeCount: 17,
+  nodeCount: 21,
   tags: ["insider-threat", "audit-log", "off-hours", "baseline"],
   integrations: ["PostgreSQL", "MedicareGuard API", "Gemini AI", "Telegram"],
   stages: [
     { name: "Tiếp nhận", detail: "Xác thực webhook, chế độ thực thi và độ mới của request." },
-    { name: "Làm giàu", detail: "Đối chiếu audit log với vai trò, loại tài nguyên và baseline 30 ngày; không xuất danh tính." },
+    { name: "Làm giàu", detail: "Đối chiếu audit log với vai trò, loại tài nguyên và baseline thích ứng tối đa 30 ngày; không xuất danh tính." },
     { name: "Đánh giá", detail: "Tính điểm xác định cho truy cập ngoài giờ, thay đổi hàng loạt, quyền và sai lệch hành vi." },
     { name: "Phân tích AI", detail: "Gemini chỉ giải thích bằng chứng tổng hợp; xác thực schema và dùng fallback xác định." },
-    { name: "Cảnh báo", detail: "Tạo alert idempotent và ghi bằng chứng; không tự động khóa tài khoản hoặc xóa dữ liệu." },
+    { name: "Cảnh báo", detail: "Tạo cảnh báo và bằng chứng tổng hợp; không tự động khóa tài khoản hoặc xóa dữ liệu." },
     { name: "SOC xử lý", detail: "Chuyển alert tới chuyên viên để xác minh và quyết định biện pháp tiếp theo." },
   ],
 };
@@ -322,8 +361,11 @@ export const buildInsiderThreatWorkflow = () => {
   const names = {
     webhook: "01 · Webhook nhật ký kiểm toán",
     validate: "02 · Xác thực & kiểm tra đầu vào",
+    webhookResponse: "📨 Trả HTTP 202 sau xác thực",
     schedule: "00 · Lịch quét mỗi 5 phút",
     scheduleContext: "02A · Tạo ngữ cảnh lịch quét",
+    lock: "02B · Chống execution chồng lặp",
+    lockGate: "02C · Lịch quét đang được xử lý?",
     mode: "03 · Chọn chế độ demo/live",
     demo: "04 · Tạo hành vi demo tổng hợp",
     query: "05 · Đọc audit log & baseline",
@@ -337,6 +379,7 @@ export const buildInsiderThreatWorkflow = () => {
     notify: "13 · Telegram đã cấu hình?",
     telegram: "14 · Thông báo SOC",
     complete: "15 · Ghi nhận kết quả execution",
+    completeSkipped: "15A · Ghi nhận lần quét bị bỏ qua",
   };
   const position = (index, y = 0) => [index * 250, y];
   const main = (target) => [{ node: target, type: "main", index: 0 }];
@@ -353,7 +396,21 @@ export const buildInsiderThreatWorkflow = () => {
     confidence: Math.max(50, Math.min(95, Math.round(50 + ${scoreRef}.riskScore / 2))),
     tags: ['insider-threat', 'audit-log', 'human-review'],
     metadata: {
-      dedupeKey: '${workflowId}:' + Math.floor(Date.now() / 900000) + ':' + ${scoreRef}.severity + ':' + (${scoreRef}.resourceCategories.map((value) => String(value).replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 16)).sort().slice(0, 4).join('-') || 'other')
+      dedupeKey: '${workflowId}:' + Math.floor(Date.now() / 900000) + ':' + ${scoreRef}.severity + ':' + (${scoreRef}.resourceCategories.map((value) => String(value).replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 16)).sort().slice(0, 4).join('-') || 'other'),
+      evidence: {
+        workflowId: '${workflowId}',
+        executionId: ${scoreRef}.executionId,
+        eventCount: ${scoreRef}.eventCount,
+        offHoursEvents: ${scoreRef}.offHoursEvents,
+        bulkChanges: ${scoreRef}.bulkChanges,
+        deniedAccesses: ${scoreRef}.deniedAccesses,
+        elevatedChanges: ${scoreRef}.elevatedChanges,
+        sensitiveEvents: ${scoreRef}.sensitiveEvents,
+        baselineDeviation: ${scoreRef}.baselineDeviation,
+        baselineConfidence: ${scoreRef}.baselineConfidence,
+        roles: ${scoreRef}.roles,
+        resourceCategories: ${scoreRef}.resourceCategories
+      }
     }
   }) }}`;
   const evidencePayload = `={{ JSON.stringify({
@@ -374,14 +431,22 @@ export const buildInsiderThreatWorkflow = () => {
       elevatedChanges: ${scoreRef}.elevatedChanges,
       sensitiveEvents: ${scoreRef}.sensitiveEvents,
       baselineDeviation: ${scoreRef}.baselineDeviation,
+      baselineConfidence: ${scoreRef}.baselineConfidence,
       roles: ${scoreRef}.roles,
       resourceCategories: ${scoreRef}.resourceCategories,
       actionCategories: ${scoreRef}.actionCategories,
+      aiAvailable: ${aiRef}.aiAvailable,
       aiAnalysis: ${aiRef}.aiAnalysis
     }
   }) }}`;
   const alertGate = ifNode(names.gate, `={{ $('${names.score}').first().json.alertRequired }}`, true, position(6));
-  const alertCreatedGate = ifNode(names.alertCreated, `={{ $('${names.alert}').first().json.created }}`, true, position(10, -120));
+  const lockGate = ifNode(names.lockGate, "={{ $json.acquired }}", true, position(3, 220));
+  const alertCreatedGate = ifNode(
+    names.alertCreated,
+    "={{ Boolean($json.data && $json.data.id) && $json.created !== false && (!$json.data || $json.data.created !== false) }}",
+    true,
+    position(10, -120),
+  );
   const notificationGate = ifNode(names.notify, "={{ Boolean($env.TELEGRAM_BOT_TOKEN && $env.TELEGRAM_CHAT_ID) }}", true, position(12));
   const telegram = node(names.telegram, "n8n-nodes-base.telegram", 1.2, {
     resource: "message",
@@ -401,17 +466,24 @@ export const buildInsiderThreatWorkflow = () => {
     node(names.schedule, "n8n-nodes-base.scheduleTrigger", 1.2, {
       rule: { interval: [{ field: "minutes", minutesInterval: 5 }] },
     }, [-250, 220]),
-    node(names.webhook, "n8n-nodes-base.webhook", 2, { httpMethod: "POST", path: webhookPath, responseMode: "onReceived", options: {} }, position(0), { webhookId: nodeId("webhook") }),
+    node(names.webhook, "n8n-nodes-base.webhook", 2, { httpMethod: "POST", path: webhookPath, responseMode: "responseNode", options: {} }, position(0), { webhookId: nodeId("webhook") }),
     code(names.validate, authCode, position(1)),
+    node(names.webhookResponse, "n8n-nodes-base.respondToWebhook", 1.1, {
+      respondWith: "json",
+      responseBody: "={{ JSON.stringify({ accepted: true, executionId: $json.executionId, mode: $json.mode }) }}",
+      options: { responseCode: 202 },
+    }, position(2)),
     code(names.scheduleContext, scheduleCode, position(1, 220)),
-    ifNode(names.mode, `={{ $('${names.validate}').first().json.mode === 'demo' }}`, true, position(2)),
+    postgres(names.lock, lockQuery, position(2, 220)),
+    lockGate,
+    ifNode(names.mode, "={{ $json.mode === 'demo' }}", true, position(3)),
     code(names.demo, demoCode, position(3, -120)),
-    postgres(names.query, telemetryQuery, position(3, 120)),
-    code(names.score, scoreCode, position(4)),
+    postgres(names.query, telemetryQuery, position(4, 120)),
+    code(names.score, scoreCode, position(5)),
     alertGate,
     node(names.gemini, "n8n-nodes-base.httpRequest", 4.2, {
       method: "POST",
-      url: "={{ 'https://generativelanguage.googleapis.com/v1beta/models/' + ($env.GEMINI_MODEL || 'gemini-2.0-flash') + ':generateContent' }}",
+      url: "={{ 'https://generativelanguage.googleapis.com/v1beta/models/' + ($env.GEMINI_MODEL || 'gemini-3.5-flash-lite') + ':generateContent' }}",
       sendHeaders: true,
       headerParameters: { parameters: [
         { name: "x-goog-api-key", value: "={{ $env.GEMINI_API_KEY || '' }}" },
@@ -431,6 +503,7 @@ export const buildInsiderThreatWorkflow = () => {
           elevatedChanges: ${scoreRef}.elevatedChanges,
           sensitiveEvents: ${scoreRef}.sensitiveEvents,
           baselineDeviation: ${scoreRef}.baselineDeviation,
+          baselineConfidence: ${scoreRef}.baselineConfidence,
           roles: ${scoreRef}.roles,
           resourceCategories: ${scoreRef}.resourceCategories,
           actionCategories: ${scoreRef}.actionCategories
@@ -459,15 +532,27 @@ export const buildInsiderThreatWorkflow = () => {
         },
         message: ${scoreRef}.alertRequired ? 'Đã tạo cảnh báo hành vi nội bộ bất thường' : 'Quét audit log hoàn tất, không có dấu hiệu vượt ngưỡng'
       }) }}`, position(13)),
-    sticky("Ghi chú — Tiếp nhận & dữ liệu", "# Phát hiện Mối đe dọa Nội bộ\nWebhook chỉ chấp nhận service bearer token hợp lệ, execution mới và chế độ demo/live rõ ràng. Demo dùng dữ liệu tổng hợp; live đọc audit log và baseline 30 ngày.\n\nTruy vấn không xuất email, IP, resource ID hoặc nội dung audit sang n8n, AI hay thông báo.", [0, -420], 1500, 210, 4),
+    http(names.completeSkipped, "POST", `={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/automation/executions/' + $('${names.lock}').first().json.execution_id + '/complete' }}`,
+      `={{ JSON.stringify({
+        workflowId: '${workflowId}',
+        status: 'skipped',
+        durationMs: Math.max(1, Date.now() - new Date($('02B · Chống execution chồng lặp').first().json.started_at).getTime()),
+        nodeCount: ${registry.nodeCount},
+        metrics: { mode: $('02B · Chống execution chồng lặp').first().json.mode, overlapPrevented: true },
+        message: 'Bỏ qua lần quét vì một execution khác vẫn đang xử lý'
+      }) }}`, position(3, 420)),
+    sticky("Ghi chú — Tiếp nhận & dữ liệu", "# Phát hiện Mối đe dọa Nội bộ\nWebhook chỉ chấp nhận service bearer token hợp lệ, execution mới và chế độ demo/live rõ ràng; chỉ request hợp lệ mới nhận HTTP 202. Lịch quét dùng khóa PostgreSQL có lease để bỏ qua execution chồng lặp; khóa được giải phóng khi ghi nhận hoàn tất.\n\nDemo dùng dữ liệu tổng hợp; live đọc audit logs, activity logs và baseline thích ứng tối đa 30 ngày. Truy vấn không xuất email, IP, resource ID hoặc nội dung audit sang n8n, AI hay thông báo.", [0, -420], 1700, 230, 4),
     sticky("Ghi chú — Chấm điểm & kiểm soát", "## Dấu hiệu, phân tích và human review\nĐiểm xác định kết hợp thời gian truy cập, thay đổi hàng loạt, truy cập bị từ chối, quyền, độ nhạy tài nguyên và sai lệch baseline. Gemini chỉ diễn giải số liệu tổng hợp, có kiểm tra schema và fallback.\n\nAlert được chuyển cho SOC để xác minh. Không tự khóa tài khoản, thu hồi phiên, xóa dữ liệu hoặc containment.", [1550, -420], 1600, 210, 3),
   ];
 
   const connections = {
     [names.schedule]: { main: [main(names.scheduleContext)] },
-    [names.scheduleContext]: { main: [main(names.query)] },
+    [names.scheduleContext]: { main: [main(names.lock)] },
     [names.webhook]: { main: [main(names.validate)] },
-    [names.validate]: { main: [main(names.mode)] },
+    [names.validate]: { main: [main(names.webhookResponse)] },
+    [names.webhookResponse]: { main: [main(names.lock)] },
+    [names.lock]: { main: [main(names.lockGate)] },
+    [names.lockGate]: { main: [main(names.mode), main(names.completeSkipped)] },
     [names.mode]: { main: [main(names.demo), main(names.query)] },
     [names.demo]: { main: [main(names.score)] },
     [names.query]: { main: [main(names.score)] },

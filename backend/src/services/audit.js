@@ -39,9 +39,9 @@ const recordAudit = async ({ req, action, resource, resourceId, details = {} }) 
   }
 };
 
-const recordActivity = async ({ level = "info", eventType = "system", req, resource, resourceId, action, message, metadata = {} }) => {
+const recordActivity = async ({ level = "info", eventType = "system", req, actorEmail, resource, resourceId, action, message, metadata = {} }) => {
   try {
-    const actor = actorFrom(req);
+    const actor = actorFrom(req, actorEmail);
     await query(
       `INSERT INTO activity_logs
         (level, event_type, actor_id, actor_email, source_ip, user_agent, resource, resource_id, action, message, metadata)

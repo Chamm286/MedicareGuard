@@ -30,7 +30,7 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "mg-insider-threat",
-        "responseMode": "onReceived",
+        "responseMode": "responseNode",
         "options": {}
       },
       "position": [
@@ -55,11 +55,28 @@
       "onError": "stopWorkflow"
     },
     {
+      "name": "📨 Trả HTTP 202 sau xác thực",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ accepted: true, executionId: $json.executionId, mode: $json.mode }) }}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "position": [
+        500,
+        0
+      ],
+      "id": "18ffe6f2-925c-5dc7-aa5b-8720a095f763"
+    },
+    {
       "name": "02A · Tạo ngữ cảnh lịch quét",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "return [{ json: {\n  executionId: String($execution.id || ('scheduled-' + Date.now())).slice(0, 64),\n  mode: 'live',\n  workflowId: 'insider-threat-detection',\n  startedAt: new Date().toISOString(),\n  receivedAt: new Date().toISOString(),\n  source: 'scheduled-scan'\n} }];"
+        "jsCode": "return [{ json: {\n  executionId: String($execution.id || ('scheduled-' + Date.now())).replace(/[^a-zA-Z0-9._:-]/g, '').slice(0, 64),\n  mode: 'live',\n  workflowId: 'insider-threat-detection',\n  startedAt: new Date().toISOString(),\n  receivedAt: new Date().toISOString(),\n  source: 'scheduled-scan'\n} }];"
       },
       "position": [
         250,
@@ -67,6 +84,61 @@
       ],
       "id": "06523c54-ef1b-5463-98d3-bddf83ec7f62",
       "onError": "stopWorkflow"
+    },
+    {
+      "name": "02B · Chống execution chồng lặp",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ \"WITH acquired AS (INSERT INTO automation_workflow_locks (workflow_id, execution_id, lease_until) \" +\n  \"VALUES ('insider-threat-detection', '\" + $json.executionId + \"', now() + interval '10 minutes') \" +\n  \"ON CONFLICT (workflow_id) DO UPDATE SET execution_id = EXCLUDED.execution_id, acquired_at = now(), lease_until = EXCLUDED.lease_until \" +\n  \"WHERE automation_workflow_locks.lease_until <= now() RETURNING workflow_id) \" +\n  \"SELECT EXISTS (SELECT 1 FROM acquired) AS acquired, '\" + $json.executionId + \"' AS execution_id, '\" +\n  $json.mode + \"' AS mode, '\" + $json.startedAt + \"' AS started_at, '\" + $json.workflowId + \"' AS workflow_id\" }}",
+        "options": {}
+      },
+      "position": [
+        500,
+        220
+      ],
+      "id": "c0268a78-013c-5c35-b21a-e8218f7e0742",
+      "credentials": {
+        "postgres": {
+          "id": "mg-postgres-credential",
+          "name": "MedicareGuard PostgreSQL"
+        }
+      },
+      "onError": "stopWorkflow"
+    },
+    {
+      "name": "02C · Lịch quét đang được xử lý?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "78604d32-ab43-5cbc-9908-3a62ab0b74b6",
+              "leftValue": "={{ $json.acquired }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        750,
+        220
+      ],
+      "id": "1ad35f30-4471-5ba1-ba84-abbe2fc63764"
     },
     {
       "name": "03 · Chọn chế độ demo/live",
@@ -83,7 +155,7 @@
           "conditions": [
             {
               "id": "b499dbf1-c7ef-5dd9-8a25-9008c2adb761",
-              "leftValue": "={{ $('02 · Xác thực & kiểm tra đầu vào').first().json.mode === 'demo' }}",
+              "leftValue": "={{ $json.mode === 'demo' }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -96,7 +168,7 @@
         "options": {}
       },
       "position": [
-        500,
+        750,
         0
       ],
       "id": "191eeb96-ce2d-5e30-b911-860b8f543084"
@@ -121,11 +193,11 @@
       "typeVersion": 2.5,
       "parameters": {
         "operation": "executeQuery",
-        "query": "WITH recent_activity AS (\n  SELECT l.actor_email,\n         CASE WHEN lower(COALESCE(r.name, '')) IN ('admin', 'analyst', 'viewer', 'security')\n              THEN lower(r.name) ELSE 'other' END AS role_name,\n         CASE\n           WHEN lower(COALESCE(l.resource, '')) ~ '(patient|medical|clinical|prescription|health)' THEN 'clinical'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(user|account|role|permission|policy)' THEN 'identity'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(order|payment|customer)' THEN 'commerce'\n           ELSE 'operational'\n         END AS resource_category,\n         CASE\n           WHEN lower(l.action) = 'access_denied' THEN 'access_denied'\n           WHEN lower(l.action) LIKE 'bulk_%' THEN 'bulk_change'\n           WHEN lower(l.action) IN ('create', 'update', 'delete', 'update_permissions') THEN 'change'\n           WHEN lower(l.action) = 'data_export' THEN 'data_access'\n           WHEN lower(l.action) LIKE 'login%' THEN 'authentication'\n           ELSE 'other'\n         END AS action_category,\n         CASE WHEN extract(hour FROM (l.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')) NOT BETWEEN 7 AND 18\n              THEN true ELSE false END AS outside_hours,\n         count(*)::numeric AS event_count,\n         COALESCE(sum(CASE\n           WHEN lower(l.action) LIKE 'bulk_%' AND l.details->>'count' ~ '^[0-9]{1,9}$'\n             THEN LEAST((l.details->>'count')::numeric, 1000000000)\n           WHEN lower(l.action) LIKE 'bulk_%' AND jsonb_typeof(l.details->'ids') = 'array'\n             THEN jsonb_array_length(l.details->'ids')::numeric\n           ELSE 1\n         END), 0)::numeric AS affected_count\n  FROM audit_logs l\n  LEFT JOIN users u ON lower(u.email) = lower(l.actor_email)\n  LEFT JOIN roles r ON r.id = u.role_id\n  WHERE l.actor_email IS NOT NULL\n    AND l.created_at > now() - interval '15 minutes'\n    AND lower(l.action) IN ('access_denied', 'create', 'update', 'delete', 'update_permissions', 'data_export',\n                            'bulk_create', 'bulk_update', 'bulk_delete', 'login')\n  GROUP BY l.actor_email, r.name, resource_category, action_category, outside_hours\n), baseline_activity AS (\n  SELECT l.actor_email,\n         CASE\n           WHEN lower(COALESCE(l.resource, '')) ~ '(patient|medical|clinical|prescription|health)' THEN 'clinical'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(user|account|role|permission|policy)' THEN 'identity'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(order|payment|customer)' THEN 'commerce'\n           ELSE 'operational'\n         END AS resource_category,\n         CASE\n           WHEN lower(l.action) = 'access_denied' THEN 'access_denied'\n           WHEN lower(l.action) LIKE 'bulk_%' THEN 'bulk_change'\n           WHEN lower(l.action) IN ('create', 'update', 'delete', 'update_permissions') THEN 'change'\n           WHEN lower(l.action) = 'data_export' THEN 'data_access'\n           WHEN lower(l.action) LIKE 'login%' THEN 'authentication'\n           ELSE 'other'\n         END AS action_category,\n         count(*)::numeric / 30 AS events_per_day\n  FROM audit_logs l\n  WHERE l.actor_email IS NOT NULL\n    AND l.created_at BETWEEN now() - interval '30 days' AND now() - interval '15 minutes'\n    AND lower(l.action) IN ('access_denied', 'create', 'update', 'delete', 'update_permissions', 'data_export',\n                            'bulk_create', 'bulk_update', 'bulk_delete', 'login')\n  GROUP BY l.actor_email, resource_category, action_category\n), actor_metrics AS (\n  SELECT recent.actor_email,\n         recent.role_name,\n         recent.resource_category,\n         recent.action_category,\n         recent.outside_hours,\n         recent.event_count,\n         recent.affected_count,\n         COALESCE(baseline.events_per_day, 0)::numeric AS events_per_day,\n         recent.event_count / GREATEST(1, COALESCE(baseline.events_per_day, 0) / 96) AS baseline_deviation\n  FROM recent_activity recent\n  LEFT JOIN baseline_activity baseline\n    ON lower(baseline.actor_email) = lower(recent.actor_email)\n   AND baseline.resource_category = recent.resource_category\n   AND baseline.action_category = recent.action_category\n), grouped_activity AS (\n  SELECT role_name,\n         resource_category,\n         action_category,\n         sum(event_count)::numeric AS event_count,\n         sum(event_count) FILTER (WHERE outside_hours)::numeric AS off_hours_events,\n         sum(affected_count) FILTER (WHERE action_category = 'bulk_change'\n           OR (action_category = 'change' AND event_count >= 10))::numeric AS bulk_changes,\n         sum(event_count) FILTER (WHERE action_category = 'access_denied')::numeric AS denied_accesses,\n         sum(affected_count) FILTER (WHERE action_category IN ('change', 'bulk_change')\n           AND role_name NOT IN ('admin', 'security')\n           AND resource_category IN ('clinical', 'identity'))::numeric AS elevated_changes,\n         max(baseline_deviation)::numeric AS baseline_deviation\n  FROM actor_metrics\n  GROUP BY role_name, resource_category, action_category\n)\nSELECT COALESCE(json_agg(row_to_json(events)), '[]'::json) AS rows\nFROM grouped_activity events;",
+        "query": "WITH source_events AS (\n  SELECT actor_email, action, resource, details, created_at\n  FROM audit_logs\n  WHERE actor_email IS NOT NULL AND created_at >= now() - interval '30 days'\n  UNION ALL\n  SELECT actor_email, action, resource, metadata AS details, created_at\n  FROM activity_logs\n  WHERE actor_email IS NOT NULL AND created_at >= now() - interval '30 days'\n), classified_events AS (\n  SELECT l.actor_email,\n         CASE WHEN lower(COALESCE(r.name, '')) IN ('admin', 'analyst', 'viewer', 'security')\n              THEN lower(r.name) ELSE 'other' END AS role_name,\n         CASE\n           WHEN lower(COALESCE(l.resource, '')) ~ '(patient|medical|clinical|prescription|health)' THEN 'clinical'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(user|account|role|permission|policy)' THEN 'identity'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(order|payment|customer)' THEN 'commerce'\n           ELSE 'operational'\n         END AS resource_category,\n         CASE\n           WHEN lower(l.action) = 'access_denied' THEN 'access_denied'\n           WHEN lower(l.action) = 'login_failed' THEN 'authentication_failure'\n           WHEN lower(l.action) LIKE 'bulk_%' THEN 'bulk_change'\n           WHEN lower(l.action) IN ('create', 'update', 'delete', 'update_permissions', 'register',\n                                    'assign_owner', 'revoke_sessions', 'reset_password', 'change_password',\n                                    'activate', 'deactivate', 'status_change', 'assign', 'resolve',\n                                    'escalate', 'toggle', 'apply', 'block', 'purge', 'generate',\n                                    'cancel_fraud') THEN 'change'\n           WHEN lower(l.action) IN ('data_read', 'data_export') THEN 'data_access'\n           WHEN lower(l.action) LIKE 'login%' THEN 'authentication'\n           ELSE 'other'\n         END AS action_category,\n         CASE WHEN extract(hour FROM (l.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')) NOT BETWEEN 7 AND 18\n              THEN true ELSE false END AS outside_hours,\n         l.action,\n         l.details,\n         COALESCE(CASE\n           WHEN lower(l.action) LIKE 'bulk_%' AND l.details->>'count' ~ '^[0-9]{1,9}$'\n             THEN LEAST((l.details->>'count')::numeric, 1000000000)\n           WHEN lower(l.action) LIKE 'bulk_%' AND jsonb_typeof(l.details->'ids') = 'array'\n             THEN jsonb_array_length(l.details->'ids')::numeric\n           ELSE 1\n         END, 0)::numeric AS affected_count,\n         l.created_at\n  FROM source_events l\n  LEFT JOIN users u ON lower(u.email) = lower(l.actor_email)\n  LEFT JOIN roles r ON r.id = u.role_id\n  WHERE lower(l.action) IN ('access_denied', 'create', 'update', 'delete', 'update_permissions', 'data_read',\n                            'data_export', 'bulk_create', 'bulk_update', 'bulk_delete', 'login', 'login_failed',\n                            'register', 'assign_owner', 'revoke_sessions', 'reset_password', 'change_password',\n                            'activate', 'deactivate', 'status_change', 'assign', 'resolve', 'escalate', 'toggle',\n                            'apply', 'block', 'purge', 'generate', 'checkout', 'cancel_fraud', 'scan')\n), recent_activity AS (\n  SELECT actor_email, role_name, resource_category, action_category, outside_hours,\n         count(*)::numeric AS event_count,\n         COALESCE(sum(l.affected_count), 0)::numeric AS affected_count\n  FROM classified_events l\n  WHERE l.created_at > now() - interval '15 minutes'\n  GROUP BY actor_email, role_name, resource_category, action_category, outside_hours\n), baseline_activity AS (\n  SELECT actor_email, resource_category, action_category,\n         count(*)::numeric AS sample_count,\n         count(*) FILTER (WHERE outside_hours)::numeric AS off_hours_sample_count,\n         LEAST(30, GREATEST(1, extract(epoch FROM (now() - min(created_at))) / 86400))::numeric AS history_days\n  FROM classified_events\n  WHERE created_at <= now() - interval '15 minutes'\n  GROUP BY actor_email, resource_category, action_category\n), actor_metrics AS (\n  SELECT recent.actor_email,\n         recent.role_name,\n         recent.resource_category,\n         recent.action_category,\n         recent.outside_hours,\n         recent.event_count,\n         recent.affected_count,\n         COALESCE(baseline.sample_count, 0)::numeric AS baseline_sample_count,\n         COALESCE(baseline.history_days, 0)::numeric AS baseline_history_days,\n         COALESCE(baseline.sample_count / NULLIF(baseline.history_days, 0), 0)::numeric AS events_per_day,\n         recent.event_count / GREATEST(1, COALESCE(baseline.sample_count / NULLIF(baseline.history_days, 0), 0) / 96) AS baseline_deviation,\n         CASE\n           WHEN recent.outside_hours\n             AND COALESCE(baseline.sample_count, 0) >= 3\n             AND COALESCE(baseline.history_days, 0) >= 7\n             AND COALESCE(baseline.off_hours_sample_count / NULLIF(baseline.sample_count, 0), 0) < 0.1\n             AND recent.event_count >= 3\n             THEN recent.event_count\n           ELSE 0\n         END::numeric AS off_hours_anomalies\n  FROM recent_activity recent\n  LEFT JOIN baseline_activity baseline\n    ON lower(baseline.actor_email) = lower(recent.actor_email)\n   AND baseline.resource_category = recent.resource_category\n   AND baseline.action_category = recent.action_category\n), grouped_activity AS (\n  SELECT role_name,\n         resource_category,\n         action_category,\n         sum(event_count)::numeric AS event_count,\n         sum(off_hours_anomalies)::numeric AS off_hours_events,\n         sum(affected_count) FILTER (WHERE\n           (action_category = 'bulk_change' OR (action_category = 'change' AND event_count >= 10))\n           AND (baseline_deviation * LEAST(1, baseline_history_days / 7, baseline_sample_count / 3) >= 2\n             OR (role_name NOT IN ('admin', 'security') AND resource_category IN ('clinical', 'identity')))\n         )::numeric AS bulk_changes,\n         sum(event_count) FILTER (WHERE action_category IN ('access_denied', 'authentication_failure'))::numeric AS denied_accesses,\n         sum(affected_count) FILTER (WHERE action_category IN ('change', 'bulk_change')\n           AND role_name NOT IN ('admin', 'security')\n           AND resource_category IN ('clinical', 'identity'))::numeric AS elevated_changes,\n         max(baseline_deviation)::numeric AS baseline_deviation,\n         max(baseline_history_days)::numeric AS baseline_history_days,\n         max(baseline_sample_count)::numeric AS baseline_sample_count\n  FROM actor_metrics\n  GROUP BY role_name, resource_category, action_category\n)\nSELECT COALESCE(json_agg(row_to_json(events)), '[]'::json) AS rows\nFROM grouped_activity events;",
         "options": {}
       },
       "position": [
-        750,
+        1000,
         120
       ],
       "id": "e8f7a3af-eede-53c4-9e5c-c0f38ab7f808",
@@ -142,10 +214,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "let base;\ntry {\n  base = $('02 · Xác thực & kiểm tra đầu vào').first().json;\n} catch {\n  base = $('02A · Tạo ngữ cảnh lịch quét').first().json;\n}\nconst payload = $json.rows ?? [];\nconst rows = Array.isArray(payload) ? payload : typeof payload === 'string' ? JSON.parse(payload) : [];\nconst result = ((rows) => {\n  if (!Array.isArray(rows)) throw new TypeError(\"telemetry rows must be an array\");\n  const telemetry = rows.map((row) => {\n    const numbers = {\n      eventCount: Number(row.event_count),\n      offHoursEvents: Number(row.off_hours_events),\n      bulkChanges: Number(row.bulk_changes),\n      deniedAccesses: Number(row.denied_accesses),\n      elevatedChanges: Number(row.elevated_changes),\n      baselineDeviation: Number(row.baseline_deviation),\n    };\n    if (Object.values(numbers).some((value) => !Number.isFinite(value) || value < 0)) {\n      throw new TypeError(\"telemetry contains invalid numeric values\");\n    }\n    return {\n      ...numbers,\n      role: String(row.role_name || \"unknown\").toLowerCase(),\n      resourceCategory: String(row.resource_category || \"other\").toLowerCase(),\n      actionCategory: String(row.action_category || \"other\").toLowerCase(),\n    };\n  });\n\n  const sum = (field) => telemetry.reduce((total, row) => total + row[field], 0);\n  const eventCount = sum(\"eventCount\");\n  const offHoursEvents = sum(\"offHoursEvents\");\n  const bulkChanges = sum(\"bulkChanges\");\n  const deniedAccesses = sum(\"deniedAccesses\");\n  const elevatedChanges = sum(\"elevatedChanges\");\n  const baselineDeviation = Math.max(0, ...telemetry.map((row) => row.baselineDeviation));\n  const sensitiveEvents = telemetry\n    .filter((row) => [\"clinical\", \"identity\"].includes(row.resourceCategory))\n    .reduce((total, row) => total + row.eventCount, 0);\n  const roles = [...new Set(telemetry.map((row) => row.role))].slice(0, 8);\n  const resourceCategories = [...new Set(telemetry.map((row) => row.resourceCategory))].slice(0, 8);\n  const actionCategories = [...new Set(telemetry.map((row) => row.actionCategory))].slice(0, 8);\n\n  let riskScore = 0;\n  if (offHoursEvents >= 5) riskScore += 25;\n  else if (offHoursEvents > 0) riskScore += 15;\n  if (bulkChanges >= 10) riskScore += 25;\n  else if (bulkChanges >= 5) riskScore += 15;\n  if (deniedAccesses >= 5) riskScore += 20;\n  else if (deniedAccesses >= 2) riskScore += 12;\n  else if (deniedAccesses > 0) riskScore += 6;\n  if (elevatedChanges > 0) riskScore += 25;\n  if (baselineDeviation >= 4) riskScore += 20;\n  else if (baselineDeviation >= 2) riskScore += 10;\n  if (sensitiveEvents > 0 && (offHoursEvents > 0 || elevatedChanges > 0)) riskScore += 10;\n  if (eventCount >= 25) riskScore += 10;\n  riskScore = Math.min(100, riskScore);\n\n  const severity = riskScore >= 80 ? \"critical\" : riskScore >= 60 ? \"high\" : riskScore >= 40 ? \"medium\" : \"low\";\n  return {\n    eventCount,\n    offHoursEvents,\n    bulkChanges,\n    deniedAccesses,\n    elevatedChanges,\n    sensitiveEvents,\n    baselineDeviation: Math.round(baselineDeviation * 100) / 100,\n    roles,\n    resourceCategories,\n    actionCategories,\n    riskScore,\n    severity,\n    alertRequired: eventCount > 0 && riskScore >= 40,\n  };\n})(rows);\nreturn [{ json: { ...base, ...result } }];"
+        "jsCode": "let base;\ntry {\n  base = $('02 · Xác thực & kiểm tra đầu vào').first().json;\n} catch {\n  base = $('02A · Tạo ngữ cảnh lịch quét').first().json;\n}\nconst payload = $json.rows ?? [];\nconst rows = Array.isArray(payload) ? payload : typeof payload === 'string' ? JSON.parse(payload) : [];\nconst result = ((rows) => {\n  if (!Array.isArray(rows)) throw new TypeError(\"telemetry rows must be an array\");\n  const telemetry = rows.map((row) => {\n    const numbers = {\n      eventCount: Number(row.event_count),\n      offHoursEvents: Number(row.off_hours_events),\n      bulkChanges: Number(row.bulk_changes),\n      deniedAccesses: Number(row.denied_accesses),\n      elevatedChanges: Number(row.elevated_changes),\n      baselineDeviation: Number(row.baseline_deviation),\n      baselineHistoryDays: Number(row.baseline_history_days ?? 30),\n      baselineSampleCount: Number(row.baseline_sample_count ?? 5),\n    };\n    if (Object.values(numbers).some((value) => !Number.isFinite(value) || value < 0)) {\n      throw new TypeError(\"telemetry contains invalid numeric values\");\n    }\n    const baselineConfidence = Math.min(1, numbers.baselineHistoryDays / 7, numbers.baselineSampleCount / 3);\n    return {\n      ...numbers,\n      baselineDeviation: numbers.baselineDeviation * baselineConfidence,\n      baselineConfidence,\n      role: String(row.role_name || \"unknown\").toLowerCase(),\n      resourceCategory: String(row.resource_category || \"other\").toLowerCase(),\n      actionCategory: String(row.action_category || \"other\").toLowerCase(),\n    };\n  });\n\n  const sum = (field) => telemetry.reduce((total, row) => total + row[field], 0);\n  const eventCount = sum(\"eventCount\");\n  const offHoursEvents = sum(\"offHoursEvents\");\n  const bulkChanges = telemetry.reduce((total, row) => (\n    total + (row.baselineDeviation >= 2 || row.elevatedChanges > 0 ? row.bulkChanges : 0)\n  ), 0);\n  const deniedAccesses = sum(\"deniedAccesses\");\n  const elevatedChanges = sum(\"elevatedChanges\");\n  const baselineDeviation = Math.max(0, ...telemetry.map((row) => row.baselineDeviation));\n  const baselineConfidence = telemetry.length ? Math.min(1, ...telemetry.map((row) => row.baselineConfidence)) : 0;\n  const sensitiveEvents = telemetry\n    .filter((row) => [\"clinical\", \"identity\"].includes(row.resourceCategory))\n    .reduce((total, row) => total + row.eventCount, 0);\n  const roles = [...new Set(telemetry.map((row) => row.role))].slice(0, 8);\n  const resourceCategories = [...new Set(telemetry.map((row) => row.resourceCategory))].slice(0, 8);\n  const actionCategories = [...new Set(telemetry.map((row) => row.actionCategory))].slice(0, 8);\n\n  let riskScore = 0;\n  if (offHoursEvents >= 5) riskScore += 25;\n  else if (offHoursEvents > 0) riskScore += 15;\n  if (bulkChanges >= 10) riskScore += 25;\n  else if (bulkChanges >= 5) riskScore += 15;\n  if (deniedAccesses >= 5) riskScore += 20;\n  else if (deniedAccesses >= 2) riskScore += 12;\n  else if (deniedAccesses > 0) riskScore += 6;\n  if (elevatedChanges > 0) riskScore += 25;\n  if (baselineDeviation >= 4) riskScore += 20;\n  else if (baselineDeviation >= 2) riskScore += 10;\n  if (sensitiveEvents > 0 && (offHoursEvents > 0 || elevatedChanges > 0)) riskScore += 10;\n  if (eventCount >= 25) riskScore += 10;\n  riskScore = Math.min(100, riskScore);\n\n  const severity = riskScore >= 80 ? \"critical\" : riskScore >= 60 ? \"high\" : riskScore >= 40 ? \"medium\" : \"low\";\n  return {\n    eventCount,\n    offHoursEvents,\n    bulkChanges,\n    deniedAccesses,\n    elevatedChanges,\n    sensitiveEvents,\n    baselineDeviation: Math.round(baselineDeviation * 100) / 100,\n    baselineConfidence: Math.round(baselineConfidence * 100) / 100,\n    roles,\n    resourceCategories,\n    actionCategories,\n    riskScore,\n    severity,\n    alertRequired: eventCount > 0 && riskScore >= 40,\n  };\n})(rows);\nreturn [{ json: { ...base, ...result } }];"
       },
       "position": [
-        1000,
+        1250,
         0
       ],
       "id": "fae7f138-3364-548e-bc20-800fa123cfd6",
@@ -190,7 +262,7 @@
       "typeVersion": 4.2,
       "parameters": {
         "method": "POST",
-        "url": "={{ 'https://generativelanguage.googleapis.com/v1beta/models/' + ($env.GEMINI_MODEL || 'gemini-2.0-flash') + ':generateContent' }}",
+        "url": "={{ 'https://generativelanguage.googleapis.com/v1beta/models/' + ($env.GEMINI_MODEL || 'gemini-3.5-flash-lite') + ':generateContent' }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -207,7 +279,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n        contents: [{ parts: [{ text: 'Phân tích bằng chứng SOC đã được tổng hợp và ẩn danh. Không suy diễn danh tính hoặc dữ liệu y tế; không quyết định hành động phản ứng. Trả JSON đúng schema gồm summary (string tối đa 700 ký tự), confidence (0..1), falsePositiveRisk (low|medium|high), findings (mảng tối đa 5 chuỗi ngắn). Bằng chứng: ' + JSON.stringify({\n          riskScore: $('06 · Chấm điểm hành vi theo quy tắc').first().json.riskScore,\n          severity: $('06 · Chấm điểm hành vi theo quy tắc').first().json.severity,\n          eventCount: $('06 · Chấm điểm hành vi theo quy tắc').first().json.eventCount,\n          offHoursEvents: $('06 · Chấm điểm hành vi theo quy tắc').first().json.offHoursEvents,\n          bulkChanges: $('06 · Chấm điểm hành vi theo quy tắc').first().json.bulkChanges,\n          deniedAccesses: $('06 · Chấm điểm hành vi theo quy tắc').first().json.deniedAccesses,\n          elevatedChanges: $('06 · Chấm điểm hành vi theo quy tắc').first().json.elevatedChanges,\n          sensitiveEvents: $('06 · Chấm điểm hành vi theo quy tắc').first().json.sensitiveEvents,\n          baselineDeviation: $('06 · Chấm điểm hành vi theo quy tắc').first().json.baselineDeviation,\n          roles: $('06 · Chấm điểm hành vi theo quy tắc').first().json.roles,\n          resourceCategories: $('06 · Chấm điểm hành vi theo quy tắc').first().json.resourceCategories,\n          actionCategories: $('06 · Chấm điểm hành vi theo quy tắc').first().json.actionCategories\n        }) }] }],\n        generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }\n      }) }}",
+        "jsonBody": "={{ JSON.stringify({\n        contents: [{ parts: [{ text: 'Phân tích bằng chứng SOC đã được tổng hợp và ẩn danh. Không suy diễn danh tính hoặc dữ liệu y tế; không quyết định hành động phản ứng. Trả JSON đúng schema gồm summary (string tối đa 700 ký tự), confidence (0..1), falsePositiveRisk (low|medium|high), findings (mảng tối đa 5 chuỗi ngắn). Bằng chứng: ' + JSON.stringify({\n          riskScore: $('06 · Chấm điểm hành vi theo quy tắc').first().json.riskScore,\n          severity: $('06 · Chấm điểm hành vi theo quy tắc').first().json.severity,\n          eventCount: $('06 · Chấm điểm hành vi theo quy tắc').first().json.eventCount,\n          offHoursEvents: $('06 · Chấm điểm hành vi theo quy tắc').first().json.offHoursEvents,\n          bulkChanges: $('06 · Chấm điểm hành vi theo quy tắc').first().json.bulkChanges,\n          deniedAccesses: $('06 · Chấm điểm hành vi theo quy tắc').first().json.deniedAccesses,\n          elevatedChanges: $('06 · Chấm điểm hành vi theo quy tắc').first().json.elevatedChanges,\n          sensitiveEvents: $('06 · Chấm điểm hành vi theo quy tắc').first().json.sensitiveEvents,\n          baselineDeviation: $('06 · Chấm điểm hành vi theo quy tắc').first().json.baselineDeviation,\n          baselineConfidence: $('06 · Chấm điểm hành vi theo quy tắc').first().json.baselineConfidence,\n          roles: $('06 · Chấm điểm hành vi theo quy tắc').first().json.roles,\n          resourceCategories: $('06 · Chấm điểm hành vi theo quy tắc').first().json.resourceCategories,\n          actionCategories: $('06 · Chấm điểm hành vi theo quy tắc').first().json.actionCategories\n        }) }] }],\n        generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }\n      }) }}",
         "options": {
           "timeout": 12000
         }
@@ -259,7 +331,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n    title: 'Hành vi nội bộ bất thường — ' + $('06 · Chấm điểm hành vi theo quy tắc').first().json.severity,\n    description: 'Phát hiện ' + $('06 · Chấm điểm hành vi theo quy tắc').first().json.eventCount + ' sự kiện; ngoài giờ: ' + $('06 · Chấm điểm hành vi theo quy tắc').first().json.offHoursEvents + ', thay đổi hàng loạt: ' + $('06 · Chấm điểm hành vi theo quy tắc').first().json.bulkChanges + ', truy cập bị từ chối: ' + $('06 · Chấm điểm hành vi theo quy tắc').first().json.deniedAccesses + '. Điểm rủi ro ' + $('06 · Chấm điểm hành vi theo quy tắc').first().json.riskScore + '/100. Không có định danh người dùng trong bằng chứng.',\n    severity: $('06 · Chấm điểm hành vi theo quy tắc').first().json.severity,\n    status: 'open',\n    source: 'Phát hiện Mối đe dọa Nội bộ',\n    risk_score: $('06 · Chấm điểm hành vi theo quy tắc').first().json.riskScore,\n    confidence: Math.max(50, Math.min(95, Math.round(50 + $('06 · Chấm điểm hành vi theo quy tắc').first().json.riskScore / 2))),\n    tags: ['insider-threat', 'audit-log', 'human-review'],\n    metadata: {\n      dedupeKey: 'insider-threat-detection:' + Math.floor(Date.now() / 900000) + ':' + $('06 · Chấm điểm hành vi theo quy tắc').first().json.severity + ':' + ($('06 · Chấm điểm hành vi theo quy tắc').first().json.resourceCategories.map((value) => String(value).replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 16)).sort().slice(0, 4).join('-') || 'other')\n    }\n  }) }}",
+        "jsonBody": "={{ JSON.stringify({\n    title: 'Hành vi nội bộ bất thường — ' + $('06 · Chấm điểm hành vi theo quy tắc').first().json.severity,\n    description: 'Phát hiện ' + $('06 · Chấm điểm hành vi theo quy tắc').first().json.eventCount + ' sự kiện; ngoài giờ: ' + $('06 · Chấm điểm hành vi theo quy tắc').first().json.offHoursEvents + ', thay đổi hàng loạt: ' + $('06 · Chấm điểm hành vi theo quy tắc').first().json.bulkChanges + ', truy cập bị từ chối: ' + $('06 · Chấm điểm hành vi theo quy tắc').first().json.deniedAccesses + '. Điểm rủi ro ' + $('06 · Chấm điểm hành vi theo quy tắc').first().json.riskScore + '/100. Không có định danh người dùng trong bằng chứng.',\n    severity: $('06 · Chấm điểm hành vi theo quy tắc').first().json.severity,\n    status: 'open',\n    source: 'Phát hiện Mối đe dọa Nội bộ',\n    risk_score: $('06 · Chấm điểm hành vi theo quy tắc').first().json.riskScore,\n    confidence: Math.max(50, Math.min(95, Math.round(50 + $('06 · Chấm điểm hành vi theo quy tắc').first().json.riskScore / 2))),\n    tags: ['insider-threat', 'audit-log', 'human-review'],\n    metadata: {\n      dedupeKey: 'insider-threat-detection:' + Math.floor(Date.now() / 900000) + ':' + $('06 · Chấm điểm hành vi theo quy tắc').first().json.severity + ':' + ($('06 · Chấm điểm hành vi theo quy tắc').first().json.resourceCategories.map((value) => String(value).replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 16)).sort().slice(0, 4).join('-') || 'other'),\n      evidence: {\n        workflowId: 'insider-threat-detection',\n        executionId: $('06 · Chấm điểm hành vi theo quy tắc').first().json.executionId,\n        eventCount: $('06 · Chấm điểm hành vi theo quy tắc').first().json.eventCount,\n        offHoursEvents: $('06 · Chấm điểm hành vi theo quy tắc').first().json.offHoursEvents,\n        bulkChanges: $('06 · Chấm điểm hành vi theo quy tắc').first().json.bulkChanges,\n        deniedAccesses: $('06 · Chấm điểm hành vi theo quy tắc').first().json.deniedAccesses,\n        elevatedChanges: $('06 · Chấm điểm hành vi theo quy tắc').first().json.elevatedChanges,\n        sensitiveEvents: $('06 · Chấm điểm hành vi theo quy tắc').first().json.sensitiveEvents,\n        baselineDeviation: $('06 · Chấm điểm hành vi theo quy tắc').first().json.baselineDeviation,\n        baselineConfidence: $('06 · Chấm điểm hành vi theo quy tắc').first().json.baselineConfidence,\n        roles: $('06 · Chấm điểm hành vi theo quy tắc').first().json.roles,\n        resourceCategories: $('06 · Chấm điểm hành vi theo quy tắc').first().json.resourceCategories\n      }\n    }\n  }) }}",
         "options": {
           "timeout": 15000
         }
@@ -286,7 +358,7 @@
           "conditions": [
             {
               "id": "0f5e3cb9-5156-5587-9ec4-97863a985967",
-              "leftValue": "={{ $('10 · Tạo cảnh báo MedicareGuard').first().json.created }}",
+              "leftValue": "={{ Boolean($json.data && $json.data.id) && $json.created !== false && (!$json.data || $json.data.created !== false) }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -327,7 +399,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n    level: 'warn',\n    event_type: 'security',\n    resource: 'insider_threat',\n    resource_id: $('10 · Tạo cảnh báo MedicareGuard').first().json.data.id,\n    action: 'detect',\n    message: 'Phát hiện dấu hiệu hành vi nội bộ bất thường; chỉ lưu số liệu tổng hợp, không lưu định danh.',\n    metadata: {\n      workflowId: 'insider-threat-detection',\n      executionId: $('06 · Chấm điểm hành vi theo quy tắc').first().json.executionId,\n      riskScore: $('06 · Chấm điểm hành vi theo quy tắc').first().json.riskScore,\n      eventCount: $('06 · Chấm điểm hành vi theo quy tắc').first().json.eventCount,\n      offHoursEvents: $('06 · Chấm điểm hành vi theo quy tắc').first().json.offHoursEvents,\n      bulkChanges: $('06 · Chấm điểm hành vi theo quy tắc').first().json.bulkChanges,\n      deniedAccesses: $('06 · Chấm điểm hành vi theo quy tắc').first().json.deniedAccesses,\n      elevatedChanges: $('06 · Chấm điểm hành vi theo quy tắc').first().json.elevatedChanges,\n      sensitiveEvents: $('06 · Chấm điểm hành vi theo quy tắc').first().json.sensitiveEvents,\n      baselineDeviation: $('06 · Chấm điểm hành vi theo quy tắc').first().json.baselineDeviation,\n      roles: $('06 · Chấm điểm hành vi theo quy tắc').first().json.roles,\n      resourceCategories: $('06 · Chấm điểm hành vi theo quy tắc').first().json.resourceCategories,\n      actionCategories: $('06 · Chấm điểm hành vi theo quy tắc').first().json.actionCategories,\n      aiAnalysis: $('09 · Kiểm tra đầu ra AI & fallback').first().json.aiAnalysis\n    }\n  }) }}",
+        "jsonBody": "={{ JSON.stringify({\n    level: 'warn',\n    event_type: 'security',\n    resource: 'insider_threat',\n    resource_id: $('10 · Tạo cảnh báo MedicareGuard').first().json.data.id,\n    action: 'detect',\n    message: 'Phát hiện dấu hiệu hành vi nội bộ bất thường; chỉ lưu số liệu tổng hợp, không lưu định danh.',\n    metadata: {\n      workflowId: 'insider-threat-detection',\n      executionId: $('06 · Chấm điểm hành vi theo quy tắc').first().json.executionId,\n      riskScore: $('06 · Chấm điểm hành vi theo quy tắc').first().json.riskScore,\n      eventCount: $('06 · Chấm điểm hành vi theo quy tắc').first().json.eventCount,\n      offHoursEvents: $('06 · Chấm điểm hành vi theo quy tắc').first().json.offHoursEvents,\n      bulkChanges: $('06 · Chấm điểm hành vi theo quy tắc').first().json.bulkChanges,\n      deniedAccesses: $('06 · Chấm điểm hành vi theo quy tắc').first().json.deniedAccesses,\n      elevatedChanges: $('06 · Chấm điểm hành vi theo quy tắc').first().json.elevatedChanges,\n      sensitiveEvents: $('06 · Chấm điểm hành vi theo quy tắc').first().json.sensitiveEvents,\n      baselineDeviation: $('06 · Chấm điểm hành vi theo quy tắc').first().json.baselineDeviation,\n      baselineConfidence: $('06 · Chấm điểm hành vi theo quy tắc').first().json.baselineConfidence,\n      roles: $('06 · Chấm điểm hành vi theo quy tắc').first().json.roles,\n      resourceCategories: $('06 · Chấm điểm hành vi theo quy tắc').first().json.resourceCategories,\n      actionCategories: $('06 · Chấm điểm hành vi theo quy tắc').first().json.actionCategories,\n      aiAvailable: $('09 · Kiểm tra đầu ra AI & fallback').first().json.aiAvailable,\n      aiAnalysis: $('09 · Kiểm tra đầu ra AI & fallback').first().json.aiAnalysis\n    }\n  }) }}",
         "options": {
           "timeout": 15000
         }
@@ -424,7 +496,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n        workflowId: 'insider-threat-detection',\n        status: 'success',\n        durationMs: Math.max(1, Date.now() - new Date($('06 · Chấm điểm hành vi theo quy tắc').first().json.startedAt).getTime()),\n        nodeCount: 17,\n        metrics: {\n          risk_score: $('06 · Chấm điểm hành vi theo quy tắc').first().json.riskScore,\n          detections: $('06 · Chấm điểm hành vi theo quy tắc').first().json.eventCount,\n          alert_created: $('06 · Chấm điểm hành vi theo quy tắc').first().json.alertRequired,\n          mode: $('06 · Chấm điểm hành vi theo quy tắc').first().json.mode\n        },\n        message: $('06 · Chấm điểm hành vi theo quy tắc').first().json.alertRequired ? 'Đã tạo cảnh báo hành vi nội bộ bất thường' : 'Quét audit log hoàn tất, không có dấu hiệu vượt ngưỡng'\n      }) }}",
+        "jsonBody": "={{ JSON.stringify({\n        workflowId: 'insider-threat-detection',\n        status: 'success',\n        durationMs: Math.max(1, Date.now() - new Date($('06 · Chấm điểm hành vi theo quy tắc').first().json.startedAt).getTime()),\n        nodeCount: 21,\n        metrics: {\n          risk_score: $('06 · Chấm điểm hành vi theo quy tắc').first().json.riskScore,\n          detections: $('06 · Chấm điểm hành vi theo quy tắc').first().json.eventCount,\n          alert_created: $('06 · Chấm điểm hành vi theo quy tắc').first().json.alertRequired,\n          mode: $('06 · Chấm điểm hành vi theo quy tắc').first().json.mode\n        },\n        message: $('06 · Chấm điểm hành vi theo quy tắc').first().json.alertRequired ? 'Đã tạo cảnh báo hành vi nội bộ bất thường' : 'Quét audit log hoàn tất, không có dấu hiệu vượt ngưỡng'\n      }) }}",
         "options": {
           "timeout": 15000
         }
@@ -437,13 +509,48 @@
       "onError": "stopWorkflow"
     },
     {
+      "name": "15A · Ghi nhận lần quét bị bỏ qua",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/automation/executions/' + $('02B · Chống execution chồng lặp').first().json.execution_id + '/complete' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + ($env.MG_API_TOKEN || '') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n        workflowId: 'insider-threat-detection',\n        status: 'skipped',\n        durationMs: Math.max(1, Date.now() - new Date($('02B · Chống execution chồng lặp').first().json.started_at).getTime()),\n        nodeCount: 21,\n        metrics: { mode: $('02B · Chống execution chồng lặp').first().json.mode, overlapPrevented: true },\n        message: 'Bỏ qua lần quét vì một execution khác vẫn đang xử lý'\n      }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "position": [
+        750,
+        420
+      ],
+      "id": "0b5f4a18-c55d-5b21-8d96-5648f99903a7",
+      "onError": "stopWorkflow"
+    },
+    {
       "name": "Ghi chú — Tiếp nhận & dữ liệu",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
-        "content": "# Phát hiện Mối đe dọa Nội bộ\nWebhook chỉ chấp nhận service bearer token hợp lệ, execution mới và chế độ demo/live rõ ràng. Demo dùng dữ liệu tổng hợp; live đọc audit log và baseline 30 ngày.\n\nTruy vấn không xuất email, IP, resource ID hoặc nội dung audit sang n8n, AI hay thông báo.",
-        "width": 1500,
-        "height": 210,
+        "content": "# Phát hiện Mối đe dọa Nội bộ\nWebhook chỉ chấp nhận service bearer token hợp lệ, execution mới và chế độ demo/live rõ ràng; chỉ request hợp lệ mới nhận HTTP 202. Lịch quét dùng khóa PostgreSQL có lease để bỏ qua execution chồng lặp; khóa được giải phóng khi ghi nhận hoàn tất.\n\nDemo dùng dữ liệu tổng hợp; live đọc audit logs, activity logs và baseline thích ứng tối đa 30 ngày. Truy vấn không xuất email, IP, resource ID hoặc nội dung audit sang n8n, AI hay thông báo.",
+        "width": 1700,
+        "height": 230,
         "color": 4
       },
       "position": [
@@ -485,7 +592,7 @@
       "main": [
         [
           {
-            "node": "05 · Đọc audit log & baseline",
+            "node": "02B · Chống execution chồng lặp",
             "type": "main",
             "index": 0
           }
@@ -507,7 +614,47 @@
       "main": [
         [
           {
+            "node": "📨 Trả HTTP 202 sau xác thực",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📨 Trả HTTP 202 sau xác thực": {
+      "main": [
+        [
+          {
+            "node": "02B · Chống execution chồng lặp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02B · Chống execution chồng lặp": {
+      "main": [
+        [
+          {
+            "node": "02C · Lịch quét đang được xử lý?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02C · Lịch quét đang được xử lý?": {
+      "main": [
+        [
+          {
             "node": "03 · Chọn chế độ demo/live",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "15A · Ghi nhận lần quét bị bỏ qua",
             "type": "main",
             "index": 0
           }
@@ -685,7 +832,7 @@
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": true,
-    "workflowDescription": "Phát hiện truy cập ngoài giờ, thay đổi hàng loạt, truy cập bị từ chối và sai lệch baseline theo vai trò/tài nguyên."
+    "workflowDescription": "Phát hiện truy cập ngoài giờ, đăng nhập thất bại, thay đổi hàng loạt, truy cập bị từ chối và sai lệch baseline thích ứng."
   },
   "tags": [
     {

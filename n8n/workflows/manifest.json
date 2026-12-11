@@ -1,5 +1,5 @@
 {
-  "nodeCount": 172,
+  "nodeCount": 176,
   "workflows": [
     {
       "id": "ransomware-containment",
@@ -76,9 +76,9 @@
     {
       "id": "insider-threat-detection",
       "name": "Phát hiện Mối đe dọa Nội bộ",
-      "executable": 17,
+      "executable": 21,
       "stickyNotes": 2,
-      "connections": 16,
+      "connections": 19,
       "file": "n8n/workflows/insider-threat-detection.json"
     }
   ]

@@ -480,7 +480,7 @@ The Store Admin UI (`/store/admin`) has three tabs: **Tổng quan** (doanh thu 7
 | Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại | `/webhook/mg-attack-monitor` | Quét cảnh báo critical/high mỗi 5 phút và đẩy Telegram + Gmail |
 | Phát hiện Tấn công Danh tính | `/webhook/mg-identity-attack` | Phân tích hành vi đăng nhập bất thường, MFA fatigue và leo thang đặc quyền |
 | Phát hiện Di chuyển Bất khả thi | `/webhook/mg-impossible-travel` | So khớp vị trí/thiết bị, phát hiện impossible travel và yêu cầu phê duyệt |
-| Phát hiện Mối đe dọa Nội bộ | `/webhook/mg-insider-threat` + mỗi 5 phút | Phân tích truy cập ngoài giờ, thay đổi hàng loạt, truy cập bị từ chối và sai lệch baseline |
+| Phát hiện Mối đe dọa Nội bộ | `/webhook/mg-insider-threat` + mỗi 5 phút | Phân tích audit/activity log, baseline thích ứng tối đa 30 ngày, bằng chứng tổng hợp và bỏ qua execution lịch bị chồng lặp |
 | Xác nhận Gian lận & Chặn IP | `/webhook/mg-fraud-confirmed` | Admin xác nhận đơn gian lận, chặn IP, gửi thông báo và ghi nhận phản hồi |
 | Chat AI Phân tích SOC | `/webhook/mg-ai-chat` | Trả lời câu hỏi điều tra dựa trên ngữ cảnh SOC và dữ liệu PostgreSQL |
 

@@ -326,9 +326,9 @@ const simulateAction = async (action, body = {}) => {
 };
 
 const finalizeExecution = async ({ executionId, workflowId, status, durationMs, nodeCount, metrics, message, actorEmail }) => {
-  const normalizedStatus = ["success", "failed", "canceled"].includes(status) ? status : "success";
-  const level = normalizedStatus === "success" ? "info" : "error";
-  const statusLabel = { success: "thành công", failed: "thất bại", canceled: "đã hủy" }[normalizedStatus];
+  const normalizedStatus = ["success", "failed", "canceled", "skipped"].includes(status) ? status : "success";
+  const level = ["success", "skipped"].includes(normalizedStatus) ? "info" : "error";
+  const statusLabel = { success: "thành công", failed: "thất bại", canceled: "đã hủy", skipped: "đã bỏ qua" }[normalizedStatus];
   const finalMessage = message || `Luồng n8n ${statusLabel}: ${workflowId || "không rõ"}`;
   const metadata = {
     status: normalizedStatus,
@@ -348,6 +348,9 @@ const finalizeExecution = async ({ executionId, workflowId, status, durationMs, 
   );
 
   if (updated.rows.length) {
+    if (workflowId === "insider-threat-detection") {
+      await query("DELETE FROM automation_workflow_locks WHERE workflow_id = $1 AND execution_id = $2", [workflowId, executionId]);
+    }
     return { executionId, workflowId: updated.rows[0].resource_id, ...metadata, updated: true };
   }
 
@@ -357,6 +360,10 @@ const finalizeExecution = async ({ executionId, workflowId, status, durationMs, 
      RETURNING id, resource_id, metadata`,
     [level, actorEmail || "n8n@medicareguard.io", workflowId || "n8n", finalMessage, JSON.stringify({ executionId, workflowId, ...metadata })],
   );
+
+  if (workflowId === "insider-threat-detection") {
+    await query("DELETE FROM automation_workflow_locks WHERE workflow_id = $1 AND execution_id = $2", [workflowId, executionId]);
+  }
 
   return { executionId, workflowId: inserted.rows[0].resource_id, ...metadata, updated: false };
 };

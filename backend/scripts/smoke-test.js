@@ -23,6 +23,31 @@ const run = async () => {
   const token = login.body.token;
   const headers = { Authorization: `Bearer ${token}` };
 
+  const successfulLoginActivity = await request(`/logs?event_type=auth&q=${encodeURIComponent("admin@medicareguard.io")}`, { headers });
+  results.push({
+    name: "successful login is recorded with its actor",
+    status: successfulLoginActivity.status,
+    ok: successfulLoginActivity.ok && successfulLoginActivity.body?.data?.some((event) => (
+      event.action === "login" && event.actor_email === "admin@medicareguard.io"
+    )),
+  });
+  const failedLoginEmail = `failed-${crypto.randomUUID()}@example.test`;
+  const failedLogin = await request("/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: failedLoginEmail, password: "Synthetic-invalid-password" }),
+  });
+  const failedLoginActivity = await request(`/logs?event_type=auth&q=${encodeURIComponent(failedLoginEmail)}`, { headers });
+  results.push({
+    name: "failed login is recorded without credentials",
+    status: failedLogin.status,
+    ok: failedLogin.status === 401 && failedLoginActivity.ok && failedLoginActivity.body?.data?.some((event) => (
+      event.action === "login_failed"
+      && event.actor_email === failedLoginEmail
+      && !JSON.stringify(event).includes("Synthetic-invalid-password")
+    )),
+  });
+
   const endpoints = [
     ["GET", "/health"],
     ["GET", "/health/db"],
@@ -257,12 +282,13 @@ const run = async () => {
     "live-attack-monitor": 18,
     "identity-attack": 23,
     "impossible-travel": 24,
+    "insider-threat-detection": 21,
   };
   const actualNodes = Object.fromEntries(suite.map((workflow) => [workflow.id, workflow.nodeCount]));
   results.push({
-    name: "automation suite exposes 8 workflows",
+    name: "automation suite exposes 9 workflows",
     status: suiteResponse.status,
-    ok: suiteResponse.ok && suite.length === 8 && suiteSummary.active === enabledWorkflowCount,
+    ok: suiteResponse.ok && suite.length === 9 && suiteSummary.active === enabledWorkflowCount,
   });
   const identityWorkflow = suite.find((workflow) => workflow.id === "identity-attack");
   results.push({
@@ -271,9 +297,9 @@ const run = async () => {
     ok: Boolean(identityWorkflow && identityWorkflow.name === "Phát hiện tấn công danh tính" && identityWorkflow.integrations.includes("Groq AI")),
   });
   results.push({
-    name: "automation suite totals 150 nodes",
+    name: "automation suite totals 171 nodes",
     status: suiteResponse.status,
-    ok: suiteResponse.ok && suiteSummary.nodes === 150,
+    ok: suiteResponse.ok && suiteSummary.nodes === 171,
   });
   results.push({
     name: "automation node counts match the compact design",
