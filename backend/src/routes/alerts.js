@@ -44,6 +44,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const { values, where } = buildFilters(req);
     const result = await query(`SELECT a.* FROM alerts a ${where} ORDER BY a.detected_at DESC LIMIT 5000`, values);
+    res.setHeader("Content-Disposition", `attachment; filename="medicareguard-alerts-${Date.now()}.csv"`);
     if (!result.rows.length) {
       res.setHeader("Content-Type", "text/csv; charset=utf-8");
       return res.send("id,title,severity,status,source_ip,country,detected_at\n");
@@ -51,7 +52,6 @@ router.get(
     const header = Object.keys(result.rows[0]);
     const csv = [header.join(","), ...result.rows.map((row) => header.map((key) => `"${String(row[key] ?? "").replace(/"/g, '""')}"`).join(","))];
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
-    res.setHeader("Content-Disposition", `attachment; filename="medicareguard-alerts-${Date.now()}.csv"`);
     res.send(csv.join("\n"));
   }),
 );
@@ -173,15 +173,28 @@ router.post(
   "/",
   requirePermission("alerts:write"),
   asyncHandler(async (req, res) => {
-    const { title, description, severity = "medium", status = "open", source, source_ip, country, country_code, mitre_tactic, mitre_technique, threat_id, asset_id, assignee_id, risk_score = 50, confidence = 70, tags = [] } = req.body;
+    const { title, description, severity = "medium", status = "open", source, source_ip, country, country_code, mitre_tactic, mitre_technique, threat_id, asset_id, assignee_id, risk_score = 50, confidence = 70, tags = [], metadata = {} } = req.body;
     if (!title) throw new HttpError(400, "Tiêu đề là bắt buộc");
+    if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) throw new HttpError(400, "metadata phải là một object");
+    if (Buffer.byteLength(JSON.stringify(metadata), "utf8") > 16384) throw new HttpError(400, "metadata vượt quá 16 KB");
+    const dedupeKey = metadata.dedupeKey;
+    if (dedupeKey !== undefined && (typeof dedupeKey !== "string" || !/^[a-zA-Z0-9._:-]{1,128}$/.test(dedupeKey))) {
+      throw new HttpError(400, "metadata.dedupeKey không hợp lệ");
+    }
     const result = await query(
-      `INSERT INTO alerts (title, description, severity, status, source, source_ip, country, country_code, mitre_tactic, mitre_technique, threat_id, asset_id, assignee_id, risk_score, confidence, tags)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
-      [title, description || null, severity, status, source || "Manual", source_ip || null, country || null, country_code || null, mitre_tactic || null, mitre_technique || null, threat_id || null, asset_id || null, assignee_id || null, Number(risk_score), Number(confidence), tags],
+      `INSERT INTO alerts (title, description, severity, status, source, source_ip, country, country_code, mitre_tactic, mitre_technique, threat_id, asset_id, assignee_id, risk_score, confidence, tags, metadata)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17::jsonb)
+       ON CONFLICT ((metadata->>'dedupeKey')) WHERE metadata ? 'dedupeKey' DO NOTHING
+       RETURNING *`,
+      [title, description || null, severity, status, source || "Manual", source_ip || null, country || null, country_code || null, mitre_tactic || null, mitre_technique || null, threat_id || null, asset_id || null, assignee_id || null, Number(risk_score), Number(confidence), tags, JSON.stringify(metadata)],
     );
+    if (!result.rows.length) {
+      const existing = await query("SELECT * FROM alerts WHERE metadata->>'dedupeKey' = $1 LIMIT 1", [dedupeKey]);
+      if (!existing.rows.length) throw new HttpError(409, "Cảnh báo trùng đã được ghi nhận nhưng không thể tải lại");
+      return res.json({ data: existing.rows[0], created: false });
+    }
     await recordAudit({ req, action: "create", resource: "alerts", resourceId: result.rows[0].id, details: { severity } });
-    res.status(201).json({ data: result.rows[0] });
+    res.status(201).json({ data: result.rows[0], created: true });
   }),
 );
 

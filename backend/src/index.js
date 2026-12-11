@@ -65,6 +65,33 @@ app.use(
   }),
 );
 
+app.use((req, res, next) => {
+  res.once("finish", () => {
+    const disposition = String(res.getHeader("content-disposition") || "");
+    if (req.method !== "GET" || res.statusCode >= 400 || !req.user || !/attachment/i.test(disposition)) return;
+    const segments = new URL(req.originalUrl, "http://localhost").pathname.split("/").filter(Boolean);
+    const apiSegment = config.apiPrefix.replace(/^\/+|\/+$/g, "");
+    const routeSegments = segments[0] === apiSegment ? segments.slice(1) : segments;
+    const resource = routeSegments[0] === "store" && routeSegments[1]
+      ? `${routeSegments[0]}_${routeSegments[1]}`
+      : routeSegments[0];
+    if (!resource) return;
+    const contentType = String(res.getHeader("content-type") || "").split(";")[0].slice(0, 100);
+    const contentLength = Number(res.getHeader("content-length"));
+    void recordAudit({
+      req,
+      action: "data_export",
+      resource: resource.slice(0, 64),
+      details: {
+        bytes: Number.isSafeInteger(contentLength) && contentLength > 0 ? contentLength : 0,
+        contentLengthKnown: Number.isSafeInteger(contentLength) && contentLength > 0,
+        contentType,
+      },
+    });
+  });
+  next();
+});
+
 const api = config.apiPrefix;
 
 app.use(`${api}`, systemRoutes);

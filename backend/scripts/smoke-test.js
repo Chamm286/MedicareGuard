@@ -91,6 +91,62 @@ const run = async () => {
     }
   }
 
+  const alertDedupeKey = `smoke:${crypto.randomUUID()}`;
+  const deduplicatedAlertPayload = {
+    title: "Smoke-test deduplicated alert",
+    description: "Synthetic alert for idempotency verification.",
+    severity: "medium",
+    source: "smoke-test",
+    risk_score: 40,
+    tags: ["synthetic", "smoke-test"],
+    metadata: { dedupeKey: alertDedupeKey },
+  };
+  const firstDedupeAlert = await request("/alerts", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(deduplicatedAlertPayload),
+  });
+  const repeatedDedupeAlert = await request("/alerts", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(deduplicatedAlertPayload),
+  });
+  results.push({
+    name: "alert ingestion is idempotent for a duplicate dedupe key",
+    status: repeatedDedupeAlert.status,
+    ok: firstDedupeAlert.status === 201
+      && firstDedupeAlert.body?.created === true
+      && repeatedDedupeAlert.ok
+      && repeatedDedupeAlert.body?.created === false
+      && repeatedDedupeAlert.body?.data?.id === firstDedupeAlert.body?.data?.id,
+  });
+  const invalidDedupeAlert = await request("/alerts", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ ...deduplicatedAlertPayload, metadata: { dedupeKey: "bad key" } }),
+  });
+  results.push({
+    name: "alert ingestion rejects invalid idempotency keys",
+    status: invalidDedupeAlert.status,
+    ok: invalidDedupeAlert.status === 400,
+  });
+
+  const alertExport = await request("/alerts/export", { headers });
+  let exportAudit = { ok: false, body: {} };
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    exportAudit = await request("/logs/audit?action=data_export&resource=alerts", { headers });
+    if (exportAudit.body?.data?.some((event) => event.action === "data_export")) break;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  results.push({
+    name: "successful authenticated exports are written to the audit log",
+    status: exportAudit.status,
+    ok: alertExport.ok
+      && (alertExport.body || "").length > 0
+      && exportAudit.ok
+      && exportAudit.body?.data?.some((event) => event.action === "data_export" && event.resource === "alerts"),
+  });
+
   const chat = await request("/ai/chat", {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },
@@ -229,12 +285,13 @@ const run = async () => {
     "live-attack-monitor": 18,
     "identity-attack": 23,
     "impossible-travel": 24,
+    "data-exfiltration-detection": 15,
   };
   const actualNodes = Object.fromEntries(suite.map((workflow) => [workflow.id, workflow.nodeCount]));
   results.push({
-    name: "automation suite exposes 8 workflows",
+    name: "automation suite exposes all registered workflows",
     status: suiteResponse.status,
-    ok: suiteResponse.ok && suite.length === 8 && suiteSummary.active === enabledWorkflowCount,
+    ok: suiteResponse.ok && suite.length === 9 && suiteSummary.active === enabledWorkflowCount,
   });
   const identityWorkflow = suite.find((workflow) => workflow.id === "identity-attack");
   results.push({
@@ -243,9 +300,9 @@ const run = async () => {
     ok: Boolean(identityWorkflow && identityWorkflow.name === "Phát hiện tấn công danh tính" && identityWorkflow.integrations.includes("Groq AI")),
   });
   results.push({
-    name: "automation suite totals 150 nodes",
+    name: "automation suite totals 165 nodes",
     status: suiteResponse.status,
-    ok: suiteResponse.ok && suiteSummary.nodes === 150,
+    ok: suiteResponse.ok && suiteSummary.nodes === 165,
   });
   results.push({
     name: "automation node counts match the compact design",
@@ -269,6 +326,12 @@ const run = async () => {
       && travelExecutableNodes.length === 24
       && travelExecutableNodes.every((node) => node.type !== "n8n-nodes-base.postgres")
       && travelDefinition.connections["20 · Mô hình chat Groq"]?.ai_languageModel?.[0]?.[0]?.node === "19 · Chuyên gia AI phân tích danh tính",
+  });
+  const exfiltrationWorkflow = suite.find((workflow) => workflow.id === "data-exfiltration-detection");
+  results.push({
+    name: "data-exfiltration workflow is registered for the SOC console",
+    status: suiteResponse.status,
+    ok: Boolean(exfiltrationWorkflow && exfiltrationWorkflow.nodeCount === 15 && exfiltrationWorkflow.webhook === "/webhook/mg-data-exfiltration"),
   });
 
   const meta = await request("/_meta/endpoints", { headers });

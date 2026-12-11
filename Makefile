@@ -1,4 +1,4 @@
-.PHONY: help install dev backend frontend db-migrate db-seed docker-up docker-down docker-reset screenshots test typecheck lint n8n-build n8n-token n8n-setup
+.PHONY: help install dev backend frontend db-migrate db-seed docker-up docker-down docker-reset screenshots test typecheck lint n8n-build n8n-test n8n-token n8n-setup
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -44,6 +44,9 @@ typecheck: ## Type-check the frontend
 
 n8n-build: ## Regenerate the focused n8n workflow definitions
 	node scripts/build-n8n-workflows.mjs
+
+n8n-test: n8n-build ## Build and test n8n workflow definitions
+	node --test scripts/n8n-workflows/*.test.mjs
 
 n8n-token: ## Mint a 30-day JWT for n8n service calls
 	cd backend && npm run --silent token:n8n

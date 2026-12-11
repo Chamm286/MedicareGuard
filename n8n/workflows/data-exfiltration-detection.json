@@ -1,0 +1,642 @@
+{
+  "id": "data-exfiltration-detection",
+  "name": "Phát hiện Rò rỉ Dữ liệu bằng AI",
+  "active": false,
+  "nodes": [
+    {
+      "name": "01 · Webhook audit dữ liệu",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mg-data-exfiltration",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "position": [
+        0,
+        0
+      ],
+      "id": "fe69bc20-69d8-51ee-a844-50818ada9125",
+      "webhookId": "53262f85-1edb-57f2-9b47-96f01589fb72"
+    },
+    {
+      "name": "02 · Xác thực & kiểm tra đầu vào",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst headers = $json.headers || {};\nconst authorization = String(headers.authorization || headers.Authorization || '');\nconst bearer = authorization.match(/^Bearer\\s+([^\\s]+)$/i);\nconst supplied = bearer?.[1] || '';\nconst expected = String($env.MG_DATA_EXFILTRATION_TOKEN || '');\nif (expected.length < 32 || supplied !== expected) throw new Error('Webhook authentication failed');\nconst mode = String(body.mode || '');\nif (!['demo', 'live'].includes(mode)) throw new Error('mode must be demo or live');\nconst executionId = String(body.executionId || '');\nif (!/^[a-zA-Z0-9._:-]{1,64}$/.test(executionId)) throw new Error('executionId is invalid');\nconst startedAt = new Date(body.startedAt || Date.now());\nif (!Number.isFinite(startedAt.getTime()) || Math.abs(Date.now() - startedAt.getTime()) > 300000) throw new Error('startedAt is invalid or outside the five-minute window');\nreturn [{ json: { executionId, mode, startedAt: startedAt.toISOString(), workflowId: 'data-exfiltration-detection', receivedAt: new Date().toISOString() } }];"
+      },
+      "position": [
+        250,
+        0
+      ],
+      "id": "9ba5cb82-7424-5f3d-a644-dc2c94c86847",
+      "onError": "stopWorkflow"
+    },
+    {
+      "name": "03 · Chọn chế độ demo/live",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6fa5f753-5cc9-5dda-b627-42933a2daa4a",
+              "leftValue": "={{ $('02 · Xác thực & kiểm tra đầu vào').first().json.mode === 'demo' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        500,
+        0
+      ],
+      "id": "b8c6b522-cdea-5423-98b8-645c42e1f14a"
+    },
+    {
+      "name": "04 · Tạo dữ liệu demo tổng hợp",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{ json: { rows: [\n  { actor_ref: 'demo-user-a1b2', role_name: 'viewer', resource_category: 'medical', event_count: 38, exported_bytes: 52428800, baseline_events_per_day: 1, baseline_bytes_per_day: 1048576 },\n  { actor_ref: 'demo-user-c3d4', role_name: 'analyst', resource_category: 'commerce', event_count: 2, exported_bytes: 4096, baseline_events_per_day: 3, baseline_bytes_per_day: 65536 }\n] } }];"
+      },
+      "position": [
+        750,
+        -120
+      ],
+      "id": "9535f0f3-def0-5f7b-a067-0d14c3b1835a",
+      "onError": "stopWorkflow"
+    },
+    {
+      "name": "05 · Đọc audit log & baseline",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH candidate_events AS (\n  SELECT l.actor_email,\n         COALESCE(r.name, 'unknown') AS role_name,\n         CASE\n           WHEN lower(COALESCE(l.resource, '')) ~ '(patient|medical|clinical|prescription|health)' THEN 'medical'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(order|payment|customer)' THEN 'commerce'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(user|account)' THEN 'identity'\n           ELSE 'other'\n         END AS resource_category,\n         count(*)::numeric AS event_count,\n         COALESCE(sum(CASE\n           WHEN COALESCE(l.details->>'exportedBytes', l.details->>'bytes', '') ~ '^[0-9]{1,15}$'\n             THEN COALESCE(l.details->>'exportedBytes', l.details->>'bytes')::numeric\n           ELSE 0\n         END), 0)::numeric AS exported_bytes\n  FROM audit_logs l\n  LEFT JOIN users u ON lower(u.email) = lower(l.actor_email)\n  LEFT JOIN roles r ON r.id = u.role_id\n  WHERE l.actor_email IS NOT NULL\n    AND l.created_at > now() - interval '15 minutes'\n    AND l.action = 'data_export'\n  GROUP BY l.actor_email, r.name, resource_category\n), baseline_events AS (\n  SELECT l.actor_email,\n         CASE\n           WHEN lower(COALESCE(l.resource, '')) ~ '(patient|medical|clinical|prescription|health)' THEN 'medical'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(order|payment|customer)' THEN 'commerce'\n           WHEN lower(COALESCE(l.resource, '')) ~ '(user|account)' THEN 'identity'\n           ELSE 'other'\n         END AS resource_category,\n         count(*)::numeric / 30 AS events_per_day,\n         COALESCE(sum(CASE\n           WHEN COALESCE(l.details->>'exportedBytes', l.details->>'bytes', '') ~ '^[0-9]{1,15}$'\n             THEN COALESCE(l.details->>'exportedBytes', l.details->>'bytes')::numeric\n           ELSE 0\n         END), 0) / 30 AS bytes_per_day\n  FROM audit_logs l\n  WHERE l.actor_email IS NOT NULL\n    AND l.created_at BETWEEN now() - interval '30 days' AND now() - interval '15 minutes'\n    AND l.action = 'data_export'\n  GROUP BY l.actor_email, resource_category\n), actor_metrics AS (\n  SELECT c.role_name,\n         c.resource_category,\n         c.event_count,\n         c.exported_bytes,\n         COALESCE(b.events_per_day, 0)::numeric AS baseline_events_per_day,\n         COALESCE(b.bytes_per_day, 0)::numeric AS baseline_bytes_per_day,\n         c.event_count / GREATEST(1, COALESCE(b.events_per_day, 0) / 96) AS event_deviation,\n         c.exported_bytes / GREATEST(1024, COALESCE(b.bytes_per_day, 0) / 96) AS volume_deviation\n  FROM candidate_events c\n  LEFT JOIN baseline_events b\n    ON lower(b.actor_email) = lower(c.actor_email)\n   AND b.resource_category = c.resource_category\n), aggregate_metrics AS (\n  SELECT role_name,\n         resource_category,\n         sum(event_count)::numeric AS event_count,\n         sum(exported_bytes)::numeric AS exported_bytes,\n         sum(baseline_events_per_day)::numeric AS baseline_events_per_day,\n         sum(baseline_bytes_per_day)::numeric AS baseline_bytes_per_day,\n         max(event_deviation)::numeric AS event_deviation,\n         max(volume_deviation)::numeric AS volume_deviation\n  FROM actor_metrics\n  GROUP BY role_name, resource_category\n)\nSELECT COALESCE(json_agg(row_to_json(events)), '[]'::json) AS rows\nFROM aggregate_metrics events;",
+        "options": {}
+      },
+      "position": [
+        750,
+        120
+      ],
+      "id": "9cab1217-e81c-5d68-b7ab-0e80797fda21",
+      "credentials": {
+        "postgres": {
+          "id": "mg-postgres-credential",
+          "name": "MedicareGuard PostgreSQL"
+        }
+      },
+      "onError": "stopWorkflow"
+    },
+    {
+      "name": "06 · Chấm điểm rủi ro theo quy tắc",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const base = $('02 · Xác thực & kiểm tra đầu vào').first().json;\nconst payload = $json.rows ?? [];\nconst rows = Array.isArray(payload) ? payload : typeof payload === 'string' ? JSON.parse(payload) : [];\nconst result = ((rows) => {\n  if (!Array.isArray(rows)) throw new TypeError(\"telemetry rows must be an array\");\n  const telemetry = rows.map((row) => {\n    const eventCount = Number(row.event_count);\n    const bytes = Number(row.exported_bytes);\n    const baselineEventsPerDay = Number(row.baseline_events_per_day);\n    const baselineBytesPerDay = Number(row.baseline_bytes_per_day);\n    const eventDeviation = row.event_deviation === undefined ? null : Number(row.event_deviation);\n    const volumeDeviation = row.volume_deviation === undefined ? null : Number(row.volume_deviation);\n    if (![eventCount, bytes, baselineEventsPerDay, baselineBytesPerDay].every(Number.isFinite)\n      || [eventCount, bytes, baselineEventsPerDay, baselineBytesPerDay, eventDeviation, volumeDeviation]\n        .some((value) => value !== null && (!Number.isFinite(value) || value < 0))) {\n      throw new TypeError(\"telemetry contains invalid numeric values\");\n    }\n    return {\n      role: String(row.role_name || \"unknown\").toLowerCase(),\n      resourceCategory: String(row.resource_category || \"other\").toLowerCase(),\n      eventCount,\n      bytes,\n      baselineEventsPerDay,\n      baselineBytesPerDay,\n      eventDeviation,\n      volumeDeviation,\n    };\n  });\n  const eventCount = telemetry.reduce((sum, item) => sum + item.eventCount, 0);\n  const exportedBytes = telemetry.reduce((sum, item) => sum + item.bytes, 0);\n  const highSensitivityEvents = telemetry\n    .filter((item) => [\"medical\", \"patient\", \"prescription\", \"clinical\"].includes(item.resourceCategory))\n    .reduce((sum, item) => sum + item.eventCount, 0);\n  const elevatedRoleEvents = telemetry\n    .filter((item) => ![\"admin\", \"analyst\", \"security\"].includes(item.role)\n      && [\"medical\", \"patient\", \"prescription\", \"clinical\"].includes(item.resourceCategory))\n    .reduce((sum, item) => sum + item.eventCount, 0);\n  const baselineEventsPerDay = telemetry.reduce((sum, item) => sum + item.baselineEventsPerDay, 0);\n  const baselineBytesPerDay = telemetry.reduce((sum, item) => sum + item.baselineBytesPerDay, 0);\n  const eventDeviation = Math.max(0, ...telemetry.map((item) => item.eventDeviation\n    ?? item.eventCount / Math.max(1, item.baselineEventsPerDay / 96)));\n  const volumeDeviation = Math.max(0, ...telemetry.map((item) => item.volumeDeviation\n    ?? item.bytes / Math.max(1024, item.baselineBytesPerDay / 96)));\n\n  let riskScore = 0;\n  if (exportedBytes >= 100 * 1024 * 1024) riskScore += 35;\n  else if (exportedBytes >= 10 * 1024 * 1024) riskScore += 25;\n  else if (exportedBytes >= 1024 * 1024) riskScore += 12;\n  if (eventCount >= 50) riskScore += 25;\n  else if (eventCount >= 20) riskScore += 18;\n  else if (eventCount >= 8) riskScore += 10;\n  if (highSensitivityEvents > 0) riskScore += 20;\n  if (elevatedRoleEvents > 0) riskScore += 15;\n  if (eventDeviation >= 4) riskScore += 20;\n  else if (eventDeviation >= 2) riskScore += 10;\n  if (volumeDeviation >= 4) riskScore += 15;\n  else if (volumeDeviation >= 2) riskScore += 8;\n  riskScore = Math.min(100, riskScore);\n\n  const severity = riskScore >= 80 ? \"critical\" : riskScore >= 60 ? \"high\" : riskScore >= 40 ? \"medium\" : \"low\";\n  return {\n    eventCount,\n    exportedBytes,\n    highSensitivityEvents,\n    elevatedRoleEvents,\n    baselineEventsPerDay: Math.round(baselineEventsPerDay * 100) / 100,\n    baselineBytesPerDay: Math.round(baselineBytesPerDay),\n    eventDeviation: Math.round(eventDeviation * 100) / 100,\n    volumeDeviation: Math.round(volumeDeviation * 100) / 100,\n    resourceCategories: [...new Set(telemetry.map((item) => item.resourceCategory))].slice(0, 10),\n    riskScore,\n    severity,\n    alertRequired: eventCount > 0 && riskScore >= 40,\n  };\n})(rows);\nreturn [{ json: { ...base, ...result } }];"
+      },
+      "position": [
+        1000,
+        0
+      ],
+      "id": "c8ce2b00-61e2-5c84-8070-a463fed57883",
+      "onError": "stopWorkflow"
+    },
+    {
+      "name": "07 · Có dấu hiệu cần cảnh báo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5976a6bc-9bc2-5508-92de-1cd5e859e3c0",
+              "leftValue": "={{ $('06 · Chấm điểm rủi ro theo quy tắc').first().json.alertRequired }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1500,
+        0
+      ],
+      "id": "a3ba5575-393b-501f-a3b2-9763ca8a76f1"
+    },
+    {
+      "name": "08 · Gemini phân tích bằng chứng đã ẩn danh",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://generativelanguage.googleapis.com/v1beta/models/' + ($env.GEMINI_MODEL || 'gemini-2.0-flash') + ':generateContent' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-goog-api-key",
+              "value": "={{ $env.GEMINI_API_KEY || '' }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n        contents: [{ parts: [{ text: 'Phân tích bằng chứng SOC đã được tổng hợp và ẩn danh. Không suy diễn dữ liệu y tế, không đưa ra quyết định containment. Trả JSON đúng schema gồm summary (string tối đa 700 ký tự), confidence (0..1), falsePositiveRisk (low|medium|high), findings (mảng tối đa 5 chuỗi ngắn). Bằng chứng: ' + JSON.stringify({\n          riskScore: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.riskScore,\n          severity: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.severity,\n          eventCount: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.eventCount,\n          exportedBytes: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.exportedBytes,\n          highSensitivityEvents: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.highSensitivityEvents,\n          elevatedRoleEvents: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.elevatedRoleEvents,\n          eventDeviation: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.eventDeviation,\n          volumeDeviation: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.volumeDeviation,\n          resourceCategories: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.resourceCategories\n        }) }] }],\n        generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }\n      }) }}",
+        "options": {
+          "timeout": 12000
+        }
+      },
+      "position": [
+        1750,
+        0
+      ],
+      "id": "0e11392a-c150-581e-90f1-16ae81b9bdf1",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500
+    },
+    {
+      "name": "09 · Kiểm tra đầu ra AI & fallback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const base = $('06 · Chấm điểm rủi ro theo quy tắc').first().json;\nconst response = $json || {};\nconst text = response.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('') || '';\nlet analysis;\nlet aiAvailable = false;\ntry {\n  const parsed = JSON.parse(text);\n  if (typeof parsed.summary !== 'string' || parsed.summary.length > 700\n      || !Number.isFinite(Number(parsed.confidence)) || Number(parsed.confidence) < 0 || Number(parsed.confidence) > 1\n      || !['low', 'medium', 'high'].includes(parsed.falsePositiveRisk)\n      || !Array.isArray(parsed.findings) || parsed.findings.length > 5\n      || parsed.findings.some((item) => typeof item !== 'string' || item.length > 160)) {\n    throw new Error('Gemini response failed schema validation');\n  }\n  analysis = { summary: parsed.summary, confidence: Number(parsed.confidence), falsePositiveRisk: parsed.falsePositiveRisk, findings: parsed.findings };\n  aiAvailable = true;\n} catch (error) {\n  analysis = {\n    summary: base.eventCount ? 'Phân tích AI không khả dụng; giữ nguyên kết luận theo quy tắc xác định.' : 'Không có sự kiện xuất dữ liệu phù hợp trong cửa sổ phân tích.',\n    confidence: 0,\n    falsePositiveRisk: base.eventCount ? 'medium' : 'low',\n    findings: base.eventCount ? ['Dùng điểm rủi ro và baseline xác định; cần SOC xác minh.'] : [],\n  };\n}\nreturn [{ json: { ...base, aiAnalysis: analysis, aiAvailable } }];"
+      },
+      "position": [
+        2000,
+        0
+      ],
+      "id": "5ab77223-84f2-5c41-ae4c-1ef4ea61ec7f",
+      "onError": "stopWorkflow"
+    },
+    {
+      "name": "10 · Tạo cảnh báo MedicareGuard",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/alerts' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + ($env.MG_API_TOKEN || '') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n    title: 'Tải/xuất dữ liệu bất thường — ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.severity,\n    description: 'Phát hiện ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.eventCount + ' sự kiện tải/xuất, ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.highSensitivityEvents + ' sự kiện tài nguyên nhạy cảm; risk score ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.riskScore + '/100. Định danh chủ thể đã được băm.',\n    severity: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.severity,\n    status: 'open',\n    source: 'Phát hiện Rò rỉ Dữ liệu bằng AI',\n    risk_score: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.riskScore,\n    confidence: 80,\n    tags: ['data-exfiltration', 'audit-log', 'human-review'],\n    metadata: {\n      dedupeKey: 'data-exfiltration-detection:' + Math.floor(Date.now() / 900000) + ':' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.severity + ':' + ($('06 · Chấm điểm rủi ro theo quy tắc').first().json.resourceCategories.map((value) => String(value).replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 16)).sort().slice(0, 4).join('-') || 'other')\n    }\n  }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "position": [
+        2250,
+        0
+      ],
+      "id": "23c845fa-959b-5b99-8dbd-28da53e05813",
+      "onError": "stopWorkflow"
+    },
+    {
+      "name": "11 · Cảnh báo mới?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "20c21151-83d2-5ded-bbe5-957d3d9c016c",
+              "leftValue": "={{ $('10 · Tạo cảnh báo MedicareGuard').first().json.created }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        2500,
+        -120
+      ],
+      "id": "f5ddaec8-b840-5dd8-a984-42982707314b"
+    },
+    {
+      "name": "12 · Lưu bằng chứng tổng hợp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/logs' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + ($env.MG_API_TOKEN || '') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n    level: 'warn',\n    event_type: 'security',\n    resource: 'data_exfiltration',\n    resource_id: $('10 · Tạo cảnh báo MedicareGuard').first().json.data.id,\n    action: 'detect',\n    message: 'Phát hiện bất thường tải/xuất dữ liệu; không ghi thông tin khách hàng hoặc dữ liệu y tế.',\n    metadata: {\n      workflowId: 'data-exfiltration-detection',\n      executionId: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.executionId,\n      riskScore: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.riskScore,\n      eventCount: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.eventCount,\n      exportedBytes: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.exportedBytes,\n      highSensitivityEvents: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.highSensitivityEvents,\n      elevatedRoleEvents: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.elevatedRoleEvents,\n      baselineEventsPerDay: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.baselineEventsPerDay,\n      baselineBytesPerDay: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.baselineBytesPerDay,\n      resourceCategories: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.resourceCategories,\n      aiAnalysis: $('09 · Kiểm tra đầu ra AI & fallback').first().json.aiAnalysis\n    }\n  }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "position": [
+        2750,
+        0
+      ],
+      "id": "aebc046a-d588-52b3-8c0e-909a67b016ca",
+      "onError": "stopWorkflow"
+    },
+    {
+      "name": "13 · Telegram đã cấu hình?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "68503f40-ea73-5ecb-9be7-57eac1a5fcf6",
+              "leftValue": "={{ Boolean($env.TELEGRAM_BOT_TOKEN && $env.TELEGRAM_CHAT_ID) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        3000,
+        0
+      ],
+      "id": "99cacb12-000a-5dea-a692-afab92980ce1"
+    },
+    {
+      "name": "14 · Thông báo SOC",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID || '' }}",
+        "text": "={{ 'MEDICAREGUARD · Cảnh báo tải/xuất dữ liệu\\nMức độ: ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.severity + ' · Rủi ro: ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.riskScore + '/100\\nSố sự kiện: ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.eventCount + ' · Tài nguyên nhạy cảm: ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.highSensitivityEvents + '\\nNhóm vai trò/tài nguyên: ' + $('06 · Chấm điểm rủi ro theo quy tắc').first().json.resourceCategories.length + '\\nAlert: ' + $('10 · Tạo cảnh báo MedicareGuard').first().json.data.id + '\\nKhông tự động containment; SOC cần xác minh.' }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "position": [
+        3250,
+        0
+      ],
+      "id": "d9f16847-f67f-5cac-ad15-70204a1fb925",
+      "credentials": {
+        "telegramApi": {
+          "id": "mg-telegram-credential",
+          "name": "MedicareGuard Telegram"
+        }
+      },
+      "onError": "stopWorkflow",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500
+    },
+    {
+      "name": "15 · Ghi nhận kết quả execution",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/automation/executions/' + $('02 · Xác thực & kiểm tra đầu vào').first().json.executionId + '/complete' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + ($env.MG_API_TOKEN || '') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n        workflowId: 'data-exfiltration-detection',\n        status: 'success',\n        durationMs: Math.max(1, Date.now() - new Date($('02 · Xác thực & kiểm tra đầu vào').first().json.startedAt).getTime()),\n        nodeCount: 15,\n        metrics: {\n          risk_score: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.riskScore,\n          detections: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.eventCount,\n          alert_created: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.alertRequired,\n          mode: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.mode\n        },\n        message: $('06 · Chấm điểm rủi ro theo quy tắc').first().json.alertRequired ? 'Đã tạo cảnh báo tải/xuất dữ liệu bất thường' : 'Quét audit log hoàn tất, không có dấu hiệu vượt ngưỡng'\n      }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "position": [
+        3250,
+        0
+      ],
+      "id": "f4dfd643-e4e5-5628-90ee-a13633ff4dde",
+      "onError": "stopWorkflow"
+    },
+    {
+      "name": "Ghi chú — Tiếp nhận & dữ liệu",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "# Phát hiện Rò rỉ Dữ liệu bằng AI\nWebhook được xác thực bằng bí mật riêng `MG_DATA_EXFILTRATION_TOKEN`; chế độ demo chỉ tạo số liệu tổng hợp. Live chỉ đọc audit log và baseline 30 ngày, không tải nội dung bản ghi.\n\nAI chỉ nhận số liệu đã khử nhận diện; không gửi email, IP, mã khách hàng hay dữ liệu y tế.",
+        "width": 1500,
+        "height": 210,
+        "color": 4
+      },
+      "position": [
+        0,
+        -420
+      ],
+      "id": "f1a4300e-e73e-50d0-b984-e761739a5de4"
+    },
+    {
+      "name": "Ghi chú — Quyết định & phản hồi",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Chấm điểm, cảnh báo và kiểm soát con người\nĐiểm rủi ro xác định dựa trên dung lượng, tần suất, vai trò, độ nhạy tài nguyên và baseline. Gemini chỉ cung cấp phân tích có cấu trúc; fallback xác định khi thiếu khóa hoặc phản hồi không hợp lệ.\n\nAlert và bằng chứng tổng hợp được ghi vào MedicareGuard. Không tự động khóa tài khoản, tải dữ liệu hay containment; mọi hành động cần SOC/admin xác minh.",
+        "width": 1600,
+        "height": 210,
+        "color": 3
+      },
+      "position": [
+        1550,
+        -420
+      ],
+      "id": "f05b6b57-26ec-5461-80e0-ddefa8be8ae3"
+    }
+  ],
+  "connections": {
+    "01 · Webhook audit dữ liệu": {
+      "main": [
+        [
+          {
+            "node": "02 · Xác thực & kiểm tra đầu vào",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 · Xác thực & kiểm tra đầu vào": {
+      "main": [
+        [
+          {
+            "node": "03 · Chọn chế độ demo/live",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03 · Chọn chế độ demo/live": {
+      "main": [
+        [
+          {
+            "node": "04 · Tạo dữ liệu demo tổng hợp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "05 · Đọc audit log & baseline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04 · Tạo dữ liệu demo tổng hợp": {
+      "main": [
+        [
+          {
+            "node": "06 · Chấm điểm rủi ro theo quy tắc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05 · Đọc audit log & baseline": {
+      "main": [
+        [
+          {
+            "node": "06 · Chấm điểm rủi ro theo quy tắc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 · Chấm điểm rủi ro theo quy tắc": {
+      "main": [
+        [
+          {
+            "node": "07 · Có dấu hiệu cần cảnh báo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "07 · Có dấu hiệu cần cảnh báo?": {
+      "main": [
+        [
+          {
+            "node": "08 · Gemini phân tích bằng chứng đã ẩn danh",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "15 · Ghi nhận kết quả execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "08 · Gemini phân tích bằng chứng đã ẩn danh": {
+      "main": [
+        [
+          {
+            "node": "09 · Kiểm tra đầu ra AI & fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09 · Kiểm tra đầu ra AI & fallback": {
+      "main": [
+        [
+          {
+            "node": "10 · Tạo cảnh báo MedicareGuard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10 · Tạo cảnh báo MedicareGuard": {
+      "main": [
+        [
+          {
+            "node": "11 · Cảnh báo mới?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 · Cảnh báo mới?": {
+      "main": [
+        [
+          {
+            "node": "12 · Lưu bằng chứng tổng hợp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "15 · Ghi nhận kết quả execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12 · Lưu bằng chứng tổng hợp": {
+      "main": [
+        [
+          {
+            "node": "13 · Telegram đã cấu hình?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "13 · Telegram đã cấu hình?": {
+      "main": [
+        [
+          {
+            "node": "14 · Thông báo SOC",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "15 · Ghi nhận kết quả execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14 · Thông báo SOC": {
+      "main": [
+        [
+          {
+            "node": "15 · Ghi nhận kết quả execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true,
+    "timezone": "Asia/Ho_Chi_Minh"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "workflowDescription": "Đối chiếu sự kiện tải/xuất dữ liệu với thể tích, độ nhạy tài nguyên, vai trò và baseline 30 ngày; AI chỉ giải thích dữ liệu tổng hợp."
+  },
+  "tags": [
+    {
+      "name": "MedicareGuard"
+    },
+    {
+      "name": "data-exfiltration-detection"
+    }
+  ]
+}

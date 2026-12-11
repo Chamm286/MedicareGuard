@@ -13,6 +13,7 @@ MedicareGuard ships focused n8n playbooks. Workflows use **5–24 executable nod
 | Chat AI phân tích SOC | 5 | `POST /webhook/mg-ai-chat` | Trả lời câu hỏi SOC từ PostgreSQL |
 | Phát hiện tấn công danh tính | 23 node · Groq AI | `POST /webhook/mg-identity-attack` | Dùng API MedicareGuard để lấy lịch sử đăng nhập, lưu bằng chứng/cảnh báo/audit; phát hiện tấn công tài khoản và leo thang đặc quyền bằng Groq + MITRE ATT&CK |
 | Phát hiện Di chuyển Bất khả thi | 24 node · 0 node SQL · Groq AI | `POST /webhook/mg-impossible-travel` | So sánh vị trí hai phiên, tính vận tốc, phân tích fingerprint/IP reputation, lưu cảnh báo và chờ SOC duyệt trước khi thu hồi đúng phiên |
+| Phát hiện Rò rỉ Dữ liệu bằng AI | 15 node · Gemini tùy chọn | `POST /webhook/mg-data-exfiltration` | Đối chiếu lượng tải/xuất, độ nhạy tài nguyên, vai trò và baseline 30 ngày; chỉ lưu bằng chứng tổng hợp và chuyển SOC xem xét |
 
 ## Integration flow
 
@@ -48,8 +49,10 @@ npm run --silent token:n8n > /tmp/mg-n8n-token
 
 export MG_API_URL=http://localhost:4000/api
 export MG_API_TOKEN="$(cat /tmp/mg-n8n-token)"
+export MG_DATA_EXFILTRATION_TOKEN="$(openssl rand -hex 32)"
 export MG_CONSOLE_URL=http://localhost:3000
 export N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+export GEMINI_API_KEY="<optional Gemini API key>"
 export GROQ_API_KEY="<Groq API key from https://console.groq.com/keys>"
 
 # Telegram phone alerts
@@ -74,9 +77,13 @@ cd ..
 bash scripts/setup-n8n.sh
 ```
 
-The setup script requires `GROQ_API_KEY`, imports `mg-postgres-credential` and `mg-groq-credential`, imports optional SMTP/Telegram credentials when configured, and publishes all ten shipped workflows. It stops before importing anything if the Groq key is missing. The identity-detection workflow keeps its existing workflow ID (`identity-attack`), webhook path, and JSON filename (`identity-attrack.json`); only its display title and node labels are localized.
+The setup script imports `mg-postgres-credential`, imports AI/SMTP/Telegram credentials when configured, and publishes all workflows listed in the generated manifest plus the separately maintained fraud-confirmed workflow. Missing optional provider credentials do not stop the import; configure the matching key before running the affected workflow. The identity-detection workflow keeps its existing workflow ID (`identity-attack`), webhook path, and JSON filename (`identity-attrack.json`); only its display title and node labels are localized.
 
 The impossible-travel workflow verifies the internal webhook request using `MG_API_TOKEN` and accepts successful-login events only. Demo mode uses simulated coordinates. Live mode requires `MG_GEOIP_URL` to point to an HTTPS batch GeoIP service that accepts a JSON array of `{ "query": "IP" }` objects and returns an array with country, city and latitude/longitude fields. IP reputation uses `MG_IP_REPUTATION_URL` (defaults to `https://api.ipapi.is/?q=`). These services receive the IP addresses being checked. The Telegram node requires the MedicareGuard Telegram credential; a Telegram delivery failure is recorded while the approval path continues. After alerting, the workflow waits 70 seconds for an administrator decision in the SOC frontend; it only requests revocation of the specific suspicious session if approved. Rejected or expired requests do not revoke any session.
+
+The data-exfiltration workflow requires a separate `MG_DATA_EXFILTRATION_TOKEN` of at least 32 random characters, shared by the backend and n8n; generate it with `openssl rand -hex 32` and do not reuse `MG_API_TOKEN` as the webhook secret. The SOC console runs synthetic demo data by default; only an administrator can request `mode: "live"` to scan recent audit events and a 30-day aggregate baseline. The backend records successful authenticated attachment downloads as audit events and captures the response byte count when `Content-Length` is available. The live query returns only role/resource-category aggregates and maximum per-account baseline deviations; no account identifier is returned from the query. It never forwards event metadata, customer identifiers, email addresses, IP addresses or medical content to Gemini or Telegram. If Gemini is unavailable or returns invalid structured output, the rule-based score and bounded deterministic summary are retained. Alert deduplication groups findings by risk severity and resource category within a 15-minute bucket. The workflow creates an alert and an aggregate audit entry but performs no containment or account action. Streaming responses without a known content length and non-attachment data reads are not measured by this initial integration.
+
+Generated workflow extensions live in `scripts/n8n-workflows/*.mjs`; the build script emits their workflow JSON and registry metadata into `n8n/workflows/manifest.json`. `make n8n-test` rebuilds the definitions and runs the extension checks.
 
 ### Demo phát hiện di chuyển bất khả thi
 

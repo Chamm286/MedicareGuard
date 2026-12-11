@@ -1,3 +1,6 @@
+const fs = require("node:fs");
+const path = require("node:path");
+
 /**
  * Automation registry for the production n8n workflows shipped with
  * MedicareGuard. The JSON definitions live in /n8n/workflows and are imported
@@ -202,6 +205,18 @@ const workflows = [
     ],
   },
 ];
+
+const workflowManifestPaths = [
+  path.resolve(__dirname, "../../../n8n/workflows/manifest.json"),
+  path.resolve(__dirname, "../../n8n/workflows/manifest.json"),
+];
+const workflowManifestPath = workflowManifestPaths.find((manifestPath) => fs.existsSync(manifestPath));
+if (!workflowManifestPath) throw new Error(`Generated n8n workflow manifest not found: ${workflowManifestPaths.join(", ")}`);
+
+const generatedWorkflows = require(workflowManifestPath).workflows
+  .map((workflow) => workflow.registry)
+  .filter(Boolean);
+workflows.push(...generatedWorkflows);
 
 const byId = (id) => workflows.find((workflow) => workflow.id === id);
 

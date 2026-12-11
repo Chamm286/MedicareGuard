@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const outputDir = path.resolve(__dirname, "../n8n/workflows");
@@ -1437,5 +1437,36 @@ for (const spec of workflowSpecs) {
   manifest.push({ id: spec.id, name: spec.name, executable, stickyNotes: allNodes - executable, connections: connectionCount, file: path.relative(path.resolve(__dirname, ".."), file) });
   console.log(`${spec.id}: ${executable} executable nodes, ${allNodes - executable} sticky notes, ${connectionCount} connection groups`);
 }
-const totalExecutable = manifest.reduce((sum, item) => sum + item.executable, 0);
-fs.writeFileSync(path.join(outputDir, "manifest.json"), JSON.stringify({ nodeCount: totalExecutable, workflows: manifest }, null, 2) + "\n");
+const extensionDir = path.resolve(__dirname, "n8n-workflows");
+if (fs.existsSync(extensionDir)) {
+  for (const fileName of fs.readdirSync(extensionDir).filter((name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs")).sort()) {
+    const extension = await import(pathToFileURL(path.join(extensionDir, fileName)).href);
+    if (!extension.registry?.id || typeof extension.build !== "function") {
+      throw new Error(`Invalid workflow extension: ${fileName}`);
+    }
+    if (manifest.some((item) => item.id === extension.registry.id)) {
+      throw new Error(`Duplicate workflow ID: ${extension.registry.id}`);
+    }
+    const workflow = extension.build();
+    if (workflow.id !== extension.registry.id || workflow.name !== extension.registry.name) {
+      throw new Error(`Workflow definition does not match registry metadata: ${fileName}`);
+    }
+    const outputFile = path.join(outputDir, `${workflow.id}.json`);
+    fs.writeFileSync(outputFile, JSON.stringify(workflow, null, 2) + "\n");
+    const executable = workflow.nodes.filter((item) => !item.type.endsWith(".stickyNote")).length;
+    const allNodes = workflow.nodes.length;
+    const connectionCount = Object.keys(workflow.connections).length;
+    manifest.push({
+      id: workflow.id,
+      name: workflow.name,
+      executable,
+      stickyNotes: allNodes - executable,
+      connections: connectionCount,
+      file: path.relative(path.resolve(__dirname, ".."), outputFile),
+      registry: { ...extension.registry, nodeCount: executable },
+    });
+    console.log(`${workflow.id}: ${executable} executable nodes, ${allNodes - executable} sticky notes, ${connectionCount} connection groups`);
+  }
+}
+const finalExecutable = manifest.reduce((sum, item) => sum + item.executable, 0);
+fs.writeFileSync(path.join(outputDir, "manifest.json"), JSON.stringify({ nodeCount: finalExecutable, workflows: manifest }, null, 2) + "\n");

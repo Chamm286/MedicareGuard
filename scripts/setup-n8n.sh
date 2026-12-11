@@ -7,7 +7,20 @@ N8N_TARGET="${N8N_TARGET:-auto}"
 N8N_CONTAINER="${N8N_CONTAINER:-mg-n8n}"
 N8N_DB_CONTAINER="${N8N_DB_CONTAINER:-mg-postgres}"
 WORKFLOW_DIR="$ROOT/n8n/workflows"
-WORKFLOW_IDS=(ransomware-containment phishing-triage vulnerability-sla compliance-evidence ecommerce-fraud-response live-attack-monitor ai-chat-analyst identity-attack impossible-travel fraud-confirmed-response)
+WORKFLOW_IDS=()
+while IFS= read -r workflow_id; do
+  WORKFLOW_IDS+=("$workflow_id")
+done < <(python3 - "$WORKFLOW_DIR/manifest.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as manifest_file:
+    manifest = json.load(manifest_file)
+for workflow in manifest["workflows"]:
+    print(workflow["id"])
+PY
+)
+WORKFLOW_IDS+=(fraud-confirmed-response)
 
 N8N_USER_ID="${N8N_USER_ID:-}"
 case "$N8N_TARGET" in
