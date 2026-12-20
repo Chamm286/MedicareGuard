@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, CreditCard, Loader2, MapPin, ShieldAlert, ShieldCheck, Truck } from "lucide-react";
 import { useToast } from "@/components/toast";
-import { cn } from "@/lib/utils";
+import { cn, countryFlag, countryOptions } from "@/lib/utils";
 import { formatVnd, getStoreCustomer, getStoreToken, storeFetch, useStoreCart, type StoreOrder } from "@/lib/store";
 
 type CheckoutResponse = {
@@ -18,13 +18,25 @@ type CheckoutResponse = {
   };
 };
 
-const countries = [
-  { code: "VN", name: "Việt Nam" },
-  { code: "SG", name: "Singapore" },
-  { code: "NL", name: "Hà Lan" },
-  { code: "US", name: "Hoa Kỳ" },
-  { code: "EG", name: "Ai Cập" },
-];
+const countries = [...countryOptions].sort((a, b) => (a.code === "VN" ? -1 : b.code === "VN" ? 1 : a.name.localeCompare(b.name, "vi")));
+
+const inputClass = (error?: string) =>
+  cn(
+    "h-11 w-full rounded-2xl border bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition focus:ring-2",
+    error ? "border-rose-300 focus:border-rose-400 focus:ring-rose-100" : "border-slate-200 focus:border-blue-400 focus:ring-blue-100",
+  );
+
+function Field({ label, htmlFor, error, hint, children }: { label: string; htmlFor: string; error?: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={htmlFor} className="mb-1.5 flex items-baseline justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
+        <span>{label}</span>{hint ? <span className="normal-case tracking-normal font-medium text-slate-400">{hint}</span> : null}
+      </label>
+      {children}
+      {error ? <p className="mt-1.5 text-[11px] font-medium text-rose-600">{error}</p> : null}
+    </div>
+  );
+}
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -36,13 +48,14 @@ export default function CheckoutPage() {
   }, [router]);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<CheckoutResponse["data"] | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState({
     name: customer?.fullName || "",
     email: customer?.email || "",
     phone: customer?.phone || "",
     address: customer?.address || "",
     city: customer?.city || "",
-    countryCode: customer?.countryCode || "VN",
+    countryCode: countries.some((item) => item.code === customer?.countryCode) ? customer?.countryCode || "VN" : "VN",
     notes: "",
     paymentMethod: "cod",
   });
@@ -60,11 +73,36 @@ export default function CheckoutPage() {
     }
   }, [customer?.id]);
 
-  const set = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
+  const set = (key: keyof typeof form, value: string) => {
+    setForm((current) => ({ ...current, [key]: value }));
+    setErrors((current) => {
+      if (!current[key]) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const validate = () => {
+    const next: Record<string, string> = {};
+    if (form.name.trim().length < 2) next.name = "Vui lòng nhập họ tên người nhận.";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) next.email = "Email không hợp lệ.";
+    const digits = form.phone.replace(/\D/g, "");
+    if (digits.length < 8 || digits.length > 15) next.phone = "Số điện thoại cần từ 8–15 chữ số.";
+    if (form.address.trim().length < 5) next.address = "Vui lòng nhập địa chỉ giao hàng đầy đủ.";
+    if (form.city.trim().length < 2) next.city = "Vui lòng nhập tỉnh/thành phố.";
+    if (!countries.some((item) => item.code === form.countryCode)) next.countryCode = "Quốc gia không hợp lệ.";
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!cart?.items.length) return;
+    if (!validate()) {
+      toastError("Vui lòng kiểm tra thông tin", "Một số trường giao hàng chưa hợp lệ.");
+      return;
+    }
     setSubmitting(true);
     try {
       const country = countries.find((item) => item.code === form.countryCode);
@@ -74,7 +112,7 @@ export default function CheckoutPage() {
           cartToken: cart.token,
           paymentMethod: form.paymentMethod,
           notes: form.notes,
-          shipping: { name: form.name, email: form.email, phone: form.phone, address: form.address, city: form.city, country: country?.name || "Việt Nam", countryCode: form.countryCode },
+          shipping: { name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(), address: form.address.trim(), city: form.city.trim(), country: country?.name || "Việt Nam", countryCode: form.countryCode },
         },
       });
       setResult(response.data);
@@ -154,14 +192,33 @@ export default function CheckoutPage() {
         <form onSubmit={submit} className="space-y-4">
           <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="flex items-center gap-2 font-display text-base font-bold text-slate-900"><MapPin className="h-4 w-4 text-blue-600" /> Thông tin giao hàng</h2>
+            <p className="mt-1 text-xs text-slate-500">Thông tin được dùng để đối chiếu rủi ro giao dịch và gửi xác nhận đơn hàng.</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div><label className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">Họ và tên</label><input required value={form.name} onChange={(event) => set("name", event.target.value)} className="h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100" placeholder="Nguyễn Văn An" /></div>
-              <div><label className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">Email</label><input required type="email" value={form.email} onChange={(event) => set("email", event.target.value)} className="h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100" placeholder="ban@example.com" /></div>
-              <div><label className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">Số điện thoại</label><input required value={form.phone} onChange={(event) => set("phone", event.target.value)} className="h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100" placeholder="0901 234 567" /></div>
-              <div><label className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">Tỉnh / Thành phố</label><input required value={form.city} onChange={(event) => set("city", event.target.value)} className="h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100" placeholder="TP. Hồ Chí Minh" /></div>
-              <div className="sm:col-span-2"><label className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">Địa chỉ</label><input required value={form.address} onChange={(event) => set("address", event.target.value)} className="h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100" placeholder="Số nhà, đường, phường, quận" /></div>
-              <div><label className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">Quốc gia giao hàng</label><select value={form.countryCode} onChange={(event) => set("countryCode", event.target.value)} className="h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100">{countries.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}</select></div>
-              <div><label className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">Ghi chú</label><input value={form.notes} onChange={(event) => set("notes", event.target.value)} className="h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100" placeholder="Không bắt buộc" /></div>
+              <Field label="Họ và tên" htmlFor="checkout-name" error={errors.name}>
+                <input id="checkout-name" autoComplete="name" value={form.name} onChange={(event) => set("name", event.target.value)} aria-invalid={Boolean(errors.name)} className={inputClass(errors.name)} placeholder="Nguyễn Văn An" />
+              </Field>
+              <Field label="Email" htmlFor="checkout-email" error={errors.email}>
+                <input id="checkout-email" type="email" autoComplete="email" value={form.email} onChange={(event) => set("email", event.target.value)} aria-invalid={Boolean(errors.email)} className={inputClass(errors.email)} placeholder="ban@example.com" />
+              </Field>
+              <Field label="Số điện thoại" htmlFor="checkout-phone" error={errors.phone}>
+                <input id="checkout-phone" type="tel" autoComplete="tel" value={form.phone} onChange={(event) => set("phone", event.target.value)} aria-invalid={Boolean(errors.phone)} className={inputClass(errors.phone)} placeholder="0901 234 567" />
+              </Field>
+              <Field label="Tỉnh / Thành phố" htmlFor="checkout-city" error={errors.city}>
+                <input id="checkout-city" autoComplete="address-level2" value={form.city} onChange={(event) => set("city", event.target.value)} aria-invalid={Boolean(errors.city)} className={inputClass(errors.city)} placeholder="TP. Hồ Chí Minh" />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label="Địa chỉ" htmlFor="checkout-address" error={errors.address}>
+                  <input id="checkout-address" autoComplete="street-address" value={form.address} onChange={(event) => set("address", event.target.value)} aria-invalid={Boolean(errors.address)} className={inputClass(errors.address)} placeholder="Số nhà, đường, phường, quận" />
+                </Field>
+              </div>
+              <Field label="Quốc gia / Vùng lãnh thổ" htmlFor="checkout-country" error={errors.countryCode}>
+                <select id="checkout-country" autoComplete="country" value={form.countryCode} onChange={(event) => set("countryCode", event.target.value)} className={inputClass(errors.countryCode)}>
+                  {countries.map((country) => <option key={country.code} value={country.code}>{`${countryFlag(country.code)} ${country.name}`}</option>)}
+                </select>
+              </Field>
+              <Field label="Ghi chú" htmlFor="checkout-notes" hint="Không bắt buộc">
+                <input id="checkout-notes" value={form.notes} onChange={(event) => set("notes", event.target.value)} className={inputClass(undefined)} placeholder="Ví dụ: giao giờ hành chính" />
+              </Field>
             </div>
             <p className="mt-3 text-[11px] text-slate-500">Mẹo demo gian lận tại Việt Nam: chọn thanh toán thẻ, đặt từ 20 món và đơn từ 3.000.000 ₫. Hệ thống vẫn tạm giữ đơn nếu tổng hợp các dấu hiệu vượt ngưỡng, không cần IP nước ngoài.</p>
           </div>

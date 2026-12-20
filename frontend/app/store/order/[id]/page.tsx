@@ -1,26 +1,33 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { ArrowLeft, Package, ShieldAlert, ShieldCheck, Truck } from "lucide-react";
 import { useToast } from "@/components/toast";
 import { cn } from "@/lib/utils";
 import { formatStoreDate, formatVnd, orderStatusLabel, paymentStatusLabel, paymentMethodLabel, storeFetch, type StoreOrder } from "@/lib/store";
 
-export default function OrderDetailPage() {
+function OrderDetailPageContent() {
+  const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
-  const id = searchParams.get("id");
-  const email = searchParams.get("email") || "";
+  const id = decodeURIComponent(String(params?.id || searchParams.get("id") || "")).trim();
+  const email = (searchParams.get("email") || "").trim();
   const [order, setOrder] = useState<StoreOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { error: toastError } = useToast();
 
   useEffect(() => {
-    if (!id) return;
-    const params = email ? `?email=${encodeURIComponent(email)}` : "";
-    storeFetch<{ data: StoreOrder }>(`/orders/${id}${params}`)
+    if (!id) {
+      setLoading(false);
+      setError("Thiếu mã đơn hàng.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    const query = email ? `?email=${encodeURIComponent(email)}` : "";
+    storeFetch<{ data: StoreOrder }>(`/orders/${encodeURIComponent(id)}${query}`)
       .then((response) => setOrder(response.data))
       .catch((err) => {
         setError(err instanceof Error ? err.message : "Không thể tải đơn hàng");
@@ -28,6 +35,8 @@ export default function OrderDetailPage() {
       })
       .finally(() => setLoading(false));
   }, [id, email, toastError]);
+
+  const ordersHref = email ? `/store/orders?email=${encodeURIComponent(email)}` : "/store/orders";
 
   if (loading) {
     return <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8"><div className="h-96 animate-pulse rounded-3xl bg-slate-100" /></div>;
@@ -37,7 +46,7 @@ export default function OrderDetailPage() {
     return (
       <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 px-4 py-24 text-center">
         <p className="text-sm text-slate-600">{error || "Không tìm thấy đơn hàng."}</p>
-        <Link href="/store/orders" className="inline-flex h-10 items-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-500 px-5 text-xs font-semibold text-white shadow-lg shadow-blue-500/25">Về danh sách đơn</Link>
+        <Link href={ordersHref} className="inline-flex h-10 items-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-500 px-5 text-xs font-semibold text-white shadow-lg shadow-blue-500/25">Về danh sách đơn</Link>
       </div>
     );
   }
@@ -47,7 +56,7 @@ export default function OrderDetailPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-      <Link href="/store/orders" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-blue-700"><ArrowLeft className="h-4 w-4" /> Quay lại đơn hàng</Link>
+      <Link href={ordersHref} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-blue-700"><ArrowLeft className="h-4 w-4" /> Quay lại đơn hàng</Link>
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -119,5 +128,13 @@ export default function OrderDetailPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+export default function OrderDetailPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8"><div className="h-96 animate-pulse rounded-3xl bg-slate-100" /></div>}>
+      <OrderDetailPageContent />
+    </Suspense>
   );
 }
