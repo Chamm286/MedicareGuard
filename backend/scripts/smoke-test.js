@@ -221,20 +221,23 @@ const run = async () => {
   const suiteSummary = suiteResponse.body?.summary || {};
   const enabledWorkflowCount = suite.filter((workflow) => workflow.enabled).length;
   const expectedNodes = {
-    "ransomware-containment": 17,
-    "phishing-triage": 17,
-    "vulnerability-sla": 19,
-    "compliance-evidence": 19,
-    "ecommerce-fraud-response": 13,
-    "live-attack-monitor": 18,
+    "ransomware-containment": 20,
+    "phishing-triage": 20,
+    "vulnerability-sla": 22,
+    "compliance-evidence": 22,
+    "ecommerce-fraud-response": 17,
+    "live-attack-monitor": 22,
+    "ai-chat-analyst": 7,
     "identity-attack": 23,
     "impossible-travel": 24,
+    "fraud-confirmed-response": 14,
+    "mg-block-ip": 11,
   };
   const actualNodes = Object.fromEntries(suite.map((workflow) => [workflow.id, workflow.nodeCount]));
   results.push({
-    name: "automation suite exposes 8 workflows",
+    name: "automation suite exposes 11 workflows",
     status: suiteResponse.status,
-    ok: suiteResponse.ok && suite.length === 8 && suiteSummary.active === enabledWorkflowCount,
+    ok: suiteResponse.ok && suite.length === 11 && suiteSummary.active === enabledWorkflowCount,
   });
   const identityWorkflow = suite.find((workflow) => workflow.id === "identity-attack");
   results.push({
@@ -243,16 +246,29 @@ const run = async () => {
     ok: Boolean(identityWorkflow && identityWorkflow.name === "Phát hiện tấn công danh tính" && identityWorkflow.integrations.includes("Groq AI")),
   });
   results.push({
-    name: "automation suite totals 150 nodes",
+    name: "automation suite totals 202 nodes",
     status: suiteResponse.status,
-    ok: suiteResponse.ok && suiteSummary.nodes === 150,
+    ok: suiteResponse.ok && suiteSummary.nodes === 202,
   });
   results.push({
     name: "automation node counts match the compact design",
     status: suiteResponse.status,
     ok: suiteResponse.ok && Object.entries(expectedNodes).every(([id, count]) => actualNodes[id] === count),
   });
-  const identityDefinition = require("../../n8n/workflows/identity-attrack.json");
+  results.push({
+    name: "all 11 workflows use Groq AI analysis nodes",
+    status: suiteResponse.status,
+    ok: suiteResponse.ok
+      && suite.length === 11
+      && suite.every((workflow) => Array.isArray(workflow.integrations) && workflow.integrations.includes("Groq AI")),
+  });
+  results.push({
+    name: "fraud and monitor workflows advertise safe auto-blocking",
+    status: suiteResponse.status,
+    ok: suiteResponse.ok && ["ecommerce-fraud-response", "live-attack-monitor", "fraud-confirmed-response"]
+      .every((id) => (suite.find((workflow) => workflow.id === id)?.tags || []).some((tag) => tag.includes("chặn"))),
+  });
+  const identityDefinition = require("../../n8n/workflows/identity-attack.json");
   const identityExecutableNodes = identityDefinition.nodes.filter((node) => node.type !== "n8n-nodes-base.stickyNote");
   results.push({
     name: "identity workflow has more than 15 executable nodes and no PostgreSQL nodes",
@@ -269,6 +285,39 @@ const run = async () => {
       && travelExecutableNodes.length === 24
       && travelExecutableNodes.every((node) => node.type !== "n8n-nodes-base.postgres")
       && travelDefinition.connections["20 · Mô hình chat Groq"]?.ai_languageModel?.[0]?.[0]?.node === "19 · Chuyên gia AI phân tích danh tính",
+  });
+
+  const skippedAutoBlock = await request("/automation/auto-block-attacks", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ source: "smoke-test", attacks: [{ source_ip: "10.20.30.40", title: "private ip safety check" }] }),
+  });
+  results.push({
+    name: "auto-block endpoint skips private IP ranges",
+    status: skippedAutoBlock.status,
+    ok: skippedAutoBlock.ok
+      && skippedAutoBlock.body?.data?.blocked === 0
+      && skippedAutoBlock.body?.data?.skipped === 1
+      && skippedAutoBlock.body?.data?.results?.[0]?.skipReason === "non_public_ip",
+  });
+  const invalidBlockIp = await request("/automation/block-ip", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ ip: "not-an-ip" }),
+  });
+  results.push({
+    name: "manual block endpoint rejects invalid IP addresses",
+    status: invalidBlockIp.status,
+    ok: invalidBlockIp.status === 400,
+  });
+  const countriesResponse = await request("/stats/attacks-by-country?limit=300", { headers });
+  const countryRows = countriesResponse.body?.data || [];
+  results.push({
+    name: "attack geography returns all observed countries with coordinates",
+    status: countriesResponse.status,
+    ok: countriesResponse.ok
+      && countryRows.length > 0
+      && countryRows.every((row) => Number.isFinite(Number(row.lat)) && Number.isFinite(Number(row.lon))),
   });
 
   const meta = await request("/_meta/endpoints", { headers });
