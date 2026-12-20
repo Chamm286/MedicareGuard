@@ -1,6 +1,7 @@
 const crypto = require("node:crypto");
 const { query } = require("../config/db");
 const { recordActivity } = require("./audit");
+const { blockIpRule } = require("./ipBlocking");
 
 const n8nBaseUrl = () => (process.env.N8N_BASE_URL || process.env.N8N_URL || "http://localhost:5678").replace(/\/$/, "");
 
@@ -136,18 +137,28 @@ const simulateAction = async (action, body = {}) => {
     case "network-contain": {
       const alert = alertId ? await query("SELECT source_ip, title FROM alerts WHERE id = $1 LIMIT 1", [alertId]) : { rows: [] };
       const sourceIp = body.sourceIp || alert.rows[0]?.source_ip || "203.0.113.66";
-      const result = await query(
-        `INSERT INTO firewall_rules (name, description, direction, action, protocol, source_ip, priority, enabled, metadata)
-         VALUES ($1, $2, 'inbound', 'deny', 'tcp', $3, 10, true, $4)
-         RETURNING id, name, source_ip`,
-        [
-          `Chặn C2 bằng n8n — ${sourceIp}`,
-          `Cô lập tự động do MedicareGuard SOAR tạo (${executionId || "thủ công"})`,
-          sourceIp,
-          JSON.stringify({ automation: true, executionId, alertId, blockType: "c2" }),
-        ],
-      );
-      data = { ruleId: result.rows[0]?.id, sourceIp, action: "deny", verified: true, appliedAt: at };
+      const result = await blockIpRule({
+        req: pseudoRequest(executionId),
+        ip: sourceIp,
+        reason: `Cô lập tự động do MedicareGuard SOAR tạo (${executionId || "thủ công"})`,
+        alertId,
+        executionId,
+        source: "n8n-network-contain",
+        auto: true,
+        notify: true,
+      });
+      data = {
+        ruleId: result.ruleId,
+        sourceIp,
+        action: result.blocked || result.alreadyBlocked ? "deny" : "skipped",
+        blocked: result.blocked,
+        skipped: result.skipped,
+        skipReason: result.skipReason,
+        alreadyBlocked: result.alreadyBlocked,
+        dispatched: result.dispatched,
+        verified: Boolean(result.blocked || result.alreadyBlocked),
+        appliedAt: at,
+      };
       break;
     }
     case "intel-reputation": {

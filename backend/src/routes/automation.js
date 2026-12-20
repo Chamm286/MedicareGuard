@@ -6,6 +6,7 @@ const { authorize, requirePermission } = require("../middleware/auth");
 const { recordActivity, recordAudit } = require("../services/audit");
 const { workflows, byId } = require("../config/automation");
 const { n8nBaseUrl, probeN8n, simulateAction, finalizeExecution } = require("../services/automationRuntime");
+const { blockIpRule, autoBlockAttacks } = require("../services/ipBlocking");
 
 const router = express.Router();
 
@@ -82,9 +83,18 @@ const sampleEntity = async (workflowId) => {
     const result = await query("SELECT id FROM alerts WHERE severity IN ('critical','high') ORDER BY detected_at DESC LIMIT 1");
     return result.rows[0]?.id || null;
   }
-  if (workflowId === "ecommerce-fraud-response") {
-    const result = await query("SELECT id FROM store_orders WHERE status = 'on_hold' OR risk_score >= 50 ORDER BY risk_score DESC, created_at DESC LIMIT 1");
+  if (workflowId === "ecommerce-fraud-response" || workflowId === "fraud-confirmed-response") {
+    const result = await query(
+      `SELECT id FROM store_orders
+       WHERE risk_score >= 50 OR status = 'on_hold'
+       ORDER BY CASE WHEN status = 'on_hold' THEN 0 ELSE 1 END, risk_score DESC, created_at DESC
+       LIMIT 1`,
+    );
     return result.rows[0]?.id || null;
+  }
+  if (workflowId === "mg-block-ip") {
+    const result = await query("SELECT source_ip FROM firewall_rules WHERE source_ip IS NOT NULL AND action = 'deny' ORDER BY created_at DESC LIMIT 1");
+    return result.rows[0]?.source_ip || "203.0.113.66";
   }
   if (workflowId === "identity-attack") {
     const result = await query(
@@ -701,6 +711,16 @@ router.post(
       throw new HttpError(409, "Cần tài khoản không phải quản trị có ít nhất hai phiên hoạt động để chạy mô phỏng");
     }
     const payload = { executionId, workflowId: workflow.id, entityId, mode: "manual", triggeredBy: req.user?.email, startedAt, source: "medicareguard-console" };
+    if (workflow.id === "ai-chat-analyst") {
+      payload.message = "Tóm tắt tình hình SOC hiện tại và các kẻ tấn công nổi bật";
+      payload.conversationId = null;
+    }
+    if (workflow.id === "mg-block-ip") {
+      payload.ip = entityId;
+      payload.reason = "Chạy thử thông báo chặn IP từ SOC console";
+      payload.autoBlocked = true;
+      payload.triggeredBy = req.user?.email;
+    }
     if (workflow.id === "impossible-travel") {
       const currentSession = await query(
         `SELECT s.id FROM sessions s
@@ -794,29 +814,56 @@ router.post(
   asyncHandler(async (req, res) => {
     const ip = String(req.body?.ip || "").trim();
     if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) throw new HttpError(400, "IP không hợp lệ");
-    const reason = String(req.body?.reason || "Manual block from SOC dashboard").slice(0, 240);
-    const existing = await query(`SELECT id FROM firewall_rules WHERE source_ip = $1 AND action = 'deny' LIMIT 1`, [ip]);
-    if (!existing.rows.length) {
-      await query(
-        `INSERT INTO firewall_rules (name, action, source_ip, priority, enabled, hit_count, description, created_by)
-         VALUES ($1, 'deny', $2, 5, true, 0, $3, $4)`,
-        [`Block ${ip}`, ip, reason, req.user?.id || null],
+    const reason = String(req.body?.reason || "Manual block from SOC dashboard").replace(/\s+/g, " ").trim().slice(0, 240) || "Manual block from SOC dashboard";
+    const auto = req.body?.auto === true;
+    const result = await blockIpRule({
+      req,
+      ip,
+      reason,
+      alertId: req.body?.alertId || null,
+      orderId: req.body?.orderId || null,
+      executionId: req.body?.executionId ? String(req.body.executionId).slice(0, 80) : null,
+      source: String(req.body?.source || (auto ? "automation" : "manual")).slice(0, 80),
+      auto,
+      notify: req.body?.notify !== false,
+    });
+    res.json({
+      data: {
+        ip: result.ip,
+        reason,
+        blocked: result.blocked,
+        skipped: result.skipped,
+        skipReason: result.skipReason,
+        alreadyBlocked: result.alreadyBlocked,
+        ruleId: result.ruleId,
+        dispatched: result.dispatched,
+      },
+    });
+  }),
+);
+
+router.post(
+  "/auto-block-attacks",
+  requirePermission("write"),
+  asyncHandler(async (req, res) => {
+    const source = String(req.body?.source || "automation").slice(0, 80);
+    const executionId = req.body?.executionId ? String(req.body.executionId).slice(0, 80) : null;
+    let attacks = Array.isArray(req.body?.attacks) ? req.body.attacks.slice(0, 50) : null;
+    if (!attacks) {
+      const recent = await query(
+        `SELECT id, title, severity, source_ip, risk_score
+         FROM alerts
+         WHERE detected_at > now() - interval '24 hours'
+           AND severity IN ('critical', 'high')
+           AND source_ip IS NOT NULL AND source_ip <> ''
+           AND COALESCE(metadata->>'autoBlocked', 'false') <> 'true'
+         ORDER BY risk_score DESC NULLS LAST, detected_at DESC
+         LIMIT 50`,
       );
+      attacks = recent.rows;
     }
-    await recordAudit({ req, action: "block_ip", resource: "firewall", resourceId: ip, details: { reason } });
-    let dispatched = false;
-    try {
-      const response = await fetch(`${n8nBaseUrl()}/webhook/mg-block-ip`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ip, reason, triggeredBy: req.user?.email, blockedAt: new Date().toISOString() }),
-        signal: AbortSignal.timeout(3000),
-      });
-      dispatched = response.ok;
-    } catch (error) {
-      dispatched = false;
-    }
-    res.json({ data: { ip, reason, blocked: true, dispatched } });
+    const summary = await autoBlockAttacks({ req, attacks, executionId, source });
+    res.json({ data: { source, executionId, ...summary } });
   }),
 );
 
