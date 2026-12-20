@@ -1,0 +1,1502 @@
+{
+  "AD": {
+    "name": "Andorra",
+    "nameEn": "Andorra",
+    "lat": 42.5,
+    "lon": 1.5
+  },
+  "AE": {
+    "name": "Các Tiểu Vương quốc Ả Rập Thống nhất",
+    "nameEn": "United Arab Emirates",
+    "lat": 24,
+    "lon": 54
+  },
+  "AF": {
+    "name": "Afghanistan",
+    "nameEn": "Afghanistan",
+    "lat": 33,
+    "lon": 65
+  },
+  "AG": {
+    "name": "Antigua và Barbuda",
+    "nameEn": "Antigua and Barbuda",
+    "lat": 17.05,
+    "lon": -61.8
+  },
+  "AI": {
+    "name": "Anguilla",
+    "nameEn": "Anguilla",
+    "lat": 18.25,
+    "lon": -63.17
+  },
+  "AL": {
+    "name": "Albania",
+    "nameEn": "Albania",
+    "lat": 41,
+    "lon": 20
+  },
+  "AM": {
+    "name": "Armenia",
+    "nameEn": "Armenia",
+    "lat": 40,
+    "lon": 45
+  },
+  "AO": {
+    "name": "Angola",
+    "nameEn": "Angola",
+    "lat": -12.5,
+    "lon": 18.5
+  },
+  "AQ": {
+    "name": "Nam Cực",
+    "nameEn": "Antarctica",
+    "lat": -90,
+    "lon": 0
+  },
+  "AR": {
+    "name": "Argentina",
+    "nameEn": "Argentina",
+    "lat": -34,
+    "lon": -64
+  },
+  "AS": {
+    "name": "Samoa thuộc Mỹ",
+    "nameEn": "American Samoa",
+    "lat": -14.33,
+    "lon": -170
+  },
+  "AT": {
+    "name": "Áo",
+    "nameEn": "Austria",
+    "lat": 47.33,
+    "lon": 13.33
+  },
+  "AU": {
+    "name": "Úc",
+    "nameEn": "Australia",
+    "lat": -27,
+    "lon": 133
+  },
+  "AW": {
+    "name": "Aruba",
+    "nameEn": "Aruba",
+    "lat": 12.5,
+    "lon": -69.97
+  },
+  "AX": {
+    "name": "Quần đảo Åland",
+    "nameEn": "Åland Islands",
+    "lat": 60.12,
+    "lon": 19.9
+  },
+  "AZ": {
+    "name": "Azerbaijan",
+    "nameEn": "Azerbaijan",
+    "lat": 40.5,
+    "lon": 47.5
+  },
+  "BA": {
+    "name": "Bosnia và Herzegovina",
+    "nameEn": "Bosnia and Herzegovina",
+    "lat": 44,
+    "lon": 18
+  },
+  "BB": {
+    "name": "Barbados",
+    "nameEn": "Barbados",
+    "lat": 13.17,
+    "lon": -59.53
+  },
+  "BD": {
+    "name": "Bangladesh",
+    "nameEn": "Bangladesh",
+    "lat": 24,
+    "lon": 90
+  },
+  "BE": {
+    "name": "Bỉ",
+    "nameEn": "Belgium",
+    "lat": 50.83,
+    "lon": 4
+  },
+  "BF": {
+    "name": "Burkina Faso",
+    "nameEn": "Burkina Faso",
+    "lat": 13,
+    "lon": -2
+  },
+  "BG": {
+    "name": "Bulgaria",
+    "nameEn": "Bulgaria",
+    "lat": 43,
+    "lon": 25
+  },
+  "BH": {
+    "name": "Bahrain",
+    "nameEn": "Bahrain",
+    "lat": 26,
+    "lon": 50.55
+  },
+  "BI": {
+    "name": "Burundi",
+    "nameEn": "Burundi",
+    "lat": -3.5,
+    "lon": 30
+  },
+  "BJ": {
+    "name": "Benin",
+    "nameEn": "Benin",
+    "lat": 9.5,
+    "lon": 2.25
+  },
+  "BL": {
+    "name": "St. Barthélemy",
+    "nameEn": "Saint Barthélemy",
+    "lat": 18.5,
+    "lon": -63.42
+  },
+  "BM": {
+    "name": "Bermuda",
+    "nameEn": "Bermuda",
+    "lat": 32.33,
+    "lon": -64.75
+  },
+  "BN": {
+    "name": "Brunei",
+    "nameEn": "Brunei",
+    "lat": 4.5,
+    "lon": 114.67
+  },
+  "BO": {
+    "name": "Bolivia",
+    "nameEn": "Bolivia",
+    "lat": -17,
+    "lon": -65
+  },
+  "BQ": {
+    "name": "Ca-ri-bê Hà Lan",
+    "nameEn": "Caribbean Netherlands",
+    "lat": 12.18,
+    "lon": -68.25
+  },
+  "BR": {
+    "name": "Brazil",
+    "nameEn": "Brazil",
+    "lat": -10,
+    "lon": -55
+  },
+  "BS": {
+    "name": "Bahamas",
+    "nameEn": "Bahamas",
+    "lat": 24.25,
+    "lon": -76
+  },
+  "BT": {
+    "name": "Bhutan",
+    "nameEn": "Bhutan",
+    "lat": 27.5,
+    "lon": 90.5
+  },
+  "BV": {
+    "name": "Đảo Bouvet",
+    "nameEn": "Bouvet Island",
+    "lat": -54.43,
+    "lon": 3.4
+  },
+  "BW": {
+    "name": "Botswana",
+    "nameEn": "Botswana",
+    "lat": -22,
+    "lon": 24
+  },
+  "BY": {
+    "name": "Belarus",
+    "nameEn": "Belarus",
+    "lat": 53,
+    "lon": 28
+  },
+  "BZ": {
+    "name": "Belize",
+    "nameEn": "Belize",
+    "lat": 17.25,
+    "lon": -88.75
+  },
+  "CA": {
+    "name": "Canada",
+    "nameEn": "Canada",
+    "lat": 60,
+    "lon": -95
+  },
+  "CC": {
+    "name": "Quần đảo Cocos (Keeling)",
+    "nameEn": "Cocos (Keeling) Islands",
+    "lat": -12.5,
+    "lon": 96.83
+  },
+  "CD": {
+    "name": "Congo - Kinshasa",
+    "nameEn": "DR Congo",
+    "lat": 0,
+    "lon": 25
+  },
+  "CF": {
+    "name": "Cộng hòa Trung Phi",
+    "nameEn": "Central African Republic",
+    "lat": 7,
+    "lon": 21
+  },
+  "CG": {
+    "name": "Congo - Brazzaville",
+    "nameEn": "Republic of the Congo",
+    "lat": -1,
+    "lon": 15
+  },
+  "CH": {
+    "name": "Thụy Sĩ",
+    "nameEn": "Switzerland",
+    "lat": 47,
+    "lon": 8
+  },
+  "CI": {
+    "name": "Côte d’Ivoire",
+    "nameEn": "Ivory Coast",
+    "lat": 8,
+    "lon": -5
+  },
+  "CK": {
+    "name": "Quần đảo Cook",
+    "nameEn": "Cook Islands",
+    "lat": -21.23,
+    "lon": -159.77
+  },
+  "CL": {
+    "name": "Chile",
+    "nameEn": "Chile",
+    "lat": -30,
+    "lon": -71
+  },
+  "CM": {
+    "name": "Cameroon",
+    "nameEn": "Cameroon",
+    "lat": 6,
+    "lon": 12
+  },
+  "CN": {
+    "name": "Trung Quốc",
+    "nameEn": "China",
+    "lat": 35,
+    "lon": 105
+  },
+  "CO": {
+    "name": "Colombia",
+    "nameEn": "Colombia",
+    "lat": 4,
+    "lon": -72
+  },
+  "CR": {
+    "name": "Costa Rica",
+    "nameEn": "Costa Rica",
+    "lat": 10,
+    "lon": -84
+  },
+  "CU": {
+    "name": "Cuba",
+    "nameEn": "Cuba",
+    "lat": 21.5,
+    "lon": -80
+  },
+  "CV": {
+    "name": "Cape Verde",
+    "nameEn": "Cape Verde",
+    "lat": 16,
+    "lon": -24
+  },
+  "CW": {
+    "name": "Curaçao",
+    "nameEn": "Curaçao",
+    "lat": 12.12,
+    "lon": -68.93
+  },
+  "CX": {
+    "name": "Đảo Giáng Sinh",
+    "nameEn": "Christmas Island",
+    "lat": -10.5,
+    "lon": 105.67
+  },
+  "CY": {
+    "name": "Síp",
+    "nameEn": "Cyprus",
+    "lat": 35,
+    "lon": 33
+  },
+  "CZ": {
+    "name": "Séc",
+    "nameEn": "Czechia",
+    "lat": 49.75,
+    "lon": 15.5
+  },
+  "DE": {
+    "name": "Đức",
+    "nameEn": "Germany",
+    "lat": 51,
+    "lon": 9
+  },
+  "DJ": {
+    "name": "Djibouti",
+    "nameEn": "Djibouti",
+    "lat": 11.5,
+    "lon": 43
+  },
+  "DK": {
+    "name": "Đan Mạch",
+    "nameEn": "Denmark",
+    "lat": 56,
+    "lon": 10
+  },
+  "DM": {
+    "name": "Dominica",
+    "nameEn": "Dominica",
+    "lat": 15.42,
+    "lon": -61.33
+  },
+  "DO": {
+    "name": "Cộng hòa Dominica",
+    "nameEn": "Dominican Republic",
+    "lat": 19,
+    "lon": -70.67
+  },
+  "DZ": {
+    "name": "Algeria",
+    "nameEn": "Algeria",
+    "lat": 28,
+    "lon": 3
+  },
+  "EC": {
+    "name": "Ecuador",
+    "nameEn": "Ecuador",
+    "lat": -2,
+    "lon": -77.5
+  },
+  "EE": {
+    "name": "Estonia",
+    "nameEn": "Estonia",
+    "lat": 59,
+    "lon": 26
+  },
+  "EG": {
+    "name": "Ai Cập",
+    "nameEn": "Egypt",
+    "lat": 27,
+    "lon": 30
+  },
+  "EH": {
+    "name": "Tây Sahara",
+    "nameEn": "Western Sahara",
+    "lat": 24.5,
+    "lon": -13
+  },
+  "ER": {
+    "name": "Eritrea",
+    "nameEn": "Eritrea",
+    "lat": 15,
+    "lon": 39
+  },
+  "ES": {
+    "name": "Tây Ban Nha",
+    "nameEn": "Spain",
+    "lat": 40,
+    "lon": -4
+  },
+  "ET": {
+    "name": "Ethiopia",
+    "nameEn": "Ethiopia",
+    "lat": 8,
+    "lon": 38
+  },
+  "FI": {
+    "name": "Phần Lan",
+    "nameEn": "Finland",
+    "lat": 64,
+    "lon": 26
+  },
+  "FJ": {
+    "name": "Fiji",
+    "nameEn": "Fiji",
+    "lat": -18,
+    "lon": 175
+  },
+  "FK": {
+    "name": "Quần đảo Falkland",
+    "nameEn": "Falkland Islands",
+    "lat": -51.75,
+    "lon": -59
+  },
+  "FM": {
+    "name": "Micronesia",
+    "nameEn": "Micronesia",
+    "lat": 6.92,
+    "lon": 158.25
+  },
+  "FO": {
+    "name": "Quần đảo Faroe",
+    "nameEn": "Faroe Islands",
+    "lat": 62,
+    "lon": -7
+  },
+  "FR": {
+    "name": "Pháp",
+    "nameEn": "France",
+    "lat": 46,
+    "lon": 2
+  },
+  "GA": {
+    "name": "Gabon",
+    "nameEn": "Gabon",
+    "lat": -1,
+    "lon": 11.75
+  },
+  "GB": {
+    "name": "Vương quốc Anh",
+    "nameEn": "United Kingdom",
+    "lat": 54,
+    "lon": -2
+  },
+  "GD": {
+    "name": "Grenada",
+    "nameEn": "Grenada",
+    "lat": 12.12,
+    "lon": -61.67
+  },
+  "GE": {
+    "name": "Georgia",
+    "nameEn": "Georgia",
+    "lat": 42,
+    "lon": 43.5
+  },
+  "GF": {
+    "name": "Guiana thuộc Pháp",
+    "nameEn": "French Guiana",
+    "lat": 4,
+    "lon": -53
+  },
+  "GG": {
+    "name": "Guernsey",
+    "nameEn": "Guernsey",
+    "lat": 49.47,
+    "lon": -2.58
+  },
+  "GH": {
+    "name": "Ghana",
+    "nameEn": "Ghana",
+    "lat": 8,
+    "lon": -2
+  },
+  "GI": {
+    "name": "Gibraltar",
+    "nameEn": "Gibraltar",
+    "lat": 36.13,
+    "lon": -5.35
+  },
+  "GL": {
+    "name": "Greenland",
+    "nameEn": "Greenland",
+    "lat": 72,
+    "lon": -40
+  },
+  "GM": {
+    "name": "Gambia",
+    "nameEn": "Gambia",
+    "lat": 13.47,
+    "lon": -16.57
+  },
+  "GN": {
+    "name": "Guinea",
+    "nameEn": "Guinea",
+    "lat": 11,
+    "lon": -10
+  },
+  "GP": {
+    "name": "Guadeloupe",
+    "nameEn": "Guadeloupe",
+    "lat": 16.25,
+    "lon": -61.58
+  },
+  "GQ": {
+    "name": "Guinea Xích Đạo",
+    "nameEn": "Equatorial Guinea",
+    "lat": 2,
+    "lon": 10
+  },
+  "GR": {
+    "name": "Hy Lạp",
+    "nameEn": "Greece",
+    "lat": 39,
+    "lon": 22
+  },
+  "GS": {
+    "name": "Nam Georgia & Quần đảo Nam Sandwich",
+    "nameEn": "South Georgia",
+    "lat": -54.5,
+    "lon": -37
+  },
+  "GT": {
+    "name": "Guatemala",
+    "nameEn": "Guatemala",
+    "lat": 15.5,
+    "lon": -90.25
+  },
+  "GU": {
+    "name": "Guam",
+    "nameEn": "Guam",
+    "lat": 13.47,
+    "lon": 144.78
+  },
+  "GW": {
+    "name": "Guinea-Bissau",
+    "nameEn": "Guinea-Bissau",
+    "lat": 12,
+    "lon": -15
+  },
+  "GY": {
+    "name": "Guyana",
+    "nameEn": "Guyana",
+    "lat": 5,
+    "lon": -59
+  },
+  "HK": {
+    "name": "Đặc khu Hành chính Hồng Kông, Trung Quốc",
+    "nameEn": "Hong Kong",
+    "lat": 22.27,
+    "lon": 114.19
+  },
+  "HM": {
+    "name": "Quần đảo Heard và McDonald",
+    "nameEn": "Heard Island and McDonald Islands",
+    "lat": -53.1,
+    "lon": 72.52
+  },
+  "HN": {
+    "name": "Honduras",
+    "nameEn": "Honduras",
+    "lat": 15,
+    "lon": -86.5
+  },
+  "HR": {
+    "name": "Croatia",
+    "nameEn": "Croatia",
+    "lat": 45.17,
+    "lon": 15.5
+  },
+  "HT": {
+    "name": "Haiti",
+    "nameEn": "Haiti",
+    "lat": 19,
+    "lon": -72.42
+  },
+  "HU": {
+    "name": "Hungary",
+    "nameEn": "Hungary",
+    "lat": 47,
+    "lon": 20
+  },
+  "ID": {
+    "name": "Indonesia",
+    "nameEn": "Indonesia",
+    "lat": -5,
+    "lon": 120
+  },
+  "IE": {
+    "name": "Ireland",
+    "nameEn": "Ireland",
+    "lat": 53,
+    "lon": -8
+  },
+  "IL": {
+    "name": "Israel",
+    "nameEn": "Israel",
+    "lat": 31.47,
+    "lon": 35.13
+  },
+  "IM": {
+    "name": "Đảo Man",
+    "nameEn": "Isle of Man",
+    "lat": 54.25,
+    "lon": -4.5
+  },
+  "IN": {
+    "name": "Ấn Độ",
+    "nameEn": "India",
+    "lat": 20,
+    "lon": 77
+  },
+  "IO": {
+    "name": "Lãnh thổ Ấn Độ Dương thuộc Anh",
+    "nameEn": "British Indian Ocean Territory",
+    "lat": -6,
+    "lon": 71.5
+  },
+  "IQ": {
+    "name": "Iraq",
+    "nameEn": "Iraq",
+    "lat": 33,
+    "lon": 44
+  },
+  "IR": {
+    "name": "Iran",
+    "nameEn": "Iran",
+    "lat": 32,
+    "lon": 53
+  },
+  "IS": {
+    "name": "Iceland",
+    "nameEn": "Iceland",
+    "lat": 65,
+    "lon": -18
+  },
+  "IT": {
+    "name": "Italy",
+    "nameEn": "Italy",
+    "lat": 42.83,
+    "lon": 12.83
+  },
+  "JE": {
+    "name": "Jersey",
+    "nameEn": "Jersey",
+    "lat": 49.25,
+    "lon": -2.17
+  },
+  "JM": {
+    "name": "Jamaica",
+    "nameEn": "Jamaica",
+    "lat": 18.25,
+    "lon": -77.5
+  },
+  "JO": {
+    "name": "Jordan",
+    "nameEn": "Jordan",
+    "lat": 31,
+    "lon": 36
+  },
+  "JP": {
+    "name": "Nhật Bản",
+    "nameEn": "Japan",
+    "lat": 36,
+    "lon": 138
+  },
+  "KE": {
+    "name": "Kenya",
+    "nameEn": "Kenya",
+    "lat": 1,
+    "lon": 38
+  },
+  "KG": {
+    "name": "Kyrgyzstan",
+    "nameEn": "Kyrgyzstan",
+    "lat": 41,
+    "lon": 75
+  },
+  "KH": {
+    "name": "Campuchia",
+    "nameEn": "Cambodia",
+    "lat": 13,
+    "lon": 105
+  },
+  "KI": {
+    "name": "Kiribati",
+    "nameEn": "Kiribati",
+    "lat": 1.42,
+    "lon": 173
+  },
+  "KM": {
+    "name": "Comoros",
+    "nameEn": "Comoros",
+    "lat": -12.17,
+    "lon": 44.25
+  },
+  "KN": {
+    "name": "St. Kitts và Nevis",
+    "nameEn": "Saint Kitts and Nevis",
+    "lat": 17.33,
+    "lon": -62.75
+  },
+  "KP": {
+    "name": "Triều Tiên",
+    "nameEn": "North Korea",
+    "lat": 40,
+    "lon": 127
+  },
+  "KR": {
+    "name": "Hàn Quốc",
+    "nameEn": "South Korea",
+    "lat": 37,
+    "lon": 127.5
+  },
+  "KW": {
+    "name": "Kuwait",
+    "nameEn": "Kuwait",
+    "lat": 29.5,
+    "lon": 45.75
+  },
+  "KY": {
+    "name": "Quần đảo Cayman",
+    "nameEn": "Cayman Islands",
+    "lat": 19.5,
+    "lon": -80.5
+  },
+  "KZ": {
+    "name": "Kazakhstan",
+    "nameEn": "Kazakhstan",
+    "lat": 48,
+    "lon": 68
+  },
+  "LA": {
+    "name": "Lào",
+    "nameEn": "Laos",
+    "lat": 18,
+    "lon": 105
+  },
+  "LB": {
+    "name": "Li-băng",
+    "nameEn": "Lebanon",
+    "lat": 33.83,
+    "lon": 35.83
+  },
+  "LC": {
+    "name": "St. Lucia",
+    "nameEn": "Saint Lucia",
+    "lat": 13.88,
+    "lon": -60.97
+  },
+  "LI": {
+    "name": "Liechtenstein",
+    "nameEn": "Liechtenstein",
+    "lat": 47.27,
+    "lon": 9.53
+  },
+  "LK": {
+    "name": "Sri Lanka",
+    "nameEn": "Sri Lanka",
+    "lat": 7,
+    "lon": 81
+  },
+  "LR": {
+    "name": "Liberia",
+    "nameEn": "Liberia",
+    "lat": 6.5,
+    "lon": -9.5
+  },
+  "LS": {
+    "name": "Lesotho",
+    "nameEn": "Lesotho",
+    "lat": -29.5,
+    "lon": 28.5
+  },
+  "LT": {
+    "name": "Litva",
+    "nameEn": "Lithuania",
+    "lat": 56,
+    "lon": 24
+  },
+  "LU": {
+    "name": "Luxembourg",
+    "nameEn": "Luxembourg",
+    "lat": 49.75,
+    "lon": 6.17
+  },
+  "LV": {
+    "name": "Latvia",
+    "nameEn": "Latvia",
+    "lat": 57,
+    "lon": 25
+  },
+  "LY": {
+    "name": "Libya",
+    "nameEn": "Libya",
+    "lat": 25,
+    "lon": 17
+  },
+  "MA": {
+    "name": "Ma-rốc",
+    "nameEn": "Morocco",
+    "lat": 32,
+    "lon": -5
+  },
+  "MC": {
+    "name": "Monaco",
+    "nameEn": "Monaco",
+    "lat": 43.73,
+    "lon": 7.4
+  },
+  "MD": {
+    "name": "Moldova",
+    "nameEn": "Moldova",
+    "lat": 47,
+    "lon": 29
+  },
+  "ME": {
+    "name": "Montenegro",
+    "nameEn": "Montenegro",
+    "lat": 42.5,
+    "lon": 19.3
+  },
+  "MF": {
+    "name": "St. Martin",
+    "nameEn": "Saint Martin",
+    "lat": 18.08,
+    "lon": -63.95
+  },
+  "MG": {
+    "name": "Madagascar",
+    "nameEn": "Madagascar",
+    "lat": -20,
+    "lon": 47
+  },
+  "MH": {
+    "name": "Quần đảo Marshall",
+    "nameEn": "Marshall Islands",
+    "lat": 9,
+    "lon": 168
+  },
+  "MK": {
+    "name": "Bắc Macedonia",
+    "nameEn": "North Macedonia",
+    "lat": 41.83,
+    "lon": 22
+  },
+  "ML": {
+    "name": "Mali",
+    "nameEn": "Mali",
+    "lat": 17,
+    "lon": -4
+  },
+  "MM": {
+    "name": "Myanmar (Miến Điện)",
+    "nameEn": "Myanmar",
+    "lat": 22,
+    "lon": 98
+  },
+  "MN": {
+    "name": "Mông Cổ",
+    "nameEn": "Mongolia",
+    "lat": 46,
+    "lon": 105
+  },
+  "MO": {
+    "name": "Đặc khu Hành chính Macao, Trung Quốc",
+    "nameEn": "Macau",
+    "lat": 22.17,
+    "lon": 113.55
+  },
+  "MP": {
+    "name": "Quần đảo Bắc Mariana",
+    "nameEn": "Northern Mariana Islands",
+    "lat": 15.2,
+    "lon": 145.75
+  },
+  "MQ": {
+    "name": "Martinique",
+    "nameEn": "Martinique",
+    "lat": 14.67,
+    "lon": -61
+  },
+  "MR": {
+    "name": "Mauritania",
+    "nameEn": "Mauritania",
+    "lat": 20,
+    "lon": -12
+  },
+  "MS": {
+    "name": "Montserrat",
+    "nameEn": "Montserrat",
+    "lat": 16.75,
+    "lon": -62.2
+  },
+  "MT": {
+    "name": "Malta",
+    "nameEn": "Malta",
+    "lat": 35.83,
+    "lon": 14.58
+  },
+  "MU": {
+    "name": "Mauritius",
+    "nameEn": "Mauritius",
+    "lat": -20.28,
+    "lon": 57.55
+  },
+  "MV": {
+    "name": "Maldives",
+    "nameEn": "Maldives",
+    "lat": 3.25,
+    "lon": 73
+  },
+  "MW": {
+    "name": "Malawi",
+    "nameEn": "Malawi",
+    "lat": -13.5,
+    "lon": 34
+  },
+  "MX": {
+    "name": "Mexico",
+    "nameEn": "Mexico",
+    "lat": 23,
+    "lon": -102
+  },
+  "MY": {
+    "name": "Malaysia",
+    "nameEn": "Malaysia",
+    "lat": 2.5,
+    "lon": 112.5
+  },
+  "MZ": {
+    "name": "Mozambique",
+    "nameEn": "Mozambique",
+    "lat": -18.25,
+    "lon": 35
+  },
+  "NA": {
+    "name": "Namibia",
+    "nameEn": "Namibia",
+    "lat": -22,
+    "lon": 17
+  },
+  "NC": {
+    "name": "New Caledonia",
+    "nameEn": "New Caledonia",
+    "lat": -21.5,
+    "lon": 165.5
+  },
+  "NE": {
+    "name": "Niger",
+    "nameEn": "Niger",
+    "lat": 16,
+    "lon": 8
+  },
+  "NF": {
+    "name": "Đảo Norfolk",
+    "nameEn": "Norfolk Island",
+    "lat": -29.03,
+    "lon": 167.95
+  },
+  "NG": {
+    "name": "Nigeria",
+    "nameEn": "Nigeria",
+    "lat": 10,
+    "lon": 8
+  },
+  "NI": {
+    "name": "Nicaragua",
+    "nameEn": "Nicaragua",
+    "lat": 13,
+    "lon": -85
+  },
+  "NL": {
+    "name": "Hà Lan",
+    "nameEn": "Netherlands",
+    "lat": 52.5,
+    "lon": 5.75
+  },
+  "NO": {
+    "name": "Na Uy",
+    "nameEn": "Norway",
+    "lat": 62,
+    "lon": 10
+  },
+  "NP": {
+    "name": "Nepal",
+    "nameEn": "Nepal",
+    "lat": 28,
+    "lon": 84
+  },
+  "NR": {
+    "name": "Nauru",
+    "nameEn": "Nauru",
+    "lat": -0.53,
+    "lon": 166.92
+  },
+  "NU": {
+    "name": "Niue",
+    "nameEn": "Niue",
+    "lat": -19.03,
+    "lon": -169.87
+  },
+  "NZ": {
+    "name": "New Zealand",
+    "nameEn": "New Zealand",
+    "lat": -41,
+    "lon": 174
+  },
+  "OM": {
+    "name": "Oman",
+    "nameEn": "Oman",
+    "lat": 21,
+    "lon": 57
+  },
+  "PA": {
+    "name": "Panama",
+    "nameEn": "Panama",
+    "lat": 9,
+    "lon": -80
+  },
+  "PE": {
+    "name": "Peru",
+    "nameEn": "Peru",
+    "lat": -10,
+    "lon": -76
+  },
+  "PF": {
+    "name": "Polynesia thuộc Pháp",
+    "nameEn": "French Polynesia",
+    "lat": -15,
+    "lon": -140
+  },
+  "PG": {
+    "name": "Papua New Guinea",
+    "nameEn": "Papua New Guinea",
+    "lat": -6,
+    "lon": 147
+  },
+  "PH": {
+    "name": "Philippines",
+    "nameEn": "Philippines",
+    "lat": 13,
+    "lon": 122
+  },
+  "PK": {
+    "name": "Pakistan",
+    "nameEn": "Pakistan",
+    "lat": 30,
+    "lon": 70
+  },
+  "PL": {
+    "name": "Ba Lan",
+    "nameEn": "Poland",
+    "lat": 52,
+    "lon": 20
+  },
+  "PM": {
+    "name": "Saint Pierre và Miquelon",
+    "nameEn": "Saint Pierre and Miquelon",
+    "lat": 46.83,
+    "lon": -56.33
+  },
+  "PN": {
+    "name": "Quần đảo Pitcairn",
+    "nameEn": "Pitcairn Islands",
+    "lat": -25.07,
+    "lon": -130.1
+  },
+  "PR": {
+    "name": "Puerto Rico",
+    "nameEn": "Puerto Rico",
+    "lat": 18.25,
+    "lon": -66.5
+  },
+  "PS": {
+    "name": "Lãnh thổ Palestine",
+    "nameEn": "Palestine",
+    "lat": 31.9,
+    "lon": 35.2
+  },
+  "PT": {
+    "name": "Bồ Đào Nha",
+    "nameEn": "Portugal",
+    "lat": 39.5,
+    "lon": -8
+  },
+  "PW": {
+    "name": "Palau",
+    "nameEn": "Palau",
+    "lat": 7.5,
+    "lon": 134.5
+  },
+  "PY": {
+    "name": "Paraguay",
+    "nameEn": "Paraguay",
+    "lat": -23,
+    "lon": -58
+  },
+  "QA": {
+    "name": "Qatar",
+    "nameEn": "Qatar",
+    "lat": 25.5,
+    "lon": 51.25
+  },
+  "RE": {
+    "name": "Réunion",
+    "nameEn": "Réunion",
+    "lat": -21.15,
+    "lon": 55.5
+  },
+  "RO": {
+    "name": "Romania",
+    "nameEn": "Romania",
+    "lat": 46,
+    "lon": 25
+  },
+  "RS": {
+    "name": "Serbia",
+    "nameEn": "Serbia",
+    "lat": 44,
+    "lon": 21
+  },
+  "RU": {
+    "name": "Nga",
+    "nameEn": "Russia",
+    "lat": 60,
+    "lon": 100
+  },
+  "RW": {
+    "name": "Rwanda",
+    "nameEn": "Rwanda",
+    "lat": -2,
+    "lon": 30
+  },
+  "SA": {
+    "name": "Ả Rập Xê-út",
+    "nameEn": "Saudi Arabia",
+    "lat": 25,
+    "lon": 45
+  },
+  "SB": {
+    "name": "Quần đảo Solomon",
+    "nameEn": "Solomon Islands",
+    "lat": -8,
+    "lon": 159
+  },
+  "SC": {
+    "name": "Seychelles",
+    "nameEn": "Seychelles",
+    "lat": -4.58,
+    "lon": 55.67
+  },
+  "SD": {
+    "name": "Sudan",
+    "nameEn": "Sudan",
+    "lat": 15,
+    "lon": 30
+  },
+  "SE": {
+    "name": "Thụy Điển",
+    "nameEn": "Sweden",
+    "lat": 62,
+    "lon": 15
+  },
+  "SG": {
+    "name": "Singapore",
+    "nameEn": "Singapore",
+    "lat": 1.37,
+    "lon": 103.8
+  },
+  "SH": {
+    "name": "St. Helena",
+    "nameEn": "Saint Helena, Ascension and Tristan da Cunha",
+    "lat": -15.95,
+    "lon": -5.72
+  },
+  "SI": {
+    "name": "Slovenia",
+    "nameEn": "Slovenia",
+    "lat": 46.12,
+    "lon": 14.82
+  },
+  "SJ": {
+    "name": "Svalbard và Jan Mayen",
+    "nameEn": "Svalbard and Jan Mayen",
+    "lat": 78,
+    "lon": 20
+  },
+  "SK": {
+    "name": "Slovakia",
+    "nameEn": "Slovakia",
+    "lat": 48.67,
+    "lon": 19.5
+  },
+  "SL": {
+    "name": "Sierra Leone",
+    "nameEn": "Sierra Leone",
+    "lat": 8.5,
+    "lon": -11.5
+  },
+  "SM": {
+    "name": "San Marino",
+    "nameEn": "San Marino",
+    "lat": 43.77,
+    "lon": 12.42
+  },
+  "SN": {
+    "name": "Senegal",
+    "nameEn": "Senegal",
+    "lat": 14,
+    "lon": -14
+  },
+  "SO": {
+    "name": "Somalia",
+    "nameEn": "Somalia",
+    "lat": 10,
+    "lon": 49
+  },
+  "SR": {
+    "name": "Suriname",
+    "nameEn": "Suriname",
+    "lat": 4,
+    "lon": -56
+  },
+  "SS": {
+    "name": "Nam Sudan",
+    "nameEn": "South Sudan",
+    "lat": 7,
+    "lon": 30
+  },
+  "ST": {
+    "name": "São Tomé và Príncipe",
+    "nameEn": "São Tomé and Príncipe",
+    "lat": 1,
+    "lon": 7
+  },
+  "SV": {
+    "name": "El Salvador",
+    "nameEn": "El Salvador",
+    "lat": 13.83,
+    "lon": -88.92
+  },
+  "SX": {
+    "name": "Sint Maarten",
+    "nameEn": "Sint Maarten",
+    "lat": 18.03,
+    "lon": -63.05
+  },
+  "SY": {
+    "name": "Syria",
+    "nameEn": "Syria",
+    "lat": 35,
+    "lon": 38
+  },
+  "SZ": {
+    "name": "Eswatini",
+    "nameEn": "Eswatini",
+    "lat": -26.5,
+    "lon": 31.5
+  },
+  "TC": {
+    "name": "Quần đảo Turks và Caicos",
+    "nameEn": "Turks and Caicos Islands",
+    "lat": 21.75,
+    "lon": -71.58
+  },
+  "TD": {
+    "name": "Chad",
+    "nameEn": "Chad",
+    "lat": 15,
+    "lon": 19
+  },
+  "TF": {
+    "name": "Lãnh thổ phía Nam Thuộc Pháp",
+    "nameEn": "French Southern and Antarctic Lands",
+    "lat": -49.25,
+    "lon": 69.17
+  },
+  "TG": {
+    "name": "Togo",
+    "nameEn": "Togo",
+    "lat": 8,
+    "lon": 1.17
+  },
+  "TH": {
+    "name": "Thái Lan",
+    "nameEn": "Thailand",
+    "lat": 15,
+    "lon": 100
+  },
+  "TJ": {
+    "name": "Tajikistan",
+    "nameEn": "Tajikistan",
+    "lat": 39,
+    "lon": 71
+  },
+  "TK": {
+    "name": "Tokelau",
+    "nameEn": "Tokelau",
+    "lat": -9,
+    "lon": -172
+  },
+  "TL": {
+    "name": "Timor-Leste",
+    "nameEn": "Timor-Leste",
+    "lat": -8.83,
+    "lon": 125.92
+  },
+  "TM": {
+    "name": "Turkmenistan",
+    "nameEn": "Turkmenistan",
+    "lat": 40,
+    "lon": 60
+  },
+  "TN": {
+    "name": "Tunisia",
+    "nameEn": "Tunisia",
+    "lat": 34,
+    "lon": 9
+  },
+  "TO": {
+    "name": "Tonga",
+    "nameEn": "Tonga",
+    "lat": -20,
+    "lon": -175
+  },
+  "TR": {
+    "name": "Thổ Nhĩ Kỳ",
+    "nameEn": "Türkiye",
+    "lat": 39,
+    "lon": 35
+  },
+  "TT": {
+    "name": "Trinidad và Tobago",
+    "nameEn": "Trinidad and Tobago",
+    "lat": 11,
+    "lon": -61
+  },
+  "TV": {
+    "name": "Tuvalu",
+    "nameEn": "Tuvalu",
+    "lat": -8,
+    "lon": 178
+  },
+  "TW": {
+    "name": "Đài Loan",
+    "nameEn": "Taiwan",
+    "lat": 23.5,
+    "lon": 121
+  },
+  "TZ": {
+    "name": "Tanzania",
+    "nameEn": "Tanzania",
+    "lat": -6,
+    "lon": 35
+  },
+  "UA": {
+    "name": "Ukraina",
+    "nameEn": "Ukraine",
+    "lat": 49,
+    "lon": 32
+  },
+  "UG": {
+    "name": "Uganda",
+    "nameEn": "Uganda",
+    "lat": 1,
+    "lon": 32
+  },
+  "UM": {
+    "name": "Các tiểu đảo xa của Hoa Kỳ",
+    "nameEn": "United States Minor Outlying Islands",
+    "lat": 19.3,
+    "lon": 166.63
+  },
+  "US": {
+    "name": "Hoa Kỳ",
+    "nameEn": "United States",
+    "lat": 38,
+    "lon": -97
+  },
+  "UY": {
+    "name": "Uruguay",
+    "nameEn": "Uruguay",
+    "lat": -33,
+    "lon": -56
+  },
+  "UZ": {
+    "name": "Uzbekistan",
+    "nameEn": "Uzbekistan",
+    "lat": 41,
+    "lon": 64
+  },
+  "VA": {
+    "name": "Thành Vatican",
+    "nameEn": "Vatican City",
+    "lat": 41.9,
+    "lon": 12.45
+  },
+  "VC": {
+    "name": "St. Vincent và Grenadines",
+    "nameEn": "Saint Vincent and the Grenadines",
+    "lat": 13.25,
+    "lon": -61.2
+  },
+  "VE": {
+    "name": "Venezuela",
+    "nameEn": "Venezuela",
+    "lat": 8,
+    "lon": -66
+  },
+  "VG": {
+    "name": "Quần đảo Virgin thuộc Anh",
+    "nameEn": "British Virgin Islands",
+    "lat": 18.43,
+    "lon": -64.62
+  },
+  "VI": {
+    "name": "Quần đảo Virgin thuộc Hoa Kỳ",
+    "nameEn": "United States Virgin Islands",
+    "lat": 18.35,
+    "lon": -64.93
+  },
+  "VN": {
+    "name": "Việt Nam",
+    "nameEn": "Vietnam",
+    "lat": 16.17,
+    "lon": 107.83
+  },
+  "VU": {
+    "name": "Vanuatu",
+    "nameEn": "Vanuatu",
+    "lat": -16,
+    "lon": 167
+  },
+  "WF": {
+    "name": "Wallis và Futuna",
+    "nameEn": "Wallis and Futuna",
+    "lat": -13.3,
+    "lon": -176.2
+  },
+  "WS": {
+    "name": "Samoa",
+    "nameEn": "Samoa",
+    "lat": -13.58,
+    "lon": -172.33
+  },
+  "XK": {
+    "name": "Kosovo",
+    "nameEn": "Kosovo",
+    "lat": 42.67,
+    "lon": 21.17
+  },
+  "YE": {
+    "name": "Yemen",
+    "nameEn": "Yemen",
+    "lat": 15,
+    "lon": 48
+  },
+  "YT": {
+    "name": "Mayotte",
+    "nameEn": "Mayotte",
+    "lat": -12.83,
+    "lon": 45.17
+  },
+  "ZA": {
+    "name": "Nam Phi",
+    "nameEn": "South Africa",
+    "lat": -29,
+    "lon": 24
+  },
+  "ZM": {
+    "name": "Zambia",
+    "nameEn": "Zambia",
+    "lat": -15,
+    "lon": 30
+  },
+  "ZW": {
+    "name": "Zimbabwe",
+    "nameEn": "Zimbabwe",
+    "lat": -20,
+    "lon": 30
+  }
+}

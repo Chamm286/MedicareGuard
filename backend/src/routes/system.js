@@ -4,6 +4,12 @@ const { asyncHandler } = require("../utils/http");
 const { resources, dedicatedResources } = require("../config/resources");
 const { enumerateRoutes } = require("../utils/routes");
 const { authenticate, optionalAuth } = require("../middleware/auth");
+const COUNTRIES = require("../config/countries.json");
+
+const withCountryCoords = (rows) => rows.map((row) => {
+  const entry = COUNTRIES[String(row.country_code || "").toUpperCase()];
+  return { ...row, lat: entry ? entry.lat : 0, lon: entry ? entry.lon : 0 };
+});
 
 const router = express.Router();
 
@@ -148,7 +154,7 @@ router.get(
       query(`SELECT to_char(date_trunc('hour', detected_at), 'YYYY-MM-DD HH24:00') AS bucket, count(*)::int AS total,
                     count(*) FILTER (WHERE severity IN ('critical','high'))::int AS critical_high
              FROM alerts WHERE detected_at > now() - interval '7 days' GROUP BY 1 ORDER BY 1`),
-      query("SELECT * FROM v_attacks_by_country LIMIT 12"),
+      query("SELECT * FROM v_attacks_by_country LIMIT 300"),
       query("SELECT * FROM v_top_attackers LIMIT 8"),
       query("SELECT severity, count(*)::int AS total FROM alerts GROUP BY severity"),
       query("SELECT coalesce(category,'Uncategorised') AS category, count(*)::int AS total FROM threats GROUP BY category ORDER BY total DESC LIMIT 8"),
@@ -164,7 +170,7 @@ router.get(
       data: {
         overview: { ...o, alert_change_percent: change, uptime_percent: 99.98 },
         timeline: timeline.rows,
-        countries: countries.rows,
+        countries: withCountryCoords(countries.rows),
         attackers: attackers.rows,
         severity: severity.rows,
         categories: categories.rows,

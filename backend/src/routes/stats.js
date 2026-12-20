@@ -4,16 +4,11 @@ const { asyncHandler } = require("../utils/http");
 
 const router = express.Router();
 
-const COUNTRY_COORDS = {
-  CN: { lat: 35.86, lon: 104.19 }, RU: { lat: 61.52, lon: 105.32 }, US: { lat: 37.09, lon: -95.71 },
-  BR: { lat: -14.24, lon: -51.93 }, IN: { lat: 20.59, lon: 78.96 }, IR: { lat: 32.43, lon: 53.69 },
-  KP: { lat: 40.34, lon: 127.51 }, VN: { lat: 14.06, lon: 108.28 }, DE: { lat: 51.17, lon: 10.45 },
-  NL: { lat: 52.13, lon: 5.29 }, UA: { lat: 48.38, lon: 31.17 }, RO: { lat: 45.94, lon: 24.97 },
-  NG: { lat: 9.08, lon: 8.68 }, ID: { lat: -0.79, lon: 113.92 }, KR: { lat: 35.91, lon: 127.77 },
-  TR: { lat: 38.96, lon: 35.24 }, GB: { lat: 55.38, lon: -3.44 }, FR: { lat: 46.23, lon: 2.21 },
-  SG: { lat: 1.35, lon: 103.82 }, JP: { lat: 36.2, lon: 138.25 }, PH: { lat: 12.88, lon: 121.77 },
-  TH: { lat: 15.87, lon: 100.99 }, MY: { lat: 4.21, lon: 101.98 }, AU: { lat: -25.27, lon: 133.78 },
-  CA: { lat: 56.13, lon: -106.35 }, UN: { lat: 0, lon: 0 },
+const COUNTRIES = require("../config/countries.json");
+
+const countryCoords = (code) => {
+  const entry = COUNTRIES[String(code || "").toUpperCase()];
+  return entry ? { lat: entry.lat, lon: entry.lon } : { lat: 0, lon: 0 };
 };
 
 router.get(
@@ -59,11 +54,11 @@ router.get(
 router.get(
   "/attacks-by-country",
   asyncHandler(async (req, res) => {
-    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 25));
+    const limit = Math.min(300, Math.max(1, Number(req.query.limit) || 300));
     const rows = await query("SELECT * FROM v_attacks_by_country LIMIT $1", [limit]);
     const data = rows.rows.map((row) => ({
       ...row,
-      ...(COUNTRY_COORDS[row.country_code] || COUNTRY_COORDS.UN),
+      ...countryCoords(row.country_code),
     }));
     res.json({ data, total: data.reduce((sum, row) => sum + row.attacks, 0) });
   }),
@@ -207,9 +202,9 @@ router.get(
       `SELECT coalesce(country_code,'UN') AS country_code, coalesce(country,'Unknown') AS country,
               count(*)::int AS attacks, round(avg(risk_score))::int AS risk,
               count(*) FILTER (WHERE severity IN ('critical','high'))::int AS high_risk
-       FROM threats GROUP BY 1,2 ORDER BY attacks DESC LIMIT 30`,
+       FROM threats GROUP BY 1,2 ORDER BY attacks DESC LIMIT 300`,
     );
-    const data = origins.rows.map((row) => ({ ...row, ...(COUNTRY_COORDS[row.country_code] || COUNTRY_COORDS.UN) }));
+    const data = origins.rows.map((row) => ({ ...row, ...countryCoords(row.country_code) }));
     res.json({ data });
   }),
 );

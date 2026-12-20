@@ -67,8 +67,8 @@ export default function ThreatIntelPage() {
     const grouped: Record<string, { country: string; country_code: string; attacks: number }> = {};
     records.forEach((item: any) => {
       if (!item.country) return;
-      const key = item.country;
-      grouped[key] = grouped[key] || { country: item.country, country_code: countryCode(item.country), attacks: 0 };
+      const key = item.country_code || item.country;
+      grouped[key] = grouped[key] || { country: item.country, country_code: item.country_code || countryCode(item.country), attacks: 0 };
       grouped[key].attacks += 1;
     });
     return Object.values(grouped).sort((a, b) => b.attacks - a.attacks);
@@ -114,7 +114,7 @@ export default function ThreatIntelPage() {
         </div>
       ),
     },
-    { key: "country", header: "Nguồn gốc", width: "130px", render: (row) => <span className="text-[10px] text-slate-500">{row.country ? `${countryFlag(countryCode(row.country))} ${countryName(row.country)}` : "—"}</span> },
+    { key: "country", header: "Nguồn gốc", width: "130px", render: (row) => <span className="text-[10px] text-slate-500">{row.country ? `${countryFlag(row.country_code || countryCode(row.country))} ${countryName(row.country)}` : "—"}</span> },
     { key: "last_seen", header: "Lần cuối", width: "90px", render: (row) => <span className="text-[9.5px] text-slate-600">{relativeTime(row.last_seen)}</span> },
     { key: "copy", header: "", width: "40px", render: (row) => <button onClick={(event) => { event.stopPropagation(); copy(row.indicator); }} className="rounded p-1 text-slate-600 transition hover:text-brand-300" aria-label="Sao chép chỉ báo"><Copy className="h-3.5 w-3.5" /></button> },
   ];

@@ -1,4 +1,5 @@
 import clsx, { type ClassValue } from "clsx";
+import countriesData from "./countries.json";
 
 export const cn = (...inputs: ClassValue[]) => clsx(inputs);
 
@@ -159,28 +160,69 @@ const viLabels: Record<string, string> = {
   "actions-on-objective": "Hành động mục tiêu",
 };
 
-const countryLabels: Record<string, string> = {
-  China: "Trung Quốc", Russia: "Nga", "United States": "Hoa Kỳ", Brazil: "Brazil", India: "Ấn Độ",
-  Iran: "Iran", "North Korea": "Triều Tiên", Vietnam: "Việt Nam", Germany: "Đức", Netherlands: "Hà Lan",
-  Ukraine: "Ukraine", Romania: "Romania", Nigeria: "Nigeria", Indonesia: "Indonesia", "South Korea": "Hàn Quốc",
-  Turkey: "Thổ Nhĩ Kỳ", "United Kingdom": "Vương quốc Anh", France: "Pháp", Singapore: "Singapore", Japan: "Nhật Bản",
+export type CountryInfo = { name: string; nameEn: string; lat: number; lon: number };
+
+export const countries = countriesData as Record<string, CountryInfo>;
+
+const countryAliases: Record<string, string> = {
+  turkey: "TR",
+  "türkiye": "TR",
+  "republic of korea": "KR",
+  "korea, republic of": "KR",
+  "korea, democratic people's republic of": "KP",
+  "russian federation": "RU",
+  "viet nam": "VN",
+  "iran, islamic republic of": "IR",
+  "united states of america": "US",
+  "czech republic": "CZ",
+  "côte d'ivoire": "CI",
+  "ivory coast": "CI",
+  "congo, democratic republic of the": "CD",
+  "congo, the democratic republic of the": "CD",
+  "tanzania, united republic of": "TZ",
+  "bolivia, plurinational state of": "BO",
+  "venezuela, bolivarian republic of": "VE",
+  "moldova, republic of": "MD",
+  "syrian arab republic": "SY",
+  "lao people's democratic republic": "LA",
+  "brunei darussalam": "BN",
+  "unknown": "UN",
+  "không xác định": "UN",
 };
 
-const countryCodes: Record<string, string> = {
-  China: "CN", Russia: "RU", "United States": "US", Brazil: "BR", India: "IN", Iran: "IR", "North Korea": "KP",
-  Vietnam: "VN", Germany: "DE", Netherlands: "NL", Ukraine: "UA", Romania: "RO", Nigeria: "NG", Indonesia: "ID",
-  "South Korea": "KR", Turkey: "TR", "United Kingdom": "GB", France: "FR", Singapore: "SG", Japan: "JP",
-};
+const countryLabels: Record<string, string> = { "Unknown": "Không xác định", "Không xác định": "Không xác định" };
+const countryCodes: Record<string, string> = { "Unknown": "UN", "Không xác định": "UN", "UN": "UN" };
+for (const [code, info] of Object.entries(countries)) {
+  for (const key of [code, info.name, info.nameEn]) {
+    countryLabels[key] = info.name;
+    countryCodes[key] = code;
+    const lower = key.toLowerCase();
+    if (!(lower in countryLabels)) countryLabels[lower] = info.name;
+    if (!(lower in countryCodes)) countryCodes[lower] = code;
+  }
+}
+for (const [alias, code] of Object.entries(countryAliases)) {
+  const info = countries[code];
+  if (!info) continue;
+  countryLabels[alias] = info.name;
+  countryCodes[alias] = code;
+}
 
 export const countryName = (value?: string | null) => {
   if (!value) return value || "";
-  return countryLabels[value] || value;
+  const raw = value.trim();
+  return countryLabels[raw] || countryLabels[raw.toLowerCase()] || raw;
 };
 
 export const countryCode = (value?: string | null) => {
   if (!value) return "";
-  return countryCodes[value] || "";
+  const raw = value.trim();
+  return countryCodes[raw] || countryCodes[raw.toLowerCase()] || "";
 };
+
+export const countryOptions = Object.entries(countries)
+  .map(([code, info]) => ({ code, name: info.name }))
+  .sort((a, b) => a.name.localeCompare(b.name, "vi"));
 
 export const titleCase = (value?: string | null) => {
   const raw = (value || "").trim();

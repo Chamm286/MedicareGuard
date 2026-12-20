@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { geoNaturalEarth1, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import landTopology from "world-atlas/land-110m.json";
-import { cn, countryFlag, countryName, formatNumber } from "@/lib/utils";
+import { cn, countries, countryCode, countryFlag, countryName, formatNumber } from "@/lib/utils";
 
 type Origin = {
   country: string;
@@ -17,31 +17,16 @@ type Origin = {
   lon?: number;
 };
 
-const COUNTRY_COORDS: Record<string, [number, number]> = {
-  RU: [60, 100], RO: [46, 25], IR: [32, 53], KP: [40, 127], US: [39, -98], DE: [51, 10],
-  CN: [35, 105], UA: [49, 32], NL: [52, 5], SG: [1.3, 103.8], NG: [9, 8], TR: [39, 35],
-  GB: [54, -2], FR: [46, 2], IN: [21, 78], BR: [-10, -52], JP: [36, 138], KR: [36, 128],
-  CA: [56, -106], AU: [-25, 134], ID: [-2, 118], VN: [16, 106], TH: [15, 101], PH: [12, 122],
-  MY: [4, 102], PK: [30, 70], BD: [24, 90], EG: [27, 30], ZA: [-29, 24], KE: [0, 38],
-  SE: [62, 15], NO: [61, 9], FI: [64, 26], PL: [52, 20], CZ: [50, 15], IT: [42, 12],
-  ES: [40, -4], PT: [39, -8], CH: [47, 8], AT: [47, 14], BE: [50, 4], GR: [39, 22],
-  IL: [31, 35], SA: [24, 45], AE: [24, 54], QA: [25, 51], KZ: [48, 67], MX: [23, -102],
-  AR: [-34, -64], CL: [-33, -71], CO: [4, -72], PE: [-10, -76], NZ: [-41, 174], TW: [23.5, 121],
-  HK: [22.3, 114], MO: [22.2, 113.5], MM: [21, 96], KH: [12.5, 105], LA: [18, 104], NP: [28, 84],
-  LK: [7.8, 80.7], AF: [33, 65], IQ: [33, 44], SY: [35, 38], JO: [31, 36], LB: [33.8, 35.8],
-  HU: [47, 20], BG: [43, 25], RS: [44, 21], HR: [45, 15], SK: [48.7, 19.5], SI: [46, 15],
-  LT: [55, 24], LV: [57, 25], EE: [59, 26], BY: [53, 28], MD: [47, 29], GE: [42, 43],
-  AM: [40, 45], AZ: [40.5, 47.5], UZ: [41, 64], TM: [39, 59], KG: [41, 75], TJ: [39, 71],
-  MN: [46, 103], ET: [9, 40], GH: [8, -1], TZ: [-6, 35], UG: [1, 32], MA: [32, -5],
-  DZ: [28, 3], TN: [34, 9], LY: [27, 17], SD: [15, 30], SN: [14, -14], CI: [7.5, -5.5],
-};
-
 const coordsFor = (origin: Origin): [number, number] | null => {
-  if (typeof origin.lat === "number" && typeof origin.lon === "number") return [origin.lon, origin.lat];
-  const coords = COUNTRY_COORDS[String(origin.country_code || "").toUpperCase()];
-  if (!coords) return null;
-  // COUNTRY_COORDS is stored as [lat, lon]; projection expects [lon, lat].
-  return [coords[1], coords[0]];
+  if (typeof origin.lat === "number" && typeof origin.lon === "number" && Number.isFinite(origin.lat) && Number.isFinite(origin.lon)) {
+    return [origin.lon, origin.lat];
+  }
+  const rawCode = String(origin.country_code || "").toUpperCase();
+  const code = rawCode && rawCode !== "UN" && countries[rawCode] ? rawCode : countryCode(origin.country);
+  const info = code ? countries[code] : undefined;
+  if (!info) return null;
+  // GeoJSON/projection expects [lon, lat].
+  return [info.lon, info.lat];
 };
 
 const WIDTH = 860;
