@@ -1,18 +1,20 @@
 # n8n response workflows
 
-MedicareGuard ships focused n8n playbooks. Workflows use **5–24 executable nodes** (the identity playbook has 18 numbered stages plus supporting AI, Telegram, and frontend approval nodes; AI chat has 5). The identity-detection workflow uses Vietnamese names and stage labels. Automation canvases use colour-coded overview and stage notes.
+MedicareGuard ships **11 focused n8n playbooks** using **7–24 executable nodes** (**202** executable nodes total). Every workflow uses Groq AI analysis with a non-AI fallback; the response workflows also support safe automatic attacker-IP blocking (private, loopback, CGNAT, reserved and allowlisted IPs are skipped, duplicate deny rules are reused) and independent Telegram + Gmail alert branches. Automation canvases use Vietnamese names, colour-coded overview and stage notes.
 
 | Workflow | Nodes | Trigger | Primary response |
 | --- | --- | --- | --- |
-| Cô lập & Phục hồi Ransomware | 17 | `POST /webhook/mg-ransomware` | Cô lập EDR, chặn C2, mở sự cố P1, cảnh báo Telegram + Gmail |
-| Phân tích & Xử lý Phishing | 17 | `POST /webhook/mg-phishing` | Detonate sandbox, dọn hộp thư, thu hồi phiên, cảnh báo điện thoại |
-| Leo thang SLA Lỗ hổng | 19 | `POST /webhook/mg-vulnerability` + cron `0 */6 * * *` | Chấm EPSS/KEV, giao chủ sở hữu, tạo yêu cầu thay đổi, cảnh báo |
-| Bằng chứng Tuân thủ Liên tục | 19 | `POST /webhook/mg-compliance` + cron `0 2 * * *` | Gói bằng chứng HIPAA/NIST/ISO, nhật ký kiểm toán bất biến |
-| Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại | 18 | `POST /webhook/mg-attack-monitor` + mỗi 5 phút | Bản tin Telegram + Gmail cho tấn công critical/high mới |
-| Phản hồi Gian lận Thương mại điện tử | 13 | `POST /webhook/mg-ecommerce-fraud` | Giữ đơn, mở điều tra, cảnh báo SOC |
-| Chat AI phân tích SOC | 5 | `POST /webhook/mg-ai-chat` | Trả lời câu hỏi SOC từ PostgreSQL |
+| Cô lập & Phục hồi Ransomware | 20 | `POST /webhook/mg-ransomware` | Cô lập EDR, chặn C2, mở sự cố P1, cảnh báo Telegram + Gmail |
+| Phân tích & Xử lý Phishing | 20 | `POST /webhook/mg-phishing` | Detonate sandbox, dọn hộp thư, thu hồi phiên, cảnh báo điện thoại |
+| Leo thang SLA Lỗ hổng | 22 | `POST /webhook/mg-vulnerability` + cron `0 */6 * * *` | Chấm EPSS/KEV, giao chủ sở hữu, tạo yêu cầu thay đổi, cảnh báo |
+| Bằng chứng Tuân thủ Liên tục | 22 | `POST /webhook/mg-compliance` + cron `0 2 * * *` | Gói bằng chứng HIPAA/NIST/ISO, nhật ký kiểm toán bất biến |
+| Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại | 22 | `POST /webhook/mg-attack-monitor` + mỗi 5 phút | Tự động chặn IP, Groq AI phân tích, bản tin Telegram + Gmail cho tấn công critical/high mới |
+| Phản hồi Gian lận Thương mại điện tử | 17 | `POST /webhook/mg-ecommerce-fraud` | Giữ đơn, Groq AI đánh giá, tự động chặn IP, cảnh báo SOC |
+| Chat AI phân tích SOC | 7 | `POST /webhook/mg-ai-chat` | Groq AI trả lời câu hỏi SOC từ ngữ cảnh PostgreSQL |
 | Phát hiện tấn công danh tính | 23 node · Groq AI | `POST /webhook/mg-identity-attack` | Dùng API MedicareGuard để lấy lịch sử đăng nhập, lưu bằng chứng/cảnh báo/audit; phát hiện tấn công tài khoản và leo thang đặc quyền bằng Groq + MITRE ATT&CK |
 | Phát hiện Di chuyển Bất khả thi | 24 node · 0 node SQL · Groq AI | `POST /webhook/mg-impossible-travel` | So sánh vị trí hai phiên, tính vận tốc, phân tích fingerprint/IP reputation, lưu cảnh báo và chờ SOC duyệt trước khi thu hồi đúng phiên |
+| Xác nhận Gian lận & Chặn IP | 14 node · Groq AI | `POST /webhook/mg-fraud-confirmed` | Admin xác nhận gian lận, Groq AI đánh giá, chặn IP an toàn qua API, Telegram + Gmail và ghi nhận phản hồi |
+| Thông báo Chặn IP Tự động | 11 node · Groq AI | `POST /webhook/mg-block-ip` | Nhận webhook từ backend sau khi tạo quy tắc chặn IP, Groq AI tóm tắt rủi ro, Telegram + Gmail + thông báo trong ứng dụng |
 
 ## Integration flow
 
@@ -74,7 +76,7 @@ cd ..
 bash scripts/setup-n8n.sh
 ```
 
-The setup script requires `GROQ_API_KEY`, imports `mg-postgres-credential` and `mg-groq-credential`, imports optional SMTP/Telegram credentials when configured, and publishes all ten shipped workflows. It stops before importing anything if the Groq key is missing. The identity-detection workflow keeps its existing workflow ID (`identity-attack`), webhook path, and JSON filename (`identity-attrack.json`); only its display title and node labels are localized.
+The setup script imports `mg-postgres-credential` and, when `GROQ_API_KEY` is configured, `mg-groq-credential`; it imports optional SMTP/Telegram credentials when configured and publishes all eleven shipped workflows. If `GROQ_API_KEY` is missing it prints a warning and the AI nodes fall back to non-AI summaries. Each workflow JSON is named after its workflow ID, including `identity-attack.json`.
 
 The impossible-travel workflow verifies the internal webhook request using `MG_API_TOKEN` and accepts successful-login events only. Demo mode uses simulated coordinates. Live mode requires `MG_GEOIP_URL` to point to an HTTPS batch GeoIP service that accepts a JSON array of `{ "query": "IP" }` objects and returns an array with country, city and latitude/longitude fields. IP reputation uses `MG_IP_REPUTATION_URL` (defaults to `https://api.ipapi.is/?q=`). These services receive the IP addresses being checked. The Telegram node requires the MedicareGuard Telegram credential; a Telegram delivery failure is recorded while the approval path continues. After alerting, the workflow waits 70 seconds for an administrator decision in the SOC frontend; it only requests revocation of the specific suspicious session if approved. Rejected or expired requests do not revoke any session.
 
@@ -175,6 +177,8 @@ The check never prints the token or app password. A successful run reports the T
 | `MG_API_TOKEN` | MedicareGuard JWT used by workflow callbacks; mint with `npm run token:n8n` |
 | `MG_CONSOLE_URL` | Console URL embedded in alert messages, default `http://localhost:3000` |
 | `MG_N8N_UI_URL` | URL giao diện n8n được liên kết trong cảnh báo chờ duyệt, mặc định `http://localhost:5678` |
+| `MG_N8N_WEBHOOK_TOKEN` | Token tùy chọn gửi kèm khi backend gọi webhook `/webhook/mg-block-ip` |
+| `MG_AUTO_BLOCK_ALLOWLIST` | Danh sách IP/CIDR (phân tách bằng dấu phẩy) không bao giờ bị tự động chặn |
 | `GROQ_API_KEY` | Tạo credential Groq cần cho bước AI phân tích danh tính |
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token from `@BotFather` |
 | `TELEGRAM_CHAT_ID` | Personal chat or SOC group that receives the phone push |
@@ -208,12 +212,12 @@ curl -H "Authorization: Bearer $TOKEN" \
   "http://localhost:4000/api/automation/executions?limit=10"
 ```
 
-A healthy run returns `202 dispatched`, then transitions to `success` with `nodeCount: 17` for a scenario flow or `nodeCount: 16` for the monitor. When both notification channels are configured, the same run also sends a Telegram message and a Gmail email.
+A healthy run returns `202 dispatched`, then transitions to `success` with the workflow `nodeCount` from `manifest.json` (20–24 for scenario flows, 22 for the monitor, 17 for e-commerce fraud, 14 for fraud confirmation, 11 for blocked-IP notification, 7 for AI chat). When both notification channels are configured, the same run also sends a Telegram message and a Gmail email.
 
 ## Credentials
 
 - `MedicareGuard PostgreSQL` — auto-imported as `mg-postgres-credential`; host `localhost`, port `5433`, database `medicareguard`, user/password `medicare` for the local development stack.
 - `MedicareGuard SMTP` — auto-imported as `mg-smtp-credential` when the `MG_SMTP_*` variables are set.
-- Telegram uses the Bot API through an HTTP Request node and does not require an n8n credential.
+- Telegram uses the native Telegram node with the `mg-telegram-credential` credential imported from `TELEGRAM_BOT_TOKEN`.
 
 External EDR, identity, ticketing and email actions use the simulated adapter exposed by the SOC API. Replace those HTTP Request nodes with real connectors for a production deployment. Secrets are never committed; tokens and passwords live only in the n8n environment.

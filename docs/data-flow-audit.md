@@ -26,10 +26,16 @@
 - compliance-evidence: /webhook/mg-compliance + schedule `0 2 * * *`
 - ecommerce-fraud-response: /webhook/mg-ecommerce-fraud
 - live-attack-monitor: /webhook/mg-attack-monitor + schedule `*/5 * * * *`
-- ai-chat-analyst: /webhook/mg-ai-chat (queries PostgreSQL directly and returns grounded reply)
+- ai-chat-analyst: /webhook/mg-ai-chat (queries PostgreSQL directly and returns grounded reply with Groq AI)
+- identity-attack: /webhook/mg-identity-attack (Groq AI + MITRE ATT&CK + frontend approval)
+- impossible-travel: /webhook/mg-impossible-travel (Groq AI + frontend approval)
+- fraud-confirmed-response: /webhook/mg-fraud-confirmed (Groq AI + safe block-ip API + notifications)
+- mg-block-ip: /webhook/mg-block-ip (triggered by backend after a firewall deny rule is created)
 
 ## Notes
-- The console automation registry exposes 6 response workflows (103 executable nodes). AI chat is a separate n8n workflow for `/webhook/mg-ai-chat`.
+- The console automation registry exposes all 11 response workflows (**202 executable nodes** total). AI chat is a separate n8n workflow for `/webhook/mg-ai-chat`.
+- Auto-blocking rejects invalid/private/loopback/CGNAT/reserved IPs and optional allowlist entries, reuses enabled duplicate deny rules, updates linked alerts/audit/activity logs and dispatches `/webhook/mg-block-ip` once per new rule.
+- All workflows include a Groq AI analysis node with graceful fallback when `GROQ_API_KEY` is not configured.
 - High-risk automation actions are simulated in backend for demo safety.
 - Real email delivery uses Mailpit by default; real SMTP/Telegram require credentials.
 - Live monitor only marks `phoneNotifiedAt` after Telegram actually succeeds, so alerts retry every 5 minutes until a bot token is configured.

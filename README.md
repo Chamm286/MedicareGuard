@@ -2,7 +2,7 @@
 
 **A full-stack security operations platform for healthcare environments.**
 
-MedicareGuard unifies alert triage, threat intelligence, asset exposure, incident response, firewall policy, compliance evidence and n8n-driven automation in one production-style SOC console. It ships with a 52-table PostgreSQL schema, a 575-endpoint REST API, a 28-route Next.js console and storefront, ten focused Vietnamese n8n workflows (17–24 nodes each, 13 for e-commerce fraud, 11 for fraud confirmation, 5 for AI chat) and a realistic seeded dataset for demos.
+MedicareGuard unifies alert triage, threat intelligence, asset exposure, incident response, firewall policy, compliance evidence and n8n-driven automation in one production-style SOC console. It ships with a 52-table PostgreSQL schema, a 575-endpoint REST API, a 28-route Next.js console and storefront, eleven focused Vietnamese n8n workflows (7–24 nodes each, with Groq AI analysis, safe IP auto-blocking and Telegram + Gmail alerting) and a realistic seeded dataset for demos.
 
 <p>
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white">
@@ -68,7 +68,7 @@ flowchart LR
 
   subgraph Services
     A["Express API<br/>574 endpoints"]
-    W["n8n 2.41<br/>10 focused workflows"]
+    W["n8n 2.41<br/>11 focused workflows"]
   end
 
   subgraph Data
@@ -96,10 +96,10 @@ flowchart LR
 | Frontend | Next.js 15 App Router, React 19, TypeScript, Tailwind CSS, Recharts, Lucide |
 | Backend | Node.js 20+, Express 4, PostgreSQL (`pg`), JWT, bcrypt, Helmet, rate limiting |
 | Database | PostgreSQL 16 — 52 tables, 5 analytics views, triggers and indexes |
-| Automation | n8n 2.41 — 10 focused workflows (17–24 nodes, 13 e-commerce fraud, 11 fraud confirmation, 5 AI chat), Vietnamese labels |
+| Automation | n8n 2.41 — 11 focused workflows (7–24 nodes, Groq AI analysis, safe IP auto-blocking, Telegram + Gmail), Vietnamese labels |
 | Infrastructure | Docker Compose, multi-stage Dockerfiles, nginx reverse proxy |
 | AI | n8n + PostgreSQL grounded analyst, optional OpenAI/Gemini provider |
-| Testing | 61-check smoke suite, 21-check store security suite, TypeScript checks, Playwright screenshots |
+| Testing | 82-check smoke suite, 21-check store security suite, TypeScript checks, Playwright screenshots |
 
 ## Feature map
 
@@ -278,7 +278,7 @@ make dev
 Useful commands:
 
 ```bash
-make test          # 61-check API smoke suite (574 endpoints)
+make test          # 82-check API smoke suite (574 endpoints)
 cd backend && npm run test:security   # 21-check e-commerce security suite
 make typecheck     # frontend TypeScript check
 make screenshots   # recapture docs/screenshots with Playwright
@@ -476,14 +476,15 @@ The Store Admin UI (`/store/admin`) has three tabs: **Tổng quan** (doanh thu 7
 | Phân tích & Xử lý Phishing | `/webhook/mg-phishing` | Detonate URL, thu hồi phiên, đặt lại MFA, báo SOC |
 | Leo thang SLA Lỗ hổng | `/webhook/mg-vulnerability` | Làm giàu CVE, giao chủ sở hữu, tạo yêu cầu thay đổi, leo thang SLA |
 | Bằng chứng Tuân thủ Liên tục | `/webhook/mg-compliance` | Thu thập bằng chứng HIPAA/NIST/ISO và ghi nhật ký kiểm toán |
-| Phản hồi Gian lận Thương mại điện tử | `/webhook/mg-ecommerce-fraud` | Xác minh IP/quốc gia, tạm giữ đơn rủi ro, cảnh báo SOC và Telegram/Gmail |
-| Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại | `/webhook/mg-attack-monitor` | Quét cảnh báo critical/high mỗi 5 phút và đẩy Telegram + Gmail |
-| Phát hiện Tấn công Danh tính | `/webhook/mg-identity-attack` | Phân tích hành vi đăng nhập bất thường, MFA fatigue và leo thang đặc quyền |
-| Phát hiện Di chuyển Bất khả thi | `/webhook/mg-impossible-travel` | So khớp vị trí/thiết bị, phát hiện impossible travel và yêu cầu phê duyệt |
-| Xác nhận Gian lận & Chặn IP | `/webhook/mg-fraud-confirmed` | Admin xác nhận đơn gian lận, chặn IP, gửi thông báo và ghi nhận phản hồi |
-| Chat AI Phân tích SOC | `/webhook/mg-ai-chat` | Trả lời câu hỏi điều tra dựa trên ngữ cảnh SOC và dữ liệu PostgreSQL |
+| Phản hồi Gian lận Thương mại điện tử | `/webhook/mg-ecommerce-fraud` | Xác minh IP/quốc gia, Groq AI đánh giá, tạm giữ đơn rủi ro, tự động chặn IP và cảnh báo SOC |
+| Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại | `/webhook/mg-attack-monitor` | Quét cảnh báo critical/high mỗi 5 phút, tự động chặn IP, Groq AI phân tích và đẩy Telegram + Gmail |
+| Phát hiện Tấn công Danh tính | `/webhook/mg-identity-attack` | Phân tích hành vi đăng nhập bất thường, MFA fatigue và leo thang đặc quyền bằng Groq AI |
+| Phát hiện Di chuyển Bất khả thi | `/webhook/mg-impossible-travel` | So khớp vị trí/thiết bị, Groq AI chấm điểm impossible travel và yêu cầu phê duyệt |
+| Xác nhận Gian lận & Chặn IP | `/webhook/mg-fraud-confirmed` | Admin xác nhận đơn gian lận, Groq AI đánh giá, chặn IP an toàn, gửi thông báo và ghi nhận phản hồi |
+| Thông báo Chặn IP Tự động | `/webhook/mg-block-ip` | Nhận IP bị chặn từ backend, Groq AI tóm tắt rủi ro, gửi Telegram + Gmail và tạo thông báo trong ứng dụng |
+| Chat AI Phân tích SOC | `/webhook/mg-ai-chat` | Trả lời câu hỏi điều tra bằng Groq AI dựa trên ngữ cảnh SOC và dữ liệu PostgreSQL |
 
-Each playbook contains **11–24 executable nodes** (**23** for identity attack, **24** for impossible travel, **18** for the monitor, **13** for e-commerce fraud, **11** for fraud confirmation, **5** for AI chat) so it stays readable in class and in the n8n canvas, with Vietnamese node labels and colour-coded sticky notes. The authoritative node count for import lives in [`n8n/workflows/manifest.json`](n8n/workflows/manifest.json). Every response flow includes **independent Telegram and Gmail branches** — Telegram works with a bot token and chat ID alone, Gmail is optional — and the scheduled **Live Attack Monitor** pushes a phone digest every five minutes. The run is dispatched by the API, enriched through the simulated EDR/identity/sandbox/patch adapters, written to PostgreSQL and finalized back into the console.
+Each playbook contains **7–24 executable nodes** (**20** ransomware/phishing, **22** vulnerability/compliance/monitor, **17** e-commerce fraud, **23** identity attack, **24** impossible travel, **14** fraud confirmation, **11** blocked-IP notification, **7** AI chat; **202** executable nodes total) so it stays readable in class and in the n8n canvas, with Vietnamese node labels, Groq AI analysis, safe IP auto-blocking and colour-coded sticky notes. The authoritative node count for import lives in [`n8n/workflows/manifest.json`](n8n/workflows/manifest.json). Every response flow includes **independent Telegram and Gmail branches** — Telegram works with a bot token and chat ID alone, Gmail is optional — and the scheduled **Live Attack Monitor** pushes a phone digest every five minutes. The run is dispatched by the API, enriched through the simulated EDR/identity/sandbox/patch adapters, written to PostgreSQL and finalized back into the console.
 
 Setup, credential overrides, environment variables and verification commands are documented in [`n8n/README.md`](n8n/README.md).
 
@@ -491,7 +492,7 @@ Setup, credential overrides, environment variables and verification commands are
 
 Mỗi workflow đều bắt đầu bằng webhook, kiểm tra dữ liệu, tải bản ghi từ PostgreSQL, làm giàu qua các adapter giả lập, chấm điểm rủi ro, mở sự cố/ticket, gửi Telegram/Gmail độc lập, cập nhật bản ghi và finalize về API MedicareGuard. Node `🏁 Kết thúc phiên chạy` gọi `POST /api/automation/executions/:executionId/complete` để console hiển thị duration, node count và metrics.
 
-### 1. Cô lập & Phục hồi Ransomware — `/webhook/mg-ransomware` (17 node)
+### 1. Cô lập & Phục hồi Ransomware — `/webhook/mg-ransomware` (20 node)
 
 | Node | Nhiệm vụ |
 | --- | --- |
@@ -509,11 +510,12 @@ Mỗi workflow đều bắt đầu bằng webhook, kiểm tra dữ liệu, tải
 | 📧 Gửi Gmail (SMTP) | Gửi bản lưu email cho kiểm toán |
 | 🔒 Cô lập máy trạm (EDR) | Gọi adapter EDR isolate để cô lập host |
 | 🚫 Chặn máy chủ C2 | Gọi adapter network contain để chặn IP/domain C2 |
+| 🤖 Phân tích AI Groq / Mô hình Groq / 🧩 Hợp nhất đánh giá AI | Groq AI tóm tắt mức độ rủi ro, khả năng cảnh báo nhầm và hành động ưu tiên; có fallback khi thiếu khóa |
 | ✅ Xác minh cô lập | Gọi adapter verify để xác nhận host đã offline |
 | 📝 Cập nhật bản ghi | UPDATE alert/incident status và metadata |
 | 🏁 Kết thúc phiên chạy | POST finalize execution về API |
 
-### 2. Phân tích & Xử lý Phishing — `/webhook/mg-phishing` (17 node)
+### 2. Phân tích & Xử lý Phishing — `/webhook/mg-phishing` (20 node)
 
 | Node | Nhiệm vụ |
 | --- | --- |
@@ -522,6 +524,7 @@ Mỗi workflow đều bắt đầu bằng webhook, kiểm tra dữ liệu, tải
 | 🗄️ Tải cảnh báo | SELECT alert phishing từ PostgreSQL |
 | 🧪 Làm giàu – Sandbox | Detonate URL/file trong sandbox giả lập |
 | 🧮 Chấm điểm rủi ro | Tính risk score từ severity, criticality và kết quả sandbox |
+| 🤖 Phân tích AI Groq / Mô hình Groq / 🧩 Hợp nhất đánh giá AI | Groq AI phân tích dấu hiệu phishing, độ tin cậy và hành động ưu tiên |
 | ⚠️ Rủi ro cao? | If risk ≥ 70: đi nhánh xử lý |
 | 🚨 Mở sự cố P1 | Mở incident phishing |
 | 🎫 Mở ticket chuẩn | Tạo ticket phishing |
@@ -533,7 +536,7 @@ Mỗi workflow đều bắt đầu bằng webhook, kiểm tra dữ liệu, tải
 | 📝 Cập nhật bản ghi | UPDATE alert status |
 | 🏁 Kết thúc phiên chạy | Finalize execution |
 
-### 3. Leo thang SLA Lỗ hổng — `/webhook/mg-vulnerability` (19 node)
+### 3. Leo thang SLA Lỗ hổng — `/webhook/mg-vulnerability` (22 node)
 
 | Node | Nhiệm vụ |
 | --- | --- |
@@ -542,6 +545,7 @@ Mỗi workflow đều bắt đầu bằng webhook, kiểm tra dữ liệu, tải
 | 🗄️ Tải lỗ hổng | SELECT vulnerability + asset |
 | 📊 Làm giàu – EPSS/KEV | Enrich CVE với EPSS/KEV và asset context |
 | 🧮 Chấm điểm rủi ro | Tính risk score từ CVSS, EPSS, KEV, criticality |
+| 🤖 Phân tích AI Groq / Mô hình Groq / 🧩 Hợp nhất đánh giá AI | Groq AI phân tích mức độ khai thác và ưu tiên vá |
 | ⚠️ Rủi ro cao? | If risk ≥ 70: đi nhánh xử lý |
 | 🚨 Mở sự cố vá lỗi | Mở incident patching |
 | 🎫 Mở ticket vá lỗi | Tạo ticket remediation |
@@ -555,7 +559,7 @@ Mỗi workflow đều bắt đầu bằng webhook, kiểm tra dữ liệu, tải
 | ⏰ Lịch mỗi 6 giờ | Schedule trigger `0 */6 * * *` |
 | 🔎 Chọn lỗ hổng ưu tiên | Chọn vulnerability open có CVSS cao nhất khi chạy theo lịch |
 
-### 4. Bằng chứng Tuân thủ Liên tục — `/webhook/mg-compliance` (19 node)
+### 4. Bằng chứng Tuân thủ Liên tục — `/webhook/mg-compliance` (22 node)
 
 | Node | Nhiệm vụ |
 | --- | --- |
@@ -564,6 +568,7 @@ Mỗi workflow đều bắt đầu bằng webhook, kiểm tra dữ liệu, tải
 | 🗄️ Tải kiểm soát | SELECT compliance control |
 | 🗂️ Làm giàu – Bằng chứng danh tính | Thu thập evidence identity |
 | 🧮 Chấm điểm rủi ro | Tính risk score = 100 - compliance score |
+| 🤖 Phân tích AI Groq / Mô hình Groq / 🧩 Hợp nhất đánh giá AI | Groq AI tóm tắt khoảng trống tuân thủ và khuyến nghị khắc phục |
 | ⚠️ Rủi ro cao? | If risk ≥ 70: đi nhánh xử lý |
 | 🚨 Mở sự cố thiếu kiểm soát | Mở incident control gap |
 | 🎫 Mở nhiệm vụ bằng chứng | Tạo evidence task |
@@ -577,7 +582,7 @@ Mỗi workflow đều bắt đầu bằng webhook, kiểm tra dữ liệu, tải
 | ⏰ Lịch hằng đêm 02:00 | Schedule trigger `0 2 * * *` |
 | 🔎 Chọn kiểm soát ưu tiên | Chọn control có score thấp nhất khi chạy theo lịch |
 
-### 5. Phản hồi Gian lận Thương mại điện tử — `/webhook/mg-ecommerce-fraud` (13 node)
+### 5. Phản hồi Gian lận Thương mại điện tử — `/webhook/mg-ecommerce-fraud` (17 node)
 
 | Node | Nhiệm vụ |
 | --- | --- |
@@ -585,6 +590,8 @@ Mỗi workflow đều bắt đầu bằng webhook, kiểm tra dữ liệu, tải
 | 🔍 Kiểm tra dữ liệu | Validate orderId/alertId |
 | 🗄️ Tải đơn hàng | SELECT order + risk score + fraud flags |
 | 🧮 Chấm điểm & Soạn cảnh báo | Tính risk score cuối cùng, velocity, severity và soạn Telegram/Gmail |
+| 🤖 Đánh giá AI Groq / Mô hình Groq — Gian lận / 🧩 Hợp nhất AI & Chuẩn bị cảnh báo | Groq AI nhận định gian lận và ghép vào cảnh báo |
+| 🛡️ Tự động chặn IP | Gọi `/api/automation/auto-block-attacks`, bỏ qua IP riêng tư/allowlist và chống trùng quy tắc |
 | ⚠️ Rủi ro cao? | If risk ≥ 50: tạm giữ đơn; ngược lại cho qua |
 | 🔒 Tạm giữ đơn hàng | UPDATE store_orders status = on_hold |
 | ✅ Đơn trong ngưỡng | Nhánh đơn an toàn |
@@ -593,7 +600,7 @@ Mỗi workflow đều bắt đầu bằng webhook, kiểm tra dữ liệu, tải
 | 📝 Ghi nhận phản hồi | UPDATE alert/store_security_events metadata |
 | 🏁 Kết thúc phiên chạy | Finalize execution |
 
-### 6. Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại — `/webhook/mg-attack-monitor` (18 node)
+### 6. Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại — `/webhook/mg-attack-monitor` (22 node)
 
 | Node | Nhiệm vụ |
 | --- | --- |
@@ -602,6 +609,8 @@ Mỗi workflow đều bắt đầu bằng webhook, kiểm tra dữ liệu, tải
 | 🧭 Chuẩn hóa dữ liệu | Chuẩn hóa executionId, startedAt |
 | 🗄️ Tải tấn công gần đây | SELECT critical/high alerts chưa gửi trong 24h |
 | ✉️ Soạn tin cảnh báo | Soạn Telegram/Gmail digest |
+| 🛡️ Tự động chặn IP | Tự động chặn IP critical/high qua API an toàn |
+| 🤖 Phân tích AI Groq / Mô hình Groq — Giám sát / 🧩 Hợp nhất AI & Bản tin | Groq AI phân tích các tấn công mới và ghép vào bản tin |
 | ❓ Có tấn công mới? | If count > 0: đi nhánh gửi cảnh báo |
 | 👥 Tải người nhận | Lấy email admin/analyst |
 | 📱 Telegram sẵn sàng? / 📱 Gửi Telegram | Kiểm tra và gửi Telegram |
@@ -614,13 +623,14 @@ Mỗi workflow đều bắt đầu bằng webhook, kiểm tra dữ liệu, tải
 | 🏁 Kết thúc phiên chạy | Finalize execution |
 | 😴 Không có tấn công mới | Nhánh no-op |
 
-### 7. Chat AI phân tích SOC — `/webhook/mg-ai-chat` (5 node)
+### 7. Chat AI phân tích SOC — `/webhook/mg-ai-chat` (7 node)
 
 | Node | Nhiệm vụ |
 | --- | --- |
 | 💬 Webhook Chat AI | Nhận câu hỏi từ backend `/api/ai/chat` |
 | 🔍 Kiểm tra câu hỏi | Chuẩn hóa message, intent, conversationId |
 | 🗄️ Tải ngữ cảnh SOC | Truy vấn PostgreSQL: alerts, incidents, attackers, countries, assets, compliance, firewall |
+| 🤖 Chuyên gia AI Groq / Mô hình chat Groq | Groq AI trả lời câu hỏi điều tra dựa trên ngữ cảnh thực, có fallback từ Database |
 | 🧠 Soạn câu trả lời từ Database | Tạo reply tiếng Việt dựa trên dữ liệu thực |
 | 📤 Trả lời Chat | Trả JSON `{ reply, intent, provider, model, latencyMs }` |
 
@@ -644,7 +654,7 @@ Views power the dashboard, severity mix, attack geography, top attackers and fir
 ```
 .
 ├── backend/               Express API, services, middleware and scripts
-│   ├── scripts/           migrate, seed, service-token, 61-check smoke and 21-check security suites
+│   ├── scripts/           migrate, seed, service-token, 82-check smoke and 21-check security suites
 │   └── src/
 │       ├── config/        env, database, resource and automation registries
 │       ├── middleware/    JWT authentication, RBAC and error handling
@@ -655,7 +665,7 @@ Views power the dashboard, severity mix, attack geography, top attackers and fir
 │   ├── app/(app)/         dashboard and all operational modules
 │   ├── components/        shell, tables, charts, threat map, command palette
 │   └── lib/               API client, auth, navigation and formatting
-├── n8n/                   10 importable Vietnamese workflows + setup guide
+├── n8n/                   11 importable Vietnamese workflows + setup guide
 ├── nginx/                 reverse proxy for console, API and n8n
 ├── docs/screenshots/      Playwright captures of every module
 ├── docker-compose.yml     PostgreSQL, Mailpit, backend, frontend, n8n and nginx
