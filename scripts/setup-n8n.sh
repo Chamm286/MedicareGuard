@@ -7,7 +7,7 @@ N8N_TARGET="${N8N_TARGET:-auto}"
 N8N_CONTAINER="${N8N_CONTAINER:-mg-n8n}"
 N8N_DB_CONTAINER="${N8N_DB_CONTAINER:-mg-postgres}"
 WORKFLOW_DIR="$ROOT/n8n/workflows"
-WORKFLOW_IDS=(ransomware-containment phishing-triage vulnerability-sla compliance-evidence ecommerce-fraud-response live-attack-monitor ai-chat-analyst identity-attack impossible-travel fraud-confirmed-response)
+WORKFLOW_IDS=(ransomware-containment phishing-triage vulnerability-sla compliance-evidence ecommerce-fraud-response live-attack-monitor ai-chat-analyst identity-attack impossible-travel fraud-confirmed-response mg-block-ip)
 
 N8N_USER_ID="${N8N_USER_ID:-}"
 case "$N8N_TARGET" in
@@ -79,7 +79,7 @@ else
 fi
 
 if [[ -z "${GROQ_API_KEY:-}" ]]; then
-  echo "WARNING: GROQ_API_KEY is not set. The identity-attack and impossible-travel AI analysis nodes will be skipped/fail over. Set it in the environment or .env to enable Groq analysis." >&2
+  echo "WARNING: GROQ_API_KEY is not set. AI analysis nodes across workflows will fall back to non-AI summaries. Set it in the environment or .env to enable Groq analysis." >&2
 fi
 
 run_n8n() {
@@ -206,9 +206,6 @@ fi
 
 for workflow_id in "${WORKFLOW_IDS[@]}"; do
   workflow_file="$workflow_id.json"
-  if [[ "$workflow_id" == "identity-attack" ]]; then
-    workflow_file="identity-attrack.json"
-  fi
   file="$WORKFLOW_DIR/$workflow_file"
   if [[ ! -f "$file" ]]; then
     echo "Missing workflow definition: $file" >&2
