@@ -392,10 +392,10 @@ export default function DashboardPage() {
                     <span className={cn("h-7 w-[3px] shrink-0 rounded-full", severityDot[alert.severity] || "bg-slate-600")} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-medium text-slate-300 group-hover:text-white">{alert.title}</p>
-                      <p className="mt-0.5 flex items-center gap-2 text-[10px] text-slate-600">
+                      <p className="mt-0.5 flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-[10px] text-slate-600">
                         <span className="font-mono">{alert.source_ip || "nội bộ"}</span>
                         {alert.country && <span>· {countryName(alert.country)}</span>}
-                        <span>· {alert.assignee_name || "Chưa phân công"}</span>
+                        <span className="truncate">· {alert.assignee_name || "Chưa phân công"}</span>
                       </p>
                     </div>
                     <div className="hidden items-center gap-2 sm:flex">
@@ -415,8 +415,8 @@ export default function DashboardPage() {
                   </Link>
                 ))}
               </div>
-              <div className="flex items-center justify-between border-t border-white/[0.05] px-4 py-2.5">
-                <span className="text-[10px] text-slate-600">{overview?.total_alerts} cảnh báo · {overview?.active_users} chuyên viên đang trực tuyến</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.05] px-4 py-2.5">
+                <span className="min-w-0 text-[10px] text-slate-600">{overview?.total_alerts} cảnh báo · {overview?.active_users} chuyên viên đang trực tuyến</span>
                 <Link href="/ai" className="flex items-center gap-1 text-[10px] text-brand-300/80 transition hover:text-brand-200">
                   Hỏi Chuyên viên AI <ArrowRight className="h-3 w-3" />
                 </Link>

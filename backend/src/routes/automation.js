@@ -746,11 +746,15 @@ router.post(
       if (workflow.id === "impossible-travel") {
         headers.Authorization = `Bearer ${process.env.MG_API_TOKEN}`;
       }
+      const configuredAiTimeout = Number(process.env.N8N_AI_CHAT_TIMEOUT_MS);
+      const dispatchTimeoutMs = workflow.id === "ai-chat-analyst"
+        ? Math.max(5000, Number.isFinite(configuredAiTimeout) && configuredAiTimeout > 0 ? configuredAiTimeout : 15000)
+        : 2500;
       const response = await fetch(`${n8nBaseUrl()}${workflow.webhook}`, {
         method: "POST",
         headers,
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(2500),
+        signal: AbortSignal.timeout(dispatchTimeoutMs),
       });
       if (response.ok) {
         status = "dispatched";

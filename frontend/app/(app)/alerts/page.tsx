@@ -100,10 +100,10 @@ export default function AlertsPage() {
       header: "Báo động",
       render: (row) => (
         <div className="min-w-0">
-          <p className="max-w-[260px] truncate text-[12.5px] font-medium text-slate-200">{row.title}</p>
+          <p className="max-w-[190px] truncate text-[12.5px] font-medium text-slate-200">{row.title}</p>
           <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-600">
             <span>{titleCase(row.source || "sensor")}</span>
-            {row.threat_name && <><span className="text-slate-800">·</span><span className="max-w-[110px] truncate">{row.threat_name}</span></>}
+            {row.threat_name && <><span className="text-slate-800">·</span><span className="max-w-[78px] truncate">{row.threat_name}</span></>}
           </p>
         </div>
       ),
@@ -125,8 +125,8 @@ export default function AlertsPage() {
       width: "120px",
       render: (row) => (
         <div>
-          <p className="max-w-[150px] truncate text-[10.5px] text-slate-400">{row.mitre_tactic?.replace(/^T\d+\s/, "") || "—"}</p>
-          <p className="mt-0.5 max-w-[150px] truncate font-mono text-[9px] text-slate-600">{row.mitre_technique?.split(" ")[0] || "chưa ánh xạ"}</p>
+          <p className="max-w-[110px] truncate text-[10.5px] text-slate-400">{row.mitre_tactic?.replace(/^T\d+\s/, "") || "—"}</p>
+          <p className="mt-0.5 max-w-[110px] truncate font-mono text-[9px] text-slate-600">{row.mitre_technique?.split(" ")[0] || "chưa ánh xạ"}</p>
         </div>
       ),
     },
@@ -191,13 +191,13 @@ export default function AlertsPage() {
         <div className="flex flex-col gap-3 border-b border-white/[0.05] p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Tabs tabs={tabs} value={status} onChange={setStatus} />
-            <div className="flex items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
               <SearchInput value={search} onChange={setSearch} placeholder="Tìm kiếm tiêu đề, IP, quốc gia…" className="w-full sm:w-64" />
-              <Select value={severity} onChange={(event) => setSeverity(event.target.value)} className="w-32">
+              <Select value={severity} onChange={(event) => setSeverity(event.target.value)} className="min-w-0 flex-1 sm:w-32 sm:flex-none">
                 <option value="">Mọi mức độ nghiêm trọng</option>
                 {SEVERITIES.map((item) => <option key={item} value={item}>{titleCase(item)}</option>)}
               </Select>
-              <Select value={sort} onChange={(event) => setSort(event.target.value)} className="w-36">
+              <Select value={sort} onChange={(event) => setSort(event.target.value)} className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                 <option value="detected_at">Mới nhất đầu tiên</option>
                 <option value="risk_score">Rủi ro cao nhất</option>
                 <option value="severity">Mức độ</option>

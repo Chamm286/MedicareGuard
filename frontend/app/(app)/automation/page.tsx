@@ -34,17 +34,7 @@ export default function AutomationPage() {
   }, []);
 
   const workflows = data?.data || [];
-  const visibleWorkflowIds = new Set([
-    "ransomware-containment",
-    "phishing-triage",
-    "vulnerability-sla",
-    "compliance-evidence",
-    "ecommerce-fraud-response",
-    "live-attack-monitor",
-    "identity-attack",
-    "impossible-travel",
-  ]);
-  const list = workflows.filter((workflow: any) => visibleWorkflowIds.has(workflow.id));
+  const list = workflows;
   const summary = data?.summary;
   const runtime = summary?.runtime;
   const runs = executions.data?.data || [];
@@ -141,7 +131,7 @@ export default function AutomationPage() {
         title="Tự động hóa SOAR"
         subtitle="Quy trình n8n xử lý mối đe dọa, đặt lại thông tin xác thực và thu thập bằng chứng tuân thủ"
         icon={Workflow}
-        badge={<Badge tone="info" dot>{active}/{list.length || 8} đang hoạt động</Badge>}
+        badge={<Badge tone="info" dot>{active}/{list.length || summary?.total || 11} đang hoạt động</Badge>}
         actions={
           <>
             <Button icon={RefreshCw} onClick={() => { refetch(); executions.refetch(); }} loading={refreshing}>Làm mới</Button>
@@ -255,13 +245,13 @@ export default function AutomationPage() {
                 </div>
               </div>
 
-              <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
                 <div className="flex items-center gap-3">
                   <button onClick={() => setSelectedId(workflow.id)} className="text-[9.5px] text-slate-600 transition hover:text-brand-300">Xem đường ống →</button>
                   <a href={workflow.n8n_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[9.5px] text-slate-600 transition hover:text-brand-300">Mở ở n8n <ExternalLink className="h-2.5 w-2.5" /></a>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="hidden text-[8.5px] text-slate-700 sm:inline">{workflow.schedule}</span>
+                  <span className="hidden whitespace-nowrap text-[8.5px] text-slate-700 lg:inline">{workflow.schedule}</span>
                   <Button size="sm" variant="primary" icon={Play} loading={running === workflow.id} disabled={!workflow.enabled || running === workflow.id} onClick={() => runWorkflow(workflow)}>
                     {["identity-attack", "impossible-travel"].includes(workflow.id) ? "Chạy mô phỏng" : "Chạy ngay bây giờ"}
                   </Button>

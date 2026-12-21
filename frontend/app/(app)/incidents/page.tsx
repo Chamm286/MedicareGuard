@@ -91,8 +91,8 @@ export default function IncidentsPage() {
       header: "Bản tóm tắt",
       render: (row) => (
         <div className="min-w-0">
-          <p className="max-w-[320px] truncate text-[12.5px] font-medium text-slate-200">{row.title}</p>
-          <p className="mt-0.5 max-w-[320px] truncate text-[10px] text-slate-600">{row.impact || row.description || "Chưa ghi nhận tác động"}</p>
+          <p className="max-w-[260px] truncate text-[12.5px] font-medium text-slate-200">{row.title}</p>
+          <p className="mt-0.5 max-w-[260px] truncate text-[10px] text-slate-600">{row.impact || row.description || "Chưa ghi nhận tác động"}</p>
         </div>
       ),
     },
