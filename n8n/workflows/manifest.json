@@ -1,5 +1,5 @@
 {
-  "nodeCount": 202,
+  "nodeCount": 239,
   "workflows": [
     {
       "id": "ransomware-containment",
@@ -52,10 +52,18 @@
     {
       "id": "ai-chat-analyst",
       "name": "Chat AI phân tích SOC",
-      "executable": 7,
-      "stickyNotes": 1,
-      "connections": 6,
+      "executable": 22,
+      "stickyNotes": 3,
+      "connections": 20,
       "file": "n8n/workflows/ai-chat-analyst.json"
+    },
+    {
+      "id": "ai-incident-summarizer",
+      "name": "AI Incident Summarizer",
+      "executable": 22,
+      "stickyNotes": 3,
+      "connections": 21,
+      "file": "n8n/workflows/ai-incident-summarizer.json"
     },
     {
       "id": "identity-attack",

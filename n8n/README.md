@@ -1,6 +1,6 @@
 # n8n response workflows
 
-MedicareGuard ships **11 focused n8n playbooks** using **7–24 executable nodes** (**202** executable nodes total). Every workflow uses Groq AI analysis with a non-AI fallback; the response workflows also support safe automatic attacker-IP blocking (private, loopback, CGNAT, reserved and allowlisted IPs are skipped, duplicate deny rules are reused) and independent Telegram + Gmail alert branches. Automation canvases use Vietnamese names, colour-coded overview and stage notes.
+MedicareGuard ships **12 focused n8n playbooks** using **11–24 executable nodes** (**239** executable nodes total). Every workflow uses guarded LLM analysis with a deterministic PostgreSQL-grounded fallback; the response workflows also support safe automatic attacker-IP blocking (private, loopback, CGNAT, reserved and allowlisted IPs are skipped, duplicate deny rules are reused) and independent Telegram + Gmail alert branches. Automation canvases use Vietnamese names, colour-coded overview and stage notes.
 
 | Workflow | Nodes | Trigger | Primary response |
 | --- | --- | --- | --- |
@@ -10,7 +10,8 @@ MedicareGuard ships **11 focused n8n playbooks** using **7–24 executable nodes
 | Bằng chứng Tuân thủ Liên tục | 22 | `POST /webhook/mg-compliance` + cron `0 2 * * *` | Gói bằng chứng HIPAA/NIST/ISO, nhật ký kiểm toán bất biến |
 | Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại | 22 | `POST /webhook/mg-attack-monitor` + mỗi 5 phút | Tự động chặn IP, Groq AI phân tích, bản tin Telegram + Gmail cho tấn công critical/high mới |
 | Phản hồi Gian lận Thương mại điện tử | 17 | `POST /webhook/mg-ecommerce-fraud` | Giữ đơn, Groq AI đánh giá, tự động chặn IP, cảnh báo SOC |
-| Chat AI phân tích SOC | 7 | `POST /webhook/mg-ai-chat` | Groq AI trả lời câu hỏi SOC từ ngữ cảnh PostgreSQL |
+| Chat AI phân tích SOC | 22 | `POST /webhook/mg-ai-chat` | Guardrail chống prompt injection, đọc ngữ cảnh SOC từ PostgreSQL, trả lời bằng Groq/OpenAI/Gemini với fallback database, trích dẫn `[bảng:id]`, ghi `ai_audit_logs` |
+| AI Incident Summarizer | 22 | `POST /webhook/mg-ai-summarizer` | Tải sự cố + cảnh báo + tài sản + lỗ hổng + kiểm soát từ PostgreSQL, tóm tắt tiếng Việt có trích dẫn, ghi `ai_audit_logs`, báo Telegram/Gmail/in-app cho sự cố critical/high |
 | Phát hiện tấn công danh tính | 23 node · Groq AI | `POST /webhook/mg-identity-attack` | Dùng API MedicareGuard để lấy lịch sử đăng nhập, lưu bằng chứng/cảnh báo/audit; phát hiện tấn công tài khoản và leo thang đặc quyền bằng Groq + MITRE ATT&CK |
 | Phát hiện Di chuyển Bất khả thi | 24 node · 0 node SQL · Groq AI | `POST /webhook/mg-impossible-travel` | So sánh vị trí hai phiên, tính vận tốc, phân tích fingerprint/IP reputation, lưu cảnh báo và chờ SOC duyệt trước khi thu hồi đúng phiên |
 | Xác nhận Gian lận & Chặn IP | 14 node · Groq AI | `POST /webhook/mg-fraud-confirmed` | Admin xác nhận gian lận, Groq AI đánh giá, chặn IP an toàn qua API, Telegram + Gmail và ghi nhận phản hồi |
@@ -37,6 +38,14 @@ Express API ── webhook ──▶ n8n
 - `POST /api/automation/executions/:executionId/complete` finalizes the execution and updates the console activity log.
 - Identity workflow nodes use authenticated MedicareGuard API endpoints for account context and persistence; they do not connect directly to PostgreSQL.
 
+## AI workflows and guardrails
+
+Both AI playbooks (`ai-chat-analyst` and `ai-incident-summarizer`) fetch real rows from PostgreSQL with table/id/timestamp metadata, build a Vietnamese system prompt for the **MedicareGuard SOC Analyst** role, and reject prompt injection or oversized input before calling a model. Provider order in the n8n canvas is Groq (native credential) → OpenAI → Gemini → deterministic database fallback; each response is redacted for secrets before being returned and logged to `ai_audit_logs` with provider, model, latency, token usage, fallback/error metadata.
+
+- **Chat AI** (`POST /webhook/mg-ai-chat`) expects `{ message, conversationId?, context? }` and returns `{ reply, intent, provider, model, latencyMs, citations, usage, suggestions, auditLogId, fallback }`. `citations` entries carry `{ table, id, snippet, timestamp }`; dangerous intents can ping the on-call Telegram channel.
+- **AI Incident Summarizer** (`POST /webhook/mg-ai-summarizer`) expects `{ incidentId?, executionId?, notify? }`; when `incidentId` is omitted it selects the highest-priority open incident. It returns a structured incident summary with citations and notifies Telegram, Gmail and the in-app notification API for critical/high incidents.
+- The Node backend exposes the same guardrails, retriever and evaluator through `POST /api/ai/chat` (JSON), `POST /api/ai/chat/stream` (SSE), conversation history/rename/delete, feedback (`ai_feedback`) and audit log read endpoints. Runtime evaluation can be run with `cd backend && npm run ai:eval`.
+
 ## Setup
 
 Prerequisites: a running n8n instance and `python3`. The setup script automatically uses a local n8n CLI and SQLite database when available; otherwise it uses the running Docker container `mg-n8n` and PostgreSQL container `mg-postgres`. For Docker, start the stack first with `docker compose up -d n8n`.
@@ -53,6 +62,15 @@ export MG_API_TOKEN="$(cat /tmp/mg-n8n-token)"
 export MG_CONSOLE_URL=http://localhost:3000
 export N8N_BLOCK_ENV_ACCESS_IN_NODE=false
 export GROQ_API_KEY="<Groq API key from https://console.groq.com/keys>"
+
+# Optional LLM providers (fallback PostgreSQL always available)
+export GROQ_MODEL=openai/gpt-oss-120b
+export OPENAI_API_KEY=""
+export OPENAI_MODEL=gpt-4o-mini
+export OPENAI_BASE_URL=https://api.openai.com/v1
+export GEMINI_API_KEY=""
+export GEMINI_MODEL=gemini-2.0-flash
+export GEMINI_BASE_URL=https://generativelanguage.googleapis.com/v1beta
 
 # Telegram phone alerts
 export TELEGRAM_BOT_TOKEN="<bot token from @BotFather>"
@@ -76,7 +94,7 @@ cd ..
 bash scripts/setup-n8n.sh
 ```
 
-The setup script imports `mg-postgres-credential` and, when `GROQ_API_KEY` is configured, `mg-groq-credential`; it imports optional SMTP/Telegram credentials when configured and publishes all eleven shipped workflows. If `GROQ_API_KEY` is missing it prints a warning and the AI nodes fall back to non-AI summaries. Each workflow JSON is named after its workflow ID, including `identity-attack.json`.
+The setup script imports `mg-postgres-credential` and, when `GROQ_API_KEY` is configured, `mg-groq-credential`; it imports optional SMTP/Telegram credentials when configured and publishes all twelve shipped workflows. If `GROQ_API_KEY` is missing it prints a warning and the AI nodes fall back to non-AI/database summaries (OpenAI or Gemini keys can still be used when present). Each workflow JSON is named after its workflow ID, including `identity-attack.json`, `ai-chat-analyst.json` and `ai-incident-summarizer.json`.
 
 The impossible-travel workflow verifies the internal webhook request using `MG_API_TOKEN` and accepts successful-login events only. Demo mode uses simulated coordinates. Live mode requires `MG_GEOIP_URL` to point to an HTTPS batch GeoIP service that accepts a JSON array of `{ "query": "IP" }` objects and returns an array with country, city and latitude/longitude fields. IP reputation uses `MG_IP_REPUTATION_URL` (defaults to `https://api.ipapi.is/?q=`). These services receive the IP addresses being checked. The Telegram node requires the MedicareGuard Telegram credential; a Telegram delivery failure is recorded while the approval path continues. After alerting, the workflow waits 70 seconds for an administrator decision in the SOC frontend; it only requests revocation of the specific suspicious session if approved. Rejected or expired requests do not revoke any session.
 
@@ -179,7 +197,10 @@ The check never prints the token or app password. A successful run reports the T
 | `MG_N8N_UI_URL` | URL giao diện n8n được liên kết trong cảnh báo chờ duyệt, mặc định `http://localhost:5678` |
 | `MG_N8N_WEBHOOK_TOKEN` | Token tùy chọn gửi kèm khi backend gọi webhook `/webhook/mg-block-ip` |
 | `MG_AUTO_BLOCK_ALLOWLIST` | Danh sách IP/CIDR (phân tách bằng dấu phẩy) không bao giờ bị tự động chặn |
-| `GROQ_API_KEY` | Tạo credential Groq cần cho bước AI phân tích danh tính |
+| `GROQ_API_KEY` | Tạo credential Groq cần cho bước AI phân tích; nếu trống, workflow dùng OpenAI/Gemini nếu có rồi fallback database |
+| `GROQ_MODEL` | Model Groq cho n8n, mặc định `openai/gpt-oss-120b` |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` / `OPENAI_BASE_URL` | Provider OpenAI tùy chọn cho AI workflows, mặc định `gpt-4o-mini` và `https://api.openai.com/v1` |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` / `GEMINI_BASE_URL` | Provider Gemini tùy chọn cho AI workflows, mặc định `gemini-2.0-flash` và `https://generativelanguage.googleapis.com/v1beta` |
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token from `@BotFather` |
 | `TELEGRAM_CHAT_ID` | Personal chat or SOC group that receives the phone push |
 | `MG_SMTP_HOST` / `MG_SMTP_PORT` / `MG_SMTP_SECURE` | SMTP server, default Gmail `smtp.gmail.com:465` with SSL |
@@ -207,12 +228,18 @@ curl -X POST -H "Authorization: Bearer $TOKEN" \
 curl -X POST -H "Authorization: Bearer $TOKEN" \
   http://localhost:4000/api/automation/workflows/live-attack-monitor/run
 
+# Dispatch an AI workflow (runs through n8n and records ai_audit_logs)
+curl -X POST -H "Authorization: Bearer $TOKEN" \
+  http://localhost:4000/api/automation/workflows/ai-chat-analyst/run
+curl -X POST -H "Authorization: Bearer $TOKEN" \
+  http://localhost:4000/api/automation/workflows/ai-incident-summarizer/run
+
 # Inspect finalized executions
 curl -H "Authorization: Bearer $TOKEN" \
   "http://localhost:4000/api/automation/executions?limit=10"
 ```
 
-A healthy run returns `202 dispatched`, then transitions to `success` with the workflow `nodeCount` from `manifest.json` (20–24 for scenario flows, 22 for the monitor, 17 for e-commerce fraud, 14 for fraud confirmation, 11 for blocked-IP notification, 7 for AI chat). When both notification channels are configured, the same run also sends a Telegram message and a Gmail email.
+A healthy run returns `202 dispatched`, then transitions to `success` with the workflow `nodeCount` from `manifest.json` (20–24 for scenario/monitor flows, 17 for e-commerce fraud, 14 for fraud confirmation, 11 for blocked-IP notification, 22 for both AI chat and AI incident summarizer; **239 executable nodes across 12 workflows**). When both notification channels are configured, the same run also sends a Telegram message and a Gmail email.
 
 ## Credentials
 

@@ -24,6 +24,7 @@ const errorHandler = (error, req, res, _next) => {
 
   res.status(status).json({
     error: message,
+    ...(error.code ? { code: error.code } : {}),
     ...(error.details ? { details: error.details } : {}),
     ...(process.env.NODE_ENV !== "production" && status >= 500 ? { stack: error.stack } : {}),
   });

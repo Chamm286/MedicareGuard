@@ -31,10 +31,37 @@ const config = {
   openai: {
     apiKey: process.env.OPENAI_API_KEY || "",
     model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+    baseUrl: (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, ""),
   },
   gemini: {
     apiKey: process.env.GEMINI_API_KEY || "",
     model: process.env.GEMINI_MODEL || "gemini-2.0-flash",
+    baseUrl: (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, ""),
+  },
+  groq: {
+    apiKey: process.env.GROQ_API_KEY || "",
+    model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+    baseUrl: (process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, ""),
+  },
+  ollama: {
+    baseUrl: (process.env.OLLAMA_BASE_URL || process.env.LLM_OLLAMA_BASE_URL || "").replace(/\/+$/, ""),
+    model: process.env.OLLAMA_MODEL || "llama3.1",
+  },
+  llm: {
+    provider: (process.env.LLM_PROVIDER || "auto").trim().toLowerCase(),
+    maxTokens: Number(process.env.AI_MAX_TOKENS || 700),
+    temperature: Number.isFinite(Number(process.env.AI_TEMPERATURE)) ? Number(process.env.AI_TEMPERATURE) : 0.2,
+    timeoutMs: Number(process.env.AI_TIMEOUT_MS || 12000),
+    retries: Math.max(0, Math.min(4, Number(process.env.AI_RETRIES ?? 1))),
+    historyLimit: 10,
+    circuitBreaker: {
+      threshold: Math.max(1, Number(process.env.AI_CIRCUIT_THRESHOLD || 3)),
+      resetMs: Math.max(1000, Number(process.env.AI_CIRCUIT_RESET_MS || 60000)),
+    },
+    rateLimit: {
+      windowMs: Math.max(1000, Number(process.env.AI_RATE_LIMIT_WINDOW_MS || 10 * 60 * 1000)),
+      max: Math.max(1, Number(process.env.AI_RATE_LIMIT_MAX || 30)),
+    },
   },
   n8n: {
     aiChatUrl: process.env.N8N_AI_CHAT_URL || "",

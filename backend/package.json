@@ -14,6 +14,9 @@
     "seed": "node scripts/seed.js",
     "seed:reset": "node scripts/seed.js --reset",
     "test": "node scripts/smoke-test.js",
+    "test:ai": "node --test test/*.test.js",
+    "test:unit": "node --test test/guardrails.test.js test/retriever.test.js",
+    "ai:eval": "node scripts/ai-eval.js",
     "token:n8n": "node scripts/mint-service-token.js",
     "test:security": "node scripts/security-test.js"
   },

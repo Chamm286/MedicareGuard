@@ -92,6 +92,16 @@ const sampleEntity = async (workflowId) => {
     );
     return result.rows[0]?.id || null;
   }
+  if (workflowId === "ai-incident-summarizer") {
+    const result = await query(
+      `SELECT id FROM incidents
+       ORDER BY CASE WHEN status NOT IN ('resolved','closed') THEN 0 ELSE 1 END,
+                CASE WHEN severity = 'critical' THEN 0 WHEN severity = 'high' THEN 1 ELSE 2 END,
+                detected_at DESC
+       LIMIT 1`,
+    );
+    return result.rows[0]?.id || null;
+  }
   if (workflowId === "mg-block-ip") {
     const result = await query("SELECT source_ip FROM firewall_rules WHERE source_ip IS NOT NULL AND action = 'deny' ORDER BY created_at DESC LIMIT 1");
     return result.rows[0]?.source_ip || "203.0.113.66";
@@ -715,6 +725,9 @@ router.post(
       payload.message = "Tóm tắt tình hình SOC hiện tại và các kẻ tấn công nổi bật";
       payload.conversationId = null;
     }
+    if (workflow.id === "ai-incident-summarizer") {
+      payload.incidentId = entityId;
+    }
     if (workflow.id === "mg-block-ip") {
       payload.ip = entityId;
       payload.reason = "Chạy thử thông báo chặn IP từ SOC console";
@@ -747,7 +760,8 @@ router.post(
         headers.Authorization = `Bearer ${process.env.MG_API_TOKEN}`;
       }
       const configuredAiTimeout = Number(process.env.N8N_AI_CHAT_TIMEOUT_MS);
-      const dispatchTimeoutMs = workflow.id === "ai-chat-analyst"
+      const aiWorkflow = workflow.id === "ai-chat-analyst" || workflow.id === "ai-incident-summarizer";
+      const dispatchTimeoutMs = aiWorkflow
         ? Math.max(5000, Number.isFinite(configuredAiTimeout) && configuredAiTimeout > 0 ? configuredAiTimeout : 15000)
         : 2500;
       const response = await fetch(`${n8nBaseUrl()}${workflow.webhook}`, {

@@ -227,7 +227,8 @@ const run = async () => {
     "compliance-evidence": 22,
     "ecommerce-fraud-response": 17,
     "live-attack-monitor": 22,
-    "ai-chat-analyst": 7,
+    "ai-chat-analyst": 22,
+    "ai-incident-summarizer": 22,
     "identity-attack": 23,
     "impossible-travel": 24,
     "fraud-confirmed-response": 14,
@@ -235,9 +236,9 @@ const run = async () => {
   };
   const actualNodes = Object.fromEntries(suite.map((workflow) => [workflow.id, workflow.nodeCount]));
   results.push({
-    name: "automation suite exposes 11 workflows",
+    name: "automation suite exposes 12 workflows",
     status: suiteResponse.status,
-    ok: suiteResponse.ok && suite.length === 11 && suiteSummary.active === enabledWorkflowCount,
+    ok: suiteResponse.ok && suite.length === 12 && suiteSummary.active === enabledWorkflowCount,
   });
   const identityWorkflow = suite.find((workflow) => workflow.id === "identity-attack");
   results.push({
@@ -246,9 +247,9 @@ const run = async () => {
     ok: Boolean(identityWorkflow && identityWorkflow.name === "Phát hiện tấn công danh tính" && identityWorkflow.integrations.includes("Groq AI")),
   });
   results.push({
-    name: "automation suite totals 202 nodes",
+    name: "automation suite totals 239 nodes",
     status: suiteResponse.status,
-    ok: suiteResponse.ok && suiteSummary.nodes === 202,
+    ok: suiteResponse.ok && suiteSummary.nodes === 239,
   });
   results.push({
     name: "automation node counts match the compact design",
@@ -256,10 +257,10 @@ const run = async () => {
     ok: suiteResponse.ok && Object.entries(expectedNodes).every(([id, count]) => actualNodes[id] === count),
   });
   results.push({
-    name: "all 11 workflows use Groq AI analysis nodes",
+    name: "all 12 workflows use Groq AI analysis nodes",
     status: suiteResponse.status,
     ok: suiteResponse.ok
-      && suite.length === 11
+      && suite.length === 12
       && suite.every((workflow) => Array.isArray(workflow.integrations) && workflow.integrations.includes("Groq AI")),
   });
   results.push({
