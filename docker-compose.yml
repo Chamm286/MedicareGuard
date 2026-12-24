@@ -72,6 +72,15 @@ services:
       SEPAY_BANK_CODE: ${SEPAY_BANK_CODE:-}
       SEPAY_ACCOUNT_NAME: ${SEPAY_ACCOUNT_NAME:-Medicare Store}
       SEPAY_WEBHOOK_SECRET: ${SEPAY_WEBHOOK_SECRET:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      AWS_REGION: ${AWS_REGION:-ap-southeast-1}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-ap-southeast-1}
+      DOCKER_SOCKET: ${DOCKER_SOCKET:-/var/run/docker.sock}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    userns_mode: host
     ports:
       - "4000:4000"
     depends_on:
