@@ -40,7 +40,7 @@ const insert = async (table, columns, rows) => {
 const TABLES = [
   "store_security_events", "store_payments", "store_reviews", "store_order_items", "store_orders", "store_cart_items",
   "store_carts", "store_coupons", "store_products", "store_customers",
-  "ai_messages", "ai_conversations", "integrations", "reports", "knowledge_base", "tickets", "settings", "tags",
+  "ai_feedback", "ai_audit_logs", "ai_messages", "ai_conversations", "integrations", "reports", "knowledge_base", "tickets", "settings", "tags",
   "comments", "vendors", "policies", "risk_assessments", "compliance_controls", "phishing_campaigns", "email_events",
   "data_sources", "network_flows", "devices", "agents", "monitors", "metrics", "notifications", "audit_logs",
   "activity_logs", "findings", "scans", "remediations", "cases", "threat_intel", "detection_rules", "playbooks",
@@ -1066,10 +1066,168 @@ const seed = async () => {
     ].map(([event_type, severity, ip_address, country, country_code, order_id, risk_score, metadata, created_at]) => ({ event_type, severity, ip_address, country, country_code, order_id, risk_score, metadata, created_at })),
   );
 
+  const crypto = require("node:crypto");
+  const alertCitation = alerts[0]
+    ? { table: "alerts", id: alerts[0].id, snippet: `${alerts[0].title} (${alerts[0].severity}/${alerts[0].status})`, timestamp: iso(alerts[0].detected_at) }
+    : null;
+  const incidentCitation = incidents[0]
+    ? { table: "incidents", id: incidents[0].id, snippet: `${incidents[0].incident_key || "INC"} — ${incidents[0].title}`, timestamp: iso(incidents[0].detected_at) }
+    : null;
+  const assetCitation = assets[0]
+    ? { table: "assets", id: assets[0].id, snippet: `${assets[0].name} · rủi ro ${assets[0].risk_score}`, timestamp: iso(assets[0].updated_at || assets[0].last_seen) }
+    : null;
+  const demoCitations = [alertCitation, incidentCitation, assetCitation].filter(Boolean);
+
+  const demoConversations = await insert(
+    "ai_conversations",
+    ["user_id", "title", "model", "metadata", "created_at", "updated_at"],
+    [
+      {
+        user_id: userIds[0],
+        title: "Tổng quan an ninh hôm nay",
+        model: "medicareguard-analyst",
+        metadata: JSON.stringify({ seeded: true, demo: true }),
+        created_at: hoursAgo(5),
+        updated_at: hoursAgo(5),
+      },
+      {
+        user_id: userIds[3],
+        title: "Rà soát sự cố đang mở",
+        model: "medicareguard-analyst",
+        metadata: JSON.stringify({ seeded: true, demo: true }),
+        created_at: hoursAgo(26),
+        updated_at: hoursAgo(26),
+      },
+    ],
+  );
+
+  const overviewReply = `**Tổng quan SOC** — ${alerts.filter((a) => a.severity === "critical").length} cảnh báo nghiêm trọng, ${incidents.filter((i) => !["resolved", "closed"].includes(i.status)).length} sự cố đang mở và ${threats.filter((t) => t.status === "active").length} mối đe dọa hoạt động.\n\nƯu tiên: xác minh các cảnh báo nghiêm trọng, cô lập tài sản rủi ro cao và rà soát quy tắc tường lửa.\n\n_Nguồn: database fallback — PostgreSQL trực tiếp._`;
+  const incidentReply = `**Sự cố đang mở** — ${incidents[0]?.incident_key || "INC"} · ${incidents[0]?.title || "Sự cố mẫu"} · mức ${incidents[0]?.severity || "high"} · trạng thái ${incidents[0]?.status || "open"}.\n\nKhuyến nghị: áp dụng containment trong 4 giờ đầu và xác minh nguyên nhân gốc trước khi đóng.\n\n_Nguồn: database fallback — PostgreSQL trực tiếp._`;
+
+  const demoMessages = await insert(
+    "ai_messages",
+    ["conversation_id", "role", "content", "tokens", "metadata", "created_at", "updated_at"],
+    [
+      {
+        conversation_id: demoConversations[0].id,
+        role: "user",
+        content: "Tóm tắt tình hình an ninh hiện tại và đề xuất hành động ưu tiên.",
+        tokens: 18,
+        metadata: JSON.stringify({ seeded: true }),
+        created_at: hoursAgo(5),
+        updated_at: hoursAgo(5),
+      },
+      {
+        conversation_id: demoConversations[0].id,
+        role: "assistant",
+        content: overviewReply,
+        tokens: 96,
+        metadata: JSON.stringify({
+          intent: "overview",
+          provider: "database-fallback",
+          model: "medicareguard-analyst",
+          latencyMs: 48,
+          usage: { prompt_tokens: 280, completion_tokens: 96 },
+          citations: demoCitations,
+          fallback: true,
+          fallbackSource: "database fallback",
+          seeded: true,
+        }),
+        created_at: hoursAgo(5),
+        updated_at: hoursAgo(5),
+      },
+      {
+        conversation_id: demoConversations[1].id,
+        role: "user",
+        content: "Sự cố nào đang mở và cần xử lý trước?",
+        tokens: 14,
+        metadata: JSON.stringify({ seeded: true }),
+        created_at: hoursAgo(26),
+        updated_at: hoursAgo(26),
+      },
+      {
+        conversation_id: demoConversations[1].id,
+        role: "assistant",
+        content: incidentReply,
+        tokens: 72,
+        metadata: JSON.stringify({
+          intent: "incidents",
+          provider: "database-fallback",
+          model: "medicareguard-analyst",
+          latencyMs: 39,
+          usage: { prompt_tokens: 210, completion_tokens: 72 },
+          citations: [incidentCitation, alertCitation].filter(Boolean),
+          fallback: true,
+          fallbackSource: "database fallback",
+          seeded: true,
+        }),
+        created_at: hoursAgo(26),
+        updated_at: hoursAgo(26),
+      },
+    ],
+  );
+
+  await insert(
+    "ai_feedback",
+    ["message_id", "conversation_id", "user_id", "rating", "comment", "created_at", "updated_at"],
+    [
+      {
+        message_id: demoMessages[1].id,
+        conversation_id: demoConversations[0].id,
+        user_id: userIds[0],
+        rating: 5,
+        comment: "Tóm tắt rõ ràng, số liệu khớp với bảng điều khiển.",
+        created_at: hoursAgo(4),
+        updated_at: hoursAgo(4),
+      },
+    ],
+  );
+
+  await insert(
+    "ai_audit_logs",
+    ["conversation_id", "user_id", "prompt_hash", "intent", "provider", "model", "latency_ms", "prompt_tokens", "completion_tokens", "total_tokens", "fallback", "error", "metadata", "created_at", "updated_at"],
+    [
+      {
+        conversation_id: demoConversations[0].id,
+        user_id: userIds[0],
+        prompt_hash: crypto.createHash("sha256").update("Tóm tắt tình hình an ninh hiện tại và đề xuất hành động ưu tiên.").digest("hex"),
+        intent: "overview",
+        provider: "database-fallback",
+        model: "medicareguard-analyst",
+        latency_ms: 48,
+        prompt_tokens: 280,
+        completion_tokens: 96,
+        total_tokens: 376,
+        fallback: true,
+        error: "seeded demo — chưa cấu hình LLM provider",
+        metadata: JSON.stringify({ seeded: true, citations: demoCitations.length }),
+        created_at: hoursAgo(5),
+        updated_at: hoursAgo(5),
+      },
+      {
+        conversation_id: demoConversations[1].id,
+        user_id: userIds[3],
+        prompt_hash: crypto.createHash("sha256").update("Sự cố nào đang mở và cần xử lý trước?").digest("hex"),
+        intent: "incidents",
+        provider: "database-fallback",
+        model: "medicareguard-analyst",
+        latency_ms: 39,
+        prompt_tokens: 210,
+        completion_tokens: 72,
+        total_tokens: 282,
+        fallback: true,
+        error: "seeded demo — chưa cấu hình LLM provider",
+        metadata: JSON.stringify({ seeded: true, citations: 2 }),
+        created_at: hoursAgo(26),
+        updated_at: hoursAgo(26),
+      },
+    ],
+  );
+
   logger.info("Seed completed", {
     roles: roles.length, users: users.length, assets: assets.length, threats: threats.length,
     alerts: alerts.length, incidents: incidents.length, firewallRules: firewallRules.length,
-    reports: reports.length,
+    reports: reports.length, aiConversations: demoConversations.length, aiMessages: demoMessages.length,
   });
 };
 

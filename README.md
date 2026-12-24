@@ -2,12 +2,12 @@
 
 **A full-stack security operations platform for healthcare environments.**
 
-MedicareGuard unifies alert triage, threat intelligence, asset exposure, incident response, firewall policy, compliance evidence and n8n-driven automation in one production-style SOC console. It ships with a 52-table PostgreSQL schema, a 575-endpoint REST API, a 28-route Next.js console and storefront, eleven focused Vietnamese n8n workflows (7–24 nodes each, with Groq AI analysis, safe IP auto-blocking and Telegram + Gmail alerting) and a realistic seeded dataset for demos.
+MedicareGuard unifies alert triage, threat intelligence, asset exposure, incident response, firewall policy, compliance evidence and n8n-driven automation in one production-style SOC console. It ships with a 54-table PostgreSQL schema, a 602-endpoint REST API, a 28-route Next.js console and storefront, twelve focused Vietnamese n8n workflows (11–24 nodes each, with guarded LLM analysis, grounded database fallback, safe IP auto-blocking and Telegram + Gmail alerting) and a realistic seeded dataset for demos.
 
 <p>
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white">
   <img alt="Node.js" src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white">
-  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white">
   <img alt="n8n" src="https://img.shields.io/badge/n8n-2.41-EA4B71?logo=n8n&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white">
   <img alt="License" src="https://img.shields.io/badge/License-MIT-yellow">
@@ -67,12 +67,12 @@ flowchart LR
   end
 
   subgraph Services
-    A["Express API<br/>574 endpoints"]
-    W["n8n 2.41<br/>11 focused workflows"]
+    A["Express API<br/>602 endpoints"]
+    W["n8n 2.41<br/>12 focused workflows"]
   end
 
   subgraph Data
-    P[("PostgreSQL 16<br/>52 tables · 5 views")]
+    P[("PostgreSQL 17<br/>54 tables · 5 views")]
     M["Mailpit<br/>SMTP 1025 · UI 8025"]
   end
 
@@ -95,10 +95,10 @@ flowchart LR
 | --- | --- |
 | Frontend | Next.js 15 App Router, React 19, TypeScript, Tailwind CSS, Recharts, Lucide |
 | Backend | Node.js 20+, Express 4, PostgreSQL (`pg`), JWT, bcrypt, Helmet, rate limiting |
-| Database | PostgreSQL 16 — 52 tables, 5 analytics views, triggers and indexes |
-| Automation | n8n 2.41 — 11 focused workflows (7–24 nodes, Groq AI analysis, safe IP auto-blocking, Telegram + Gmail), Vietnamese labels |
+| Database | PostgreSQL 17 — 54 tables, 5 analytics views, triggers and indexes |
+| Automation | n8n 2.41 — 12 focused workflows (11–24 nodes, guarded LLM analysis with database fallback, safe IP auto-blocking, Telegram + Gmail), Vietnamese labels |
 | Infrastructure | Docker Compose, multi-stage Dockerfiles, nginx reverse proxy |
-| AI | n8n + PostgreSQL grounded analyst, optional OpenAI/Gemini provider |
+| AI | PostgreSQL RAG retriever, Groq/OpenAI/Gemini/Ollama providers with circuit breaker + timeout/retry, guardrails, citations, audit logs, feedback and streaming SSE |
 | Testing | 82-check smoke suite, 21-check store security suite, TypeScript checks, Playwright screenshots |
 
 ## Feature map
@@ -117,7 +117,7 @@ flowchart LR
 | SOAR Automation | Workflow catalogue, node/stage metadata, execution history, enable toggles, manual runs |
 | Medicare Store | Product catalogue, cart, coupons, guest/customer checkout, order tracking, customer accounts, IP/geo capture and fraud scoring |
 | Store Admin | Revenue dashboard, order/risk triage, product CRUD (create/edit/archive), stock and fraud-event operations for admins |
-| AI Analyst | Grounded investigations, suggested prompts, live SOC context, AI insights, conversation history |
+| AI Analyst | Streaming grounded investigations, source citations, provider/model/latency/token usage, dynamic suggested prompts, AI insights, feedback (rating + comment), rename/delete conversation history |
 | Reports | Executive/operational/compliance reports, PDF/CSV/JSON export, scheduled delivery |
 | Users & Roles | RBAC, MFA posture, account status, directory filters, role permissions |
 | Activity Logs | Immutable event stream, audit trail, severity levels, actor/resource/IP attribution |
@@ -207,6 +207,21 @@ MG_SMTP_USER=mailpit
 MG_SMTP_PASSWORD=mailpit
 MG_SMTP_FROM=alerts@medicareguard.io
 MG_ALERT_EMAIL=soc@medicareguard.io
+
+# LLM providers (optional; auto -> Groq -> OpenAI -> Gemini -> Ollama -> PostgreSQL fallback)
+LLM_PROVIDER=auto
+GROQ_API_KEY=
+GROQ_MODEL=openai/gpt-oss-120b
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o-mini
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.0-flash
+OLLAMA_BASE_URL=
+OLLAMA_MODEL=llama3.1
+AI_MAX_TOKENS=700
+AI_TEMPERATURE=0.2
+AI_TIMEOUT_MS=12000
+AI_RETRIES=1
 ```
 
 `NEXT_PUBLIC_API_URL` is embedded at **build time**. After changing it, rebuild the frontend image (`docker compose build --no-cache frontend`) instead of only restarting the container.
@@ -229,7 +244,7 @@ Option A — tunnel created inside DBeaver (recommended):
 - Connection → PostgreSQL
 - Host: `127.0.0.1`, Port: `5433`, Database: `medicareguard`, user `medicare`, password `medicare`
 - SSH tab: enabled, host `3.27.93.119`, port `22`, user `ubuntu`, key `~/.ssh/medicareguard.pem`
-- Test connection → `SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE';` returns `52` (plus 5 views).
+- Test connection → `SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE';` returns `54` (plus 5 views).
 
 Option B — manual tunnel:
 
@@ -238,7 +253,7 @@ ssh -N -L 5434:127.0.0.1:5433 ubuntu@3.27.93.119
 # DBeaver: host 127.0.0.1, port 5434, DB medicareguard, user medicare
 ```
 
-The `public` schema holds 52 base tables + 5 views; n8n keeps its own tables in the `n8n` schema.
+The `public` schema holds 54 base tables + 5 views; n8n keeps its own tables in the `n8n` schema.
 
 Re-deploy after a code or environment change:
 
@@ -278,7 +293,7 @@ make dev
 Useful commands:
 
 ```bash
-make test          # 82-check API smoke suite (574 endpoints)
+make test          # 82-check API smoke suite (602 endpoints)
 cd backend && npm run test:security   # 21-check e-commerce security suite
 make typecheck     # frontend TypeScript check
 make screenshots   # recapture docs/screenshots with Playwright
@@ -388,7 +403,7 @@ curl -s -X POST http://localhost:4000/api/automation/workflows/ransomware-contai
   -H "Authorization: Bearer $TOKEN"
 ```
 
-The API exposes 574 routes covering:
+The API exposes 602 routes covering:
 
 - `auth`, `users`, `roles`, `system`, `search`
 - `alerts`, `incidents`, `threats`, `assets`, `vulnerabilities`, `firewall-rules`
@@ -482,9 +497,10 @@ The Store Admin UI (`/store/admin`) has three tabs: **Tổng quan** (doanh thu 7
 | Phát hiện Di chuyển Bất khả thi | `/webhook/mg-impossible-travel` | So khớp vị trí/thiết bị, Groq AI chấm điểm impossible travel và yêu cầu phê duyệt |
 | Xác nhận Gian lận & Chặn IP | `/webhook/mg-fraud-confirmed` | Admin xác nhận đơn gian lận, Groq AI đánh giá, chặn IP an toàn, gửi thông báo và ghi nhận phản hồi |
 | Thông báo Chặn IP Tự động | `/webhook/mg-block-ip` | Nhận IP bị chặn từ backend, Groq AI tóm tắt rủi ro, gửi Telegram + Gmail và tạo thông báo trong ứng dụng |
-| Chat AI Phân tích SOC | `/webhook/mg-ai-chat` | Trả lời câu hỏi điều tra bằng Groq AI dựa trên ngữ cảnh SOC và dữ liệu PostgreSQL |
+| Chat AI Phân tích SOC | `/webhook/mg-ai-chat` | Guardrail chống prompt injection, đọc ngữ cảnh SOC từ PostgreSQL, trả lời bằng Groq/OpenAI/Gemini với fallback database, trích dẫn `[bảng:id]`, ghi `ai_audit_logs` |
+| AI Incident Summarizer | `/webhook/mg-ai-summarizer` | Tải sự cố + cảnh báo + tài sản + lỗ hổng + kiểm soát từ PostgreSQL, tạo bản tóm tắt tiếng Việt có trích dẫn, ghi `ai_audit_logs`, thông báo Telegram/Gmail/in-app khi critical/high |
 
-Each playbook contains **7–24 executable nodes** (**20** ransomware/phishing, **22** vulnerability/compliance/monitor, **17** e-commerce fraud, **23** identity attack, **24** impossible travel, **14** fraud confirmation, **11** blocked-IP notification, **7** AI chat; **202** executable nodes total) so it stays readable in class and in the n8n canvas, with Vietnamese node labels, Groq AI analysis, safe IP auto-blocking and colour-coded sticky notes. The authoritative node count for import lives in [`n8n/workflows/manifest.json`](n8n/workflows/manifest.json). Every response flow includes **independent Telegram and Gmail branches** — Telegram works with a bot token and chat ID alone, Gmail is optional — and the scheduled **Live Attack Monitor** pushes a phone digest every five minutes. The run is dispatched by the API, enriched through the simulated EDR/identity/sandbox/patch adapters, written to PostgreSQL and finalized back into the console.
+Each playbook contains **11–24 executable nodes** (**20** ransomware/phishing, **22** vulnerability/compliance/monitor, **17** e-commerce fraud, **22** AI chat, **22** AI incident summarizer, **23** identity attack, **24** impossible travel, **14** fraud confirmation, **11** blocked-IP notification; **239** executable nodes total) so it stays readable in class and in the n8n canvas, with Vietnamese node labels, guarded LLM analysis, safe IP auto-blocking and colour-coded sticky notes. The authoritative node count for import lives in [`n8n/workflows/manifest.json`](n8n/workflows/manifest.json). Every response flow includes **independent Telegram and Gmail branches** — Telegram works with a bot token and chat ID alone, Gmail is optional — and the scheduled **Live Attack Monitor** pushes a phone digest every five minutes. The run is dispatched by the API, enriched through the simulated EDR/identity/sandbox/patch adapters, written to PostgreSQL and finalized back into the console.
 
 Setup, credential overrides, environment variables and verification commands are documented in [`n8n/README.md`](n8n/README.md).
 
@@ -623,22 +639,55 @@ Mỗi workflow đều bắt đầu bằng webhook, kiểm tra dữ liệu, tải
 | 🏁 Kết thúc phiên chạy | Finalize execution |
 | 😴 Không có tấn công mới | Nhánh no-op |
 
-### 7. Chat AI phân tích SOC — `/webhook/mg-ai-chat` (7 node)
+### 7. Chat AI phân tích SOC — `/webhook/mg-ai-chat` (22 node)
 
 | Node | Nhiệm vụ |
 | --- | --- |
 | 💬 Webhook Chat AI | Nhận câu hỏi từ backend `/api/ai/chat` |
-| 🔍 Kiểm tra câu hỏi | Chuẩn hóa message, intent, conversationId |
-| 🗄️ Tải ngữ cảnh SOC | Truy vấn PostgreSQL: alerts, incidents, attackers, countries, assets, compliance, firewall |
-| 🤖 Chuyên gia AI Groq / Mô hình chat Groq | Groq AI trả lời câu hỏi điều tra dựa trên ngữ cảnh thực, có fallback từ Database |
-| 🧠 Soạn câu trả lời từ Database | Tạo reply tiếng Việt dựa trên dữ liệu thực |
-| 📤 Trả lời Chat | Trả JSON `{ reply, intent, provider, model, latencyMs }` |
+| 🔍 Kiểm tra câu hỏi | Chuẩn hóa message, intent, conversationId, executionId |
+| 🛡️ Kiểm tra an toàn (Guardrails) | Chặn prompt injection, giới hạn độ dài và che bí mật |
+| ⛔ Prompt bị chặn? / 🚫 Trả lời từ chối | Trả JSON từ chối an toàn khi guardrail phát hiện bất thường |
+| 🗄️ Tải ngữ cảnh SOC (PostgreSQL) | Truy vấn alerts, incidents, attackers, assets, compliance, firewall, store kèm metadata trích dẫn |
+| 🧩 Chuẩn hóa ngữ cảnh & Ý định | Xác định intent và tạo timeline/trích dẫn `[table:id]` |
+| 📝 Dựng Prompt hệ thống | Prompt tiếng Việt vai trò MedicareGuard SOC Analyst, cấm bịa dữ liệu |
+| 🔑 Groq sẵn sàng? / 🤖 Chuyên gia AI Groq / 🧠 Mô hình Groq | Gọi Groq khi có `GROQ_API_KEY` |
+| 🔑 OpenAI sẵn sàng? / 🌐 Gọi OpenAI API | Fallback OpenAI khi có `OPENAI_API_KEY` |
+| 🔑 Gemini sẵn sàng? / 🌐 Gọi Gemini API | Fallback Gemini khi có `GEMINI_API_KEY` |
+| 🧮 Tổng hợp dự phòng từ Database | Trả lời xác định từ dữ liệu PostgreSQL khi không có provider khả dụng |
+| 🧩 Hợp nhất & Kiểm duyệt phản hồi | Chọn phản hồi, xóa secret, giới hạn kích thước, ghi rõ nguồn fallback |
+| 📨 Ghi ai_audit_logs (PostgreSQL) | Lưu prompt hash, provider, model, latency, token usage, fallback/error |
+| 📎 Chốt phản hồi & mã kiểm toán | Gắn `auditLogId`, citations, usage và metadata trả về |
+| 🚨 Ý định nguy hiểm? / 📱 Thông báo Telegram trực ban | Cảnh báo trực ban khi câu hỏi thuộc ý định khẩn cấp |
+| 📤 Trả lời Chat (JSON) | Trả JSON `{ reply, intent, provider, model, latencyMs, citations, usage, suggestions, auditLogId, fallback }` |
+
+### 8. AI Incident Summarizer — `/webhook/mg-ai-summarizer` (22 node)
+
+| Node | Nhiệm vụ |
+| --- | --- |
+| 📥 Webhook Tóm tắt Sự cố | Nhận `incidentId` (UUID) hoặc tự chọn sự cố ưu tiên |
+| 🔍 Kiểm tra dữ liệu | Validate UUID, chuẩn hóa executionId và truy vấn ngữ cảnh |
+| 🗄️ Tải sự cố & bằng chứng (PostgreSQL) | Lấy sự cố + cảnh báo + tài sản + lỗ hổng + kiểm soát tuân thủ |
+| 🧠 Phân tích ngữ cảnh sự cố | Tạo timeline, chấm mức thông báo critical/high, danh sách trích dẫn |
+| 📝 Dựng Prompt tóm tắt sự cố | Prompt tiếng Việt có cấu trúc 6 phần, cấm bịa dữ liệu |
+| 🔑 Groq sẵn sàng? / 🤖 Groq AI — Tóm tắt sự cố / 🧠 Mô hình Groq | Gọi Groq khi có khóa |
+| 🔑 OpenAI sẵn sàng? / 🌐 Gọi OpenAI — Tóm tắt | Fallback OpenAI |
+| 🔑 Gemini sẵn sàng? / 🌐 Gọi Gemini — Tóm tắt | Fallback Gemini |
+| 🧮 Tóm tắt dự phòng từ Database | Tạo bản tóm tắt xác định từ PostgreSQL |
+| 🧩 Hợp nhất & Kiểm duyệt bản tóm tắt | Chọn nguồn, xóa secret, gắn trích dẫn và ghi rõ fallback |
+| 📨 Ghi ai_audit_logs (PostgreSQL) | Ghi prompt hash, provider/model/latency/token usage/error |
+| 📎 Chốt bản tóm tắt & mã kiểm toán | Gắn `auditLogId`, usage, citations |
+| 🚨 Cần thông báo SOC? | Rẽ nhánh thông báo cho sự cố critical/high |
+| 📱 Gửi Telegram trực ban | Gửi bản tóm tắt qua Telegram |
+| 📧 Gửi Gmail báo cáo | Gửi email báo cáo qua SMTP |
+| 🔔 Tạo thông báo trong ứng dụng | Tạo thông báo trong SOC console |
+| 🏁 Ghi nhận hoàn tất (API) | Finalize execution với node count, metrics, provider/fallback |
+| 📤 Trả lời bản tóm tắt (JSON) | Trả JSON tóm tắt đầy đủ cho caller |
 
 Setup, credential overrides, environment variables và verification commands are documented in [`n8n/README.md`](n8n/README.md).
 
 ## Database
 
-`database/schema.sql` defines 52 tables and 5 analytics views, including:
+`database/schema.sql` defines 54 tables and 5 analytics views, including:
 
 - Identity and access: `users`, `roles`, `sessions`, `password_resets`
 - Detection: `alerts`, `alert_comments`, `threats`, `indicators`, `vulnerabilities`
@@ -646,6 +695,7 @@ Setup, credential overrides, environment variables và verification commands are
 - Exposure: `assets`, `asset_vulnerabilities`, `network_flows`, `compliance_controls`
 - Operations: `activity_logs`, `audit_logs`, `reports`, `report_schedules`, `integrations`, `settings`
 - Commerce: `store_customers`, `store_products`, `store_coupons`, `store_carts`, `store_cart_items`, `store_orders`, `store_order_items`, `store_payments`, `store_reviews`, `store_security_events`
+- AI Analyst: `ai_conversations`, `ai_messages`, `ai_feedback`, `ai_audit_logs` — lịch sử hội thoại, đánh giá 1–5 kèm nhận xét và nhật ký kiểm toán prompt hash/provider/model/latency/token usage
 
 Views power the dashboard, severity mix, attack geography, top attackers and firewalls. Every operational table carries indexes for tenantless SOC-scale querying, and triggers maintain `updated_at` timestamps.
 
@@ -660,12 +710,12 @@ Views power the dashboard, severity mix, attack geography, top attackers and fir
 │       ├── middleware/    JWT authentication, RBAC and error handling
 │       ├── routes/        auth, alerts, threats, assets, incidents, reports, AI, automation
 │       └── services/      AI analyst, automation runtime and audit logging
-├── database/schema.sql    52 tables, 5 views, indexes and triggers
+├── database/schema.sql    54 tables, 5 views, indexes and triggers
 ├── frontend/              Next.js 15 App Router console
 │   ├── app/(app)/         dashboard and all operational modules
 │   ├── components/        shell, tables, charts, threat map, command palette
 │   └── lib/               API client, auth, navigation and formatting
-├── n8n/                   11 importable Vietnamese workflows + setup guide
+├── n8n/                   12 importable Vietnamese workflows + setup guide
 ├── nginx/                 reverse proxy for console, API and n8n
 ├── docs/screenshots/      Playwright captures of every module
 ├── docker-compose.yml     PostgreSQL, Mailpit, backend, frontend, n8n and nginx
@@ -681,7 +731,7 @@ Views power the dashboard, severity mix, attack geography, top attackers and fir
 - `.env` is ignored by Git; only `.env.example` is committed.
 - n8n webhooks are optionally protected by a shared header token: set `MG_N8N_WEBHOOK_TOKEN` in both the backend and n8n environments; the backend then sends `Authorization: Bearer <token>` on every dispatch (`dispatchFraudWorkflow`, `dispatchFraudConfirmedWorkflow`, `maybeN8n`). Configure the corresponding Header Auth credential in n8n to enforce it. When unset, dispatch remains backward compatible.
 - Before production: rotate `JWT_SECRET`, `N8N_ENCRYPTION_KEY`, database and n8n passwords, terminate TLS, and replace demo seeded credentials.
-- The AI analyst defaults to deterministic, data-grounded responses. Adding `OPENAI_API_KEY` enables an external model provider, but the platform does not require it.
+- The AI analyst auto-selects configured Groq/OpenAI/Gemini/Ollama providers, redacts secrets, blocks prompt injection, retries failed providers with a circuit breaker and always falls back to deterministic PostgreSQL-grounded responses. External API keys are optional; database fallback is clearly labelled and audit-logged.
 
 ## Testing
 
@@ -690,8 +740,8 @@ cd backend && npm test
 ```
 
 ```
-Endpoints discovered: 574
-Checks: 61/61 passed
+Endpoints discovered: 602
+Checks: 82/82 passed
 ```
 
 Store security suite:
