@@ -1200,6 +1200,37 @@ npx playwright install chromium
 make screenshots
 ```
 
+## Defense Demo, Database Transparency & 15-Workflow PDF
+
+- **Vietnamese 15-Workflow PDF (20 pages A4):** [docs/MedicareGuard-SOC-15-Workflows.pdf](docs/MedicareGuard-SOC-15-Workflows.pdf) — regenerate with `node scripts/generate-workflow-pdf.mjs`.
+- **5–10 Minute Demo Script:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) — pairs with the in-app **Demo Tour** button on the header bar.
+- **Vietnam Timezone (UTC+7):** All UI timestamps and the console clock route through [`frontend/lib/time.ts`](frontend/lib/time.ts) locked to `Asia/Ho_Chi_Minh`.
+
+### Database Storage Location (Live Proof)
+
+| Component | Value |
+|---|---|
+| Engine | PostgreSQL 17 (`postgres:17-alpine`) |
+| Container | `mg-postgres` (volume `pgdata`) |
+| Host Binding | `127.0.0.1:5433` → container `5432` |
+| Database | `medicareguard` |
+| Schemas | `public` (SOC & Store tables), `n8n` (15 workflows / executions), `schema_migrations` |
+| UI Proof Panel | `/settings` (**DB & API Proof** tab) and `/automation` |
+
+Verify directly from terminal:
+
+```bash
+docker compose exec -T postgres psql -U medicare -d medicareguard -c "\dt public.*" -c "SELECT name, active FROM n8n.workflow_entity ORDER BY name;"
+```
+
+### Transparency & Core Endpoints
+
+- `GET /api/health/db` — PostgreSQL connection & latency
+- `GET /api/system/storage` — live database metadata, row counts, table sizes & n8n execution stats
+- `GET /api/system/endpoints` — core endpoints list & total discovered Express routes
+- `GET /api/automation/workflows/:id/database` — per-workflow DB read/write tables & backend API calls
+- Swagger UI: `https://cham164.id.vn/api/docs`
+
 ## Roadmap
 
 - [ ] Multi-tenant workspaces and per-tenant data isolation
