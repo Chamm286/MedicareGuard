@@ -28,6 +28,7 @@ import {
 import { api, runAutomationWorkflow, useApi, type AlertWorkflowsResponse } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { cn, countryFlag, countryName, formatDate, formatNumber, relativeTime, severityDot, titleCase } from "@/lib/utils";
+import { n8nWorkflowUrl } from "@/lib/n8n";
 import { ComplianceGauge } from "@/components/charts";
 import { Markdown } from "@/components/Markdown";
 import { useToast } from "@/components/toast";
@@ -416,7 +417,7 @@ export default function AlertDetailPage() {
                 <p className="mt-1 truncate font-mono text-[8.5px] text-emerald-100/70">execution {workflowRun.executionId}</p>
                 <div className="mt-1.5 flex flex-wrap gap-2">
                   <Link href={`/automation/${workflowRun.workflowId}`} className="underline decoration-dotted hover:text-white">Theo dõi execution</Link>
-                  <a href={workflowRun.n8nUrl || `https://n8n.cham164.id.vn/workflow/${workflowRun.workflowId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline decoration-dotted hover:text-white">n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
+                  <a href={workflowRun.n8nUrl || n8nWorkflowUrl(workflowRun.workflowId)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline decoration-dotted hover:text-white">n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
                 </div>
               </div>
             )}

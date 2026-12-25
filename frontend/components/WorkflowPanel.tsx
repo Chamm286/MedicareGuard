@@ -25,10 +25,9 @@ import {
 } from "@/lib/api";
 import { cn, titleCase } from "@/lib/utils";
 import { formatDurationMs, formatVNDateTimeShort, formatVNAgo } from "@/lib/time";
+import { n8nExecutionUrl, n8nWorkflowUrl } from "@/lib/n8n";
 import { useToast } from "./toast";
 import { Badge, Button, Card, Skeleton } from "./ui";
-
-const N8N_UI = "https://n8n.cham164.id.vn";
 
 const STATUS_TONE: Record<string, string> = {
   success: "low",
@@ -89,7 +88,7 @@ export function WorkflowPanel({
 
   const wf = detail.data?.data;
   const latestExec = executions.data?.data?.[0] || wf?.executions?.[0] || null;
-  const n8nUrl = wf?.n8nUrl || `${N8N_UI}/workflow/${workflowId}`;
+  const n8nUrl = wf?.n8nUrl || n8nWorkflowUrl(workflowId);
   const dbInfo = storage.data?.data;
 
   const runNow = async () => {
@@ -220,7 +219,7 @@ export function WorkflowPanel({
               <span>{formatDurationMs(lastRun.durationMs)}</span>
             </div>
             <a
-              href={`${N8N_UI}/workflow/${workflowId}/executions/${encodeURIComponent(lastRun.executionId)}`}
+              href={n8nExecutionUrl(workflowId, lastRun.executionId)}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-[10px] font-medium text-cyan-300 hover:underline"

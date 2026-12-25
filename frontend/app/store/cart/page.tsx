@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Loader2, Minus, Plus, ShieldCheck, ShoppingBag, Tag, Trash2 } from "lucide-react";
+import { ArrowRight, Loader2, Minus, Plus, ShieldCheck, ShoppingBag, Tag, Trash2, Truck } from "lucide-react";
 import { useToast } from "@/components/toast";
 import { formatVnd, useStoreCart } from "@/lib/store";
 
@@ -58,7 +58,10 @@ export default function CartPage() {
   }
 
   const items = cart?.items || [];
-  const shipping = (cart?.subtotal || 0) >= 500000 ? 0 : 30000;
+  const freeShippingThreshold = 500000;
+  const freeShippingRemaining = Math.max(0, freeShippingThreshold - (cart?.subtotal || 0));
+  const freeShippingProgress = Math.min(100, Math.round(((cart?.subtotal || 0) / freeShippingThreshold) * 100));
+  const shipping = (cart?.subtotal || 0) >= freeShippingThreshold ? 0 : 30000;
   const tax = Math.round((cart?.total || 0) * 0.08);
 
   return (
@@ -113,6 +116,19 @@ export default function CartPage() {
           <aside className="space-y-4">
             <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
               <h2 className="font-display text-base font-bold text-slate-900">Tóm tắt đơn hàng</h2>
+              <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50/70 p-3">
+                <p className="flex items-start gap-2 text-[11px] font-semibold leading-relaxed text-blue-800">
+                  <Truck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600" />
+                  {freeShippingRemaining > 0 ? (
+                    <span>Mua thêm <span className="font-bold text-blue-700">{formatVnd(freeShippingRemaining)}</span> để được miễn phí giao hàng</span>
+                  ) : (
+                    <span>Đơn hàng đã được miễn phí giao hàng</span>
+                  )}
+                </p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-blue-100">
+                  <div className="h-full rounded-full bg-blue-600 transition-all duration-500" style={{ width: `${freeShippingProgress}%` }} />
+                </div>
+              </div>
               <div className="mt-4 space-y-2.5 text-sm">
                 <div className="flex justify-between text-slate-600"><span>Tạm tính ({cart?.itemCount} sản phẩm)</span><span className="font-medium">{formatVnd(cart?.subtotal)}</span></div>
                 <div className="flex justify-between text-slate-600"><span>Giảm giá</span><span className={cart?.discount ? "font-semibold text-emerald-600" : ""}>-{formatVnd(cart?.discount)}</span></div>

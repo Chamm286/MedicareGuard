@@ -188,7 +188,20 @@ export default function CheckoutPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <Link href="/store/cart" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-blue-700"><ArrowLeft className="h-4 w-4" /> Quay lại giỏ hàng</Link>
-      <div className="mt-4 grid gap-6 lg:grid-cols-[1.5fr_0.9fr]">
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-600">Thanh toán</p>
+          <h1 className="mt-1 font-display text-2xl font-bold text-slate-900 sm:text-3xl">Hoàn tất đơn hàng</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+          <span className="inline-flex items-center gap-1 text-emerald-600"><CheckCircle2 className="h-3.5 w-3.5" /> Giỏ hàng</span>
+          <span className="text-slate-300">/</span>
+          <span className="rounded-full bg-blue-50 px-2.5 py-1 text-blue-700">Thông tin &amp; thanh toán</span>
+          <span className="text-slate-300">/</span>
+          <span className="text-slate-400">Hoàn tất</span>
+        </div>
+      </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_0.9fr]">
         <form onSubmit={submit} className="space-y-4">
           <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="flex items-center gap-2 font-display text-base font-bold text-slate-900"><MapPin className="h-4 w-4 text-blue-600" /> Thông tin giao hàng</h2>

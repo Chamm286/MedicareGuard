@@ -22,7 +22,7 @@ try {
   if (productCount < 6) throw new Error(`Only ${productCount} products rendered`);
   await page.screenshot({ path: path.join(OUT, "store-home.png"), fullPage: true });
 
-  await page.locator('button[aria-label^="Thêm"]').first().click();
+  await page.locator('button[aria-label^="Thêm"]:not([disabled])').first().click();
   await sleep(1200);
   const cartBadge = await page.locator('a[href="/store/cart"] span').first().textContent();
   if (!cartBadge || Number(cartBadge) < 1) throw new Error("Cart badge did not update");

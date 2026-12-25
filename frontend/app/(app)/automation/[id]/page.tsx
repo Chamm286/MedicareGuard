@@ -41,11 +41,12 @@ import {
   type WorkflowNode,
 } from "@/lib/api";
 import { cn, formatDate, relativeTime, titleCase } from "@/lib/utils";
+import { n8nExecutionUrl, n8nWorkflowUrl } from "@/lib/n8n";
 import { useToast } from "@/components/toast";
 import { Badge, Button, Card, ErrorState, PageHeader, Skeleton } from "@/components/ui";
 
-const N8N = "https://n8n.cham164.id.vn";
-
+const executionUrl = (workflowId: string, executionId?: string | null) =>
+  executionId ? n8nExecutionUrl(workflowId, executionId) : null;
 const STATUS_TONE: Record<string, string> = {
   success: "low",
   dispatched: "low",
@@ -87,9 +88,6 @@ const nodeIcon = (node: any) => {
   if (type.includes("wait") || type.includes("schedule")) return Timer;
   return Activity;
 };
-
-const executionUrl = (workflowId: string, executionId?: string | null) =>
-  executionId ? `${N8N}/workflow/${workflowId}/executions/${encodeURIComponent(executionId)}` : null;
 
 export default function AutomationWorkflowDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -154,7 +152,7 @@ export default function AutomationWorkflowDetailPage() {
     );
   }
 
-  const n8nUrl = workflow.n8nUrl || workflow.n8n_url || `${N8N}/workflow/${workflowId}`;
+  const n8nUrl = workflow.n8nUrl || workflow.n8n_url || n8nWorkflowUrl(workflowId);
   const lastExecution = executions[0];
   const successCount = executions.filter((run) => ["success", "dispatched"].includes(run.status)).length;
   const failedCount = executions.filter((run) => run.status === "failed").length;
