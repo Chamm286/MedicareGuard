@@ -93,9 +93,16 @@ export default function ProductPage() {
             <span className={cn("rounded-full border px-2.5 py-1 text-[10px] font-semibold", product.stock > 0 ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700")}>{product.stock > 0 ? `Còn ${product.stock} sản phẩm` : "Hết hàng"}</span>
           </div>
 
-          <div className="mt-5 flex items-end gap-3">
-            <p className="font-display text-4xl font-bold text-slate-900">{formatVnd(product.effective_price)}</p>
-            {product.sale_price && <p className="pb-1 text-sm text-slate-400 line-through">{formatVnd(product.price)}</p>}
+          <div className="mt-5 flex flex-wrap items-end gap-3">
+            <p className="font-display text-4xl font-extrabold tracking-tight text-blue-700">{formatVnd(product.effective_price)}</p>
+            {product.sale_price && (
+              <>
+                <p className="pb-1 text-sm text-slate-400 line-through">{formatVnd(product.price)}</p>
+                <span className="mb-1 rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-600">
+                  Tiết kiệm {formatVnd(product.price - product.sale_price)}
+                </span>
+              </>
+            )}
           </div>
 
           <p className="mt-5 text-sm leading-relaxed text-slate-600">{product.description || "Sản phẩm thiết bị y tế được Medicare Store phân phối chính hãng."}</p>
@@ -125,7 +132,11 @@ export default function ProductPage() {
               </button>
               <button onClick={() => add(true)} disabled={adding || product.stock <= 0} className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-500 text-sm font-semibold text-white shadow-lg shadow-blue-500/25 transition hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-50">Mua ngay</button>
             </div>
-            <p className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-500"><ShieldCheck className="h-3.5 w-3.5 text-cyan-600" /> Giao dịch được chấm điểm rủi ro và bảo vệ bởi MedicareGuard SOC.</p>
+            <div className="mt-4 space-y-2 rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 text-[11px] leading-relaxed text-slate-600">
+              <p className="flex items-start gap-2"><Truck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600" /> Giao hàng 2–4 ngày · Miễn phí cho đơn từ 500.000 ₫</p>
+              <p className="flex items-start gap-2"><BadgeCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" /> Hàng chính hãng · Hỗ trợ đổi trả trong 7 ngày</p>
+              <p className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-600" /> Giao dịch được chấm điểm rủi ro và bảo vệ bởi MedicareGuard SOC.</p>
+            </div>
           </div>
         </div>
       </div>

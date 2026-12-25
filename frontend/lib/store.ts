@@ -181,6 +181,15 @@ export const ensureCart = async (): Promise<Cart> => {
 export const formatVnd = (value: number | string | null | undefined) =>
   `${Math.round(Number(value || 0)).toLocaleString("vi-VN")} ₫`;
 
+export const STORE_CATEGORIES = [
+  { name: "Thiết bị đo", description: "Huyết áp, đường huyết, SpO2" },
+  { name: "Thiết bị hỗ trợ", description: "Xe lăn, ghế y tế, massage" },
+  { name: "Sức khỏe hô hấp", description: "Máy xông mũi, khí dung" },
+  { name: "Vật tư y tế", description: "Khẩu trang, sát khuẩn" },
+  { name: "Thực phẩm bổ sung", description: "Vitamin & khoáng chất" },
+  { name: "Chăm sóc vết thương", description: "Băng gạc vô trùng" },
+] as const;
+
 export const formatStoreDate = (value?: string | null) =>
   value ? formatVNDateTime(value) : "—";
 

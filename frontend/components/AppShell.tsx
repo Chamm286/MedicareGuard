@@ -31,6 +31,7 @@ import { ROLE_META, allowedRolesForPath, canAccessPath, canAccessRoles, normaliz
 import { navGroups, pageTitles } from "@/lib/nav";
 import { cn, firstName, relativeTime, titleCase } from "@/lib/utils";
 import { formatVNTime } from "@/lib/time";
+import { N8N_UI_URL } from "@/lib/n8n";
 import { Avatar, Button } from "./ui";
 import { CommandPalette } from "./CommandPalette";
 import { DemoTour, DemoTourButton } from "./DemoTour";
@@ -540,7 +541,7 @@ function ShellInner({ children }: { children: ReactNode }) {
           </div>
         </footer>
         <a
-          href="https://n8n.cham164.id.vn"
+          href={N8N_UI_URL}
           target="_blank"
           rel="noreferrer"
           className="fixed bottom-4 right-4 z-30 hidden items-center gap-1.5 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-3 py-1.5 text-[10px] font-medium text-cyan-200 shadow-lg backdrop-blur-xl transition hover:bg-cyan-500/20 sm:flex"

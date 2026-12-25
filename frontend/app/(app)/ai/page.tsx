@@ -29,6 +29,7 @@ import {
 import { api, apiStream, ApiError, useApi, type AutomationWorkflowDetail } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { cn, formatNumber, relativeTime, titleCase } from "@/lib/utils";
+import { n8nExecutionUrl, n8nWorkflowUrl } from "@/lib/n8n";
 import { Markdown } from "@/components/Markdown";
 import { useToast } from "@/components/toast";
 import { Avatar, Badge, Button, Card, PageHeader, Skeleton } from "@/components/ui";
@@ -79,14 +80,10 @@ const citationInfo = (table: string) => CITATIONS[table] || { label: table, href
 
 const SEVERITY_ICONS: Record<string, any> = { critical: AlertTriangle, high: TrendingUp, medium: Activity, low: ShieldCheck };
 
-const N8N_UI = "https://n8n.cham164.id.vn";
-
 function WorkflowServingCard({ workflow, loading, lastExecutionId }: { workflow?: AutomationWorkflowDetail; loading: boolean; lastExecutionId?: string | null }) {
   const latest = workflow?.executions?.[0];
   const executionId = lastExecutionId || latest?.executionId || latest?.id || null;
-  const executionHref = workflow?.id
-    ? `${N8N_UI}/workflow/${workflow.id}${executionId ? `/executions/${encodeURIComponent(executionId)}` : ""}`
-    : null;
+  const executionHref = workflow?.id ? n8nExecutionUrl(workflow.id, executionId) : null;
   return (
     <Card className="overflow-hidden border-brand-400/20">
       <div className="relative p-3.5">
@@ -151,7 +148,7 @@ function WorkflowServingCard({ workflow, loading, lastExecutionId }: { workflow?
 
               <div className="mt-2 flex flex-wrap items-center gap-2 text-[9px]">
                 <Link href="/automation/ai-chat-analyst" className="font-medium text-brand-200 transition hover:text-brand-100">Chi tiết workflow & lịch sử →</Link>
-                <a href={`${N8N_UI}/workflow/ai-chat-analyst`} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-cyan-300/80 transition hover:text-cyan-200">n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
+                <a href={n8nWorkflowUrl("ai-chat-analyst")} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-cyan-300/80 transition hover:text-cyan-200">n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
               </div>
             </>
           )}
@@ -613,7 +610,7 @@ export default function AIAnalystPage() {
                                 {meta.intent && <Badge tone="info">{titleCase(String(meta.intent))}</Badge>}
                                 {meta.fallback && <span className="text-[8.5px] text-medium">nguồn: database fallback</span>}
                                 {meta.executionId && (
-                                  <a href={meta.n8nUrl || `${N8N_UI}/workflow/${meta.workflowId || "ai-chat-analyst"}/executions/${encodeURIComponent(meta.executionId)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-cyan-400/25 bg-cyan-500/10 px-1.5 py-0.5 text-[8.5px] font-medium text-cyan-200 transition hover:bg-cyan-500/20">
+                                  <a href={meta.n8nUrl || n8nExecutionUrl(meta.workflowId || "ai-chat-analyst", meta.executionId)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-cyan-400/25 bg-cyan-500/10 px-1.5 py-0.5 text-[8.5px] font-medium text-cyan-200 transition hover:bg-cyan-500/20">
                                     <ExternalLink className="h-2.5 w-2.5" /> Xem execution trong n8n
                                   </a>
                                 )}

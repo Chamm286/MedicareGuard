@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Download, ExternalLink, Flame, FlaskConical, Play, Plus, RefreshCw, ShieldCheck, Workflow, Zap } from "lucide-react";
 import { api, apiDownload, buildQuery, runAutomationWorkflow, useApi, useDebounced } from "@/lib/api";
 import { cn, formatNumber, relativeTime, titleCase } from "@/lib/utils";
+import { n8nExecutionUrl, n8nWorkflowUrl } from "@/lib/n8n";
 import { DataTable, type Column } from "@/components/DataTable";
 import { useToast } from "@/components/toast";
 import {
@@ -223,7 +224,7 @@ export default function FirewallPage() {
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-[9px]">
                   <code className="rounded-md border border-white/[0.06] bg-black/20 px-2 py-1 font-mono text-[8.5px] text-cyan-200/70">/webhook/mg-block-ip</code>
                   <Link href="/automation/mg-block-ip" className="font-medium text-brand-200 hover:underline">Chi tiết workflow →</Link>
-                  <a href="https://n8n.cham164.id.vn/workflow/mg-block-ip" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-cyan-300/80 hover:text-cyan-200">n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
+                  <a href={n8nWorkflowUrl("mg-block-ip")} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-cyan-300/80 hover:text-cyan-200">n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
                 </div>
               </div>
             </div>
@@ -240,7 +241,7 @@ export default function FirewallPage() {
               <p className="mt-1 truncate font-mono text-[8.5px] text-emerald-100/70">executionId: {blockResult.executionId}</p>
               <div className="mt-1.5 flex flex-wrap gap-3 text-[9.5px]">
                 <Link href="/automation/mg-block-ip" className="underline decoration-dotted hover:text-white">Theo dõi execution trong MedicareGuard →</Link>
-                <a href={`https://n8n.cham164.id.vn/workflow/mg-block-ip/executions/${blockResult.executionId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline decoration-dotted hover:text-white">Xem execution trong n8n <ExternalLink className="h-2.5 w-2.5" /></a>
+                <a href={n8nExecutionUrl("mg-block-ip", blockResult.executionId)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline decoration-dotted hover:text-white">Xem execution trong n8n <ExternalLink className="h-2.5 w-2.5" /></a>
                 <button type="button" onClick={() => setBlockResult(null)} className="ml-auto text-slate-500 hover:text-slate-200">Đóng</button>
               </div>
             </div>

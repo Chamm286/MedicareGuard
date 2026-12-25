@@ -25,6 +25,7 @@ import {
 import { api, runAutomationWorkflow, useApi } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { cn, formatDate, relativeTime, timeUntil, titleCase } from "@/lib/utils";
+import { n8nExecutionUrl, n8nWorkflowUrl } from "@/lib/n8n";
 import { DataTable, type Column } from "@/components/DataTable";
 import { useToast } from "@/components/toast";
 import {
@@ -378,7 +379,7 @@ export default function IncidentDetailPage() {
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     <Button size="sm" variant="primary" icon={Play} loading={runningAgent === agent.id} disabled={Boolean(runningAgent) || !canWrite} onClick={() => runAgentWorkflow(agent)}>{agent.name === "AI Summarizer" ? "Tóm tắt ngay" : "Chạy phân loại"}</Button>
                     <Link href={`/automation/${agent.id}`} className="rounded-lg border border-white/[0.08] px-2 py-1.5 text-[9px] font-medium text-slate-400 transition hover:border-brand-400/30 hover:text-brand-200">Workflow</Link>
-                    <a href={`https://n8n.cham164.id.vn/workflow/${agent.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/20 px-2 py-1.5 text-[9px] font-medium text-cyan-300/80 transition hover:bg-cyan-500/10">n8n <ExternalLink className="h-2.5 w-2.5" /></a>
+                    <a href={n8nWorkflowUrl(agent.id)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/20 px-2 py-1.5 text-[9px] font-medium text-cyan-300/80 transition hover:bg-cyan-500/10">n8n <ExternalLink className="h-2.5 w-2.5" /></a>
                   </div>
                 </div>
               ))}
@@ -389,7 +390,7 @@ export default function IncidentDetailPage() {
                 <p className="mt-1 truncate font-mono text-[8.5px] text-emerald-100/70">executionId: {agentRun.executionId}</p>
                 <div className="mt-1.5 flex flex-wrap gap-2">
                   <Link href={`/automation/${agentRun.workflowId}`} className="underline decoration-dotted hover:text-white">Theo dõi execution →</Link>
-                  <a href={`https://n8n.cham164.id.vn/workflow/${agentRun.workflowId}/executions/${agentRun.executionId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline decoration-dotted hover:text-white">Xem execution trong n8n <ExternalLink className="h-2.5 w-2.5" /></a>
+                  <a href={n8nExecutionUrl(agentRun.workflowId, agentRun.executionId)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline decoration-dotted hover:text-white">Xem execution trong n8n <ExternalLink className="h-2.5 w-2.5" /></a>
                 </div>
               </div>
             )}

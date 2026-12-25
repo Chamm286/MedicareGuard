@@ -40,6 +40,7 @@ import { useToast } from "@/components/toast";
 import { cn } from "@/lib/utils";
 import { formatStoreDate, formatVnd, orderStatusLabel } from "@/lib/store";
 import { formatVN } from "@/lib/time";
+import { n8nExecutionUrl, n8nWorkflowUrl } from "@/lib/n8n";
 
 type Stats = {
   products: number;
@@ -671,7 +672,7 @@ export default function StoreAdminPage() {
                       {runningFlow === flow.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />} Chạy{selectedId ? " cho đơn này" : ""}
                     </button>
                     <Link href={`/automation/${flow.id}`} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[9.5px] font-semibold text-slate-600 transition hover:border-blue-300 hover:text-blue-700">Chi tiết workflow</Link>
-                    <a href={`https://n8n.cham164.id.vn/workflow/${flow.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-cyan-200 bg-cyan-50 px-2 py-1.5 text-[9.5px] font-semibold text-cyan-700 transition hover:bg-cyan-100">n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
+                    <a href={n8nWorkflowUrl(flow.id)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-cyan-200 bg-cyan-50 px-2 py-1.5 text-[9.5px] font-semibold text-cyan-700 transition hover:bg-cyan-100">n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
                   </div>
                 </div>
               ))}
@@ -683,7 +684,7 @@ export default function StoreAdminPage() {
                 <p className="mt-1 truncate font-mono text-[8.5px] text-emerald-700/80">executionId: {flowRun.executionId}</p>
                 <div className="mt-1.5 flex flex-wrap gap-3 text-[9.5px]">
                   <Link href={`/automation/${flowRun.workflowId}`} className="font-medium text-emerald-700 underline decoration-dotted">Theo dõi execution →</Link>
-                  <a href={`https://n8n.cham164.id.vn/workflow/${flowRun.workflowId}/executions/${flowRun.executionId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-emerald-700 underline decoration-dotted">Xem execution trong n8n <ExternalLink className="h-2.5 w-2.5" /></a>
+                  <a href={n8nExecutionUrl(flowRun.workflowId, flowRun.executionId)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-emerald-700 underline decoration-dotted">Xem execution trong n8n <ExternalLink className="h-2.5 w-2.5" /></a>
                   <button onClick={() => setFlowRun(null)} className="ml-auto text-slate-500 hover:text-slate-800">Đóng</button>
                 </div>
               </div>

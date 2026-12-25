@@ -13,6 +13,7 @@ import {
 } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { cn, formatDate, formatNumber, relativeTime, titleCase } from "@/lib/utils";
+import { N8N_UI_URL } from "@/lib/n8n";
 import { DataTable, type Column } from "@/components/DataTable";
 import { ProofPanel } from "@/components/ProofPanel";
 import { useToast } from "@/components/toast";
@@ -151,7 +152,7 @@ export default function AutomationPage() {
         actions={
           <>
             <Button icon={RefreshCw} onClick={() => { refetch(); executions.refetch(); }} loading={refreshing}>Làm mới</Button>
-            <a href={summary?.n8n || "https://n8n.cham164.id.vn"} target="_blank" rel="noreferrer">
+            <a href={summary?.n8n || N8N_UI_URL} target="_blank" rel="noreferrer">
               <Button icon={ExternalLink}>Mở n8n</Button>
             </a>
           </>
@@ -170,7 +171,7 @@ export default function AutomationPage() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg border border-white/[0.06] bg-black/20 px-2 py-1 font-mono text-[9px] text-slate-500">{summary?.n8n || "https://n8n.cham164.id.vn"}</span>
+              <span className="rounded-lg border border-white/[0.06] bg-black/20 px-2 py-1 font-mono text-[9px] text-slate-500">{summary?.n8n || N8N_UI_URL}</span>
               <Badge tone={runtime ? (runtime.online ? "low" : "critical") : "warning"} dot>{runtime ? (runtime.online ? `n8n trực tuyến · ${runtime.latencyMs}ms` : "n8n ngoại tuyến") : "đang kiểm tra n8n"}</Badge>
             </div>
           </div>
@@ -517,7 +518,7 @@ export default function AutomationPage() {
           <p className="mt-1 text-[9px] text-slate-600">{formatDate(lastRun.startedAt)} · {lastRun.nodeCount} nút · {lastRun.webhook}</p>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-[9px]">
             <Link href={`/automation/${lastRun.workflowId}`} className="text-brand-200 hover:underline">Chi tiết workflow →</Link>
-            <a href={lastRun.n8nUrl || summary?.n8n || "https://n8n.cham164.id.vn"} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-cyan-200 hover:underline">Xem flow n8n <ExternalLink className="h-2.5 w-2.5" /></a>
+            <a href={lastRun.n8nUrl || summary?.n8n || N8N_UI_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-cyan-200 hover:underline">Xem flow n8n <ExternalLink className="h-2.5 w-2.5" /></a>
             <button onClick={() => setLastRun(null)} className="ml-auto text-slate-500 hover:text-slate-200" aria-label="Đóng thông báo">✕</button>
           </div>
         </div>

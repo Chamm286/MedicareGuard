@@ -18,10 +18,11 @@ import {
 } from "lucide-react";
 import { runAutomationWorkflow } from "@/lib/api";
 import { formatDurationMs, formatVNTime } from "@/lib/time";
+import { N8N_UI_URL } from "@/lib/n8n";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui";
 
-const N8N = "https://n8n.cham164.id.vn";
+const N8N = N8N_UI_URL;
 
 type TourStep = {
   title: string;
