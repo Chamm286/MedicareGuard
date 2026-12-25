@@ -7,6 +7,7 @@ import { api, useApi } from "@/lib/api";
 import { clearSession, getToken, getUser, setSession } from "@/lib/auth";
 import { cn, formatDate, relativeTime, titleCase } from "@/lib/utils";
 import { useToast } from "@/components/toast";
+import { ProofPanel } from "@/components/ProofPanel";
 import { Badge, Button, Card, Field, Input, Modal, PageHeader, Select, Skeleton, StatusBadge, Tabs, Toggle } from "@/components/ui";
 
 const INTEGRATION_ICONS: Record<string, any> = { siem: Activity, edr: Shield, firewall: ShieldCheck, cloud: Server, identity: LockKeyhole, ticketing: Workflow, notification: Plug, soar: Workflow, "threat-intel": Database };
@@ -125,6 +126,7 @@ export default function SettingsPage() {
             { key: "security", label: "Bảo vệ", icon: Shield },
             { key: "integrations", label: "Tích hợp", count: integrationList.length, icon: PlugZap },
             { key: "platform", label: "Nền tảng", count: settingList.length, icon: Settings2 },
+            { key: "storage", label: "DB & API Proof", icon: Database },
           ]}
           value={tab}
           onChange={setTab}
@@ -274,6 +276,7 @@ export default function SettingsPage() {
       )}
 
       {tab === "platform" && (
+        <div className="space-y-4">
         <div className="grid gap-4 xl:grid-cols-3">
           <Card className="overflow-hidden xl:col-span-2">
             <div className="flex items-center justify-between border-b border-white/[0.05] p-3.5">
@@ -316,7 +319,11 @@ export default function SettingsPage() {
             </Card>
           </div>
         </div>
+        <ProofPanel />
+        </div>
       )}
+
+      {tab === "storage" && <ProofPanel />}
 
       <SettingModal
         open={Boolean(editingSetting) || createSetting}

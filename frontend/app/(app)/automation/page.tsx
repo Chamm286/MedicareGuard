@@ -14,6 +14,7 @@ import {
 import { getUser } from "@/lib/auth";
 import { cn, formatDate, formatNumber, relativeTime, titleCase } from "@/lib/utils";
 import { DataTable, type Column } from "@/components/DataTable";
+import { ProofPanel } from "@/components/ProofPanel";
 import { useToast } from "@/components/toast";
 import { Badge, Button, Card, Modal, PageHeader, Skeleton, StatCard, Toggle } from "@/components/ui";
 
@@ -501,6 +502,10 @@ export default function AutomationPage() {
           </div>
         )}
       </Modal>
+
+      <div className="mt-6">
+        <ProofPanel compact />
+      </div>
 
       {lastRun && (
         <div className="fixed bottom-5 left-5 z-[90] max-w-sm rounded-2xl border border-brand-400/25 bg-surface-850/95 p-3.5 shadow-2xl backdrop-blur-xl">
