@@ -53,6 +53,137 @@ router.get(
   }),
 );
 
+const KEY_STORAGE_TABLES = [
+  "alerts",
+  "incidents",
+  "threats",
+  "assets",
+  "vulnerabilities",
+  "firewall_rules",
+  "activity_logs",
+  "store_orders",
+  "store_security_events",
+  "compliance_controls",
+  "ai_conversations",
+  "ai_messages",
+  "ai_feedback",
+  "ai_audit_logs",
+];
+
+const CORE_API_ENDPOINTS = [
+  { method: "POST", path: "/api/auth/login", auth: false, group: "Xác thực", description: "Đăng nhập SOC Console & cấp JWT" },
+  { method: "GET", path: "/api/health/db", auth: false, group: "Hệ thống", description: "Kiểm tra kết nối & độ trễ PostgreSQL 17" },
+  { method: "GET", path: "/api/system/storage", auth: true, group: "Hệ thống", description: "Thông tin DB, dung lượng bảng thật & thống kê n8n" },
+  { method: "GET", path: "/api/system/endpoints", auth: true, group: "Hệ thống", description: "Danh sách endpoint API chính & tổng số route" },
+  { method: "GET", path: "/api/dashboard/summary", auth: false, group: "Dashboard", description: "Tổng hợp KPI, bản đồ tấn công, SLA & tuân thủ" },
+  { method: "GET", path: "/api/alerts", auth: true, group: "Cảnh báo", description: "Danh sách & lọc cảnh báo bảo mật" },
+  { method: "GET", path: "/api/alerts/:id/workflows", auth: true, group: "Cảnh báo", description: "Gợi ý workflow n8n liên quan tới cảnh báo" },
+  { method: "GET", path: "/api/incidents", auth: true, group: "Sự cố", description: "Danh sách sự cố, SLA & dòng thời gian" },
+  { method: "GET", path: "/api/threats", auth: true, group: "Mối đe dọa", description: "Threat intel, IOC & địa lý tấn công" },
+  { method: "GET", path: "/api/vulnerabilities", auth: true, group: "Lỗ hổng", description: "Quản lý CVE, điểm CVSS & SLA vá lỗi" },
+  { method: "GET", path: "/api/firewall-rules", auth: true, group: "Tường lửa", description: "Chính sách chặn/cho phép IP trên firewall" },
+  { method: "GET", path: "/api/automation/workflows", auth: true, group: "n8n SOAR", description: "Registry 15 workflow n8n & thống kê thực thi" },
+  { method: "GET", path: "/api/automation/workflows/:id", auth: true, group: "n8n SOAR", description: "Chi tiết workflow, node list & lịch sử gần nhất" },
+  { method: "GET", path: "/api/automation/workflows/:id/database", auth: true, group: "n8n SOAR", description: "Bảng DB đọc/ghi & endpoint của workflow" },
+  { method: "GET", path: "/api/automation/workflows/:id/executions", auth: true, group: "n8n SOAR", description: "Lịch sử thực thi workflow theo executionId" },
+  { method: "POST", path: "/api/automation/workflows/:id/run", auth: true, group: "n8n SOAR", description: "Kích hoạt chạy thật workflow trên n8n" },
+  { method: "POST", path: "/api/automation/auto-block-attacks", auth: true, group: "n8n SOAR", description: "Tự động chặn IP công khai rủi ro cao" },
+  { method: "POST", path: "/api/ai/chat", auth: true, group: "AI Analyst", description: "Hỏi Chuyên viên AI (RAG PostgreSQL + Groq)" },
+  { method: "GET", path: "/api/ai/conversations", auth: true, group: "AI Analyst", description: "Lịch sử hội thoại AI Analyst" },
+  { method: "GET", path: "/api/store/products", auth: false, group: "Store", description: "Danh mục sản phẩm Medicare Store" },
+  { method: "GET", path: "/api/store/admin/orders", auth: true, group: "Store Admin", description: "Đơn hàng cửa hàng & cảnh báo gian lận" },
+  { method: "GET", path: "/api/reports/export/csv", auth: true, group: "Báo cáo", description: "Xuất báo cáo SOC định dạng CSV" },
+];
+
+router.get(
+  "/system/storage",
+  authenticate,
+  asyncHandler(async (_req, res) => {
+    const [dbInfo, schemasRes, tableSizesRes, n8nRes] = await Promise.all([
+      query("SELECT current_database() AS db_name, version() AS version, pg_size_pretty(pg_database_size(current_database())) AS db_size"),
+      query("SELECT table_schema, count(*)::int AS table_count FROM information_schema.tables WHERE table_schema IN ('public', 'n8n') AND table_type = 'BASE TABLE' GROUP BY table_schema"),
+      query(
+        `SELECT relname AS name,
+                pg_size_pretty(pg_total_relation_size(c.oid)) AS size
+         FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'public' AND c.relkind = 'r' AND relname = ANY($1::text[])`,
+        [KEY_STORAGE_TABLES],
+      ),
+      (async () => {
+        try {
+          const [wf, ex] = await Promise.all([
+            query("SELECT count(*)::int AS total, count(*) FILTER (WHERE active)::int AS active FROM n8n.workflow_entity"),
+            query("SELECT count(*)::int AS total, max(\"startedAt\") AS last_started_at FROM n8n.execution_entity"),
+          ]);
+          return {
+            workflows: wf.rows[0]?.total ?? 0,
+            active: wf.rows[0]?.active ?? 0,
+            executions: ex.rows[0]?.total ?? 0,
+            lastExecutionAt: ex.rows[0]?.last_started_at ?? null,
+            available: true,
+          };
+        } catch (_err) {
+          return { workflows: 15, active: 15, executions: 0, lastExecutionAt: null, available: false };
+        }
+      })(),
+    ]);
+
+    const sizeMap = Object.fromEntries(tableSizesRes.rows.map((row) => [row.name, row.size]));
+    const countEntries = await Promise.all(
+      KEY_STORAGE_TABLES.map(async (name) => {
+        try {
+          const result = await query(`SELECT count(*)::int AS total FROM public.${name}`);
+          return { name, count: result.rows[0].total, size: sizeMap[name] || "—" };
+        } catch (_err) {
+          return { name, count: null, size: sizeMap[name] || "—" };
+        }
+      }),
+    );
+
+    const schemaCounts = Object.fromEntries(schemasRes.rows.map((row) => [row.table_schema, row.table_count]));
+    const versionRaw = String(dbInfo.rows[0]?.version || "PostgreSQL 17");
+    const engineMatch = versionRaw.match(/PostgreSQL\s+[\d.]+/);
+
+    res.json({
+      data: {
+        database: {
+          engine: engineMatch ? engineMatch[0] : "PostgreSQL 17",
+          container: "mg-postgres",
+          volume: "pgdata",
+          hostPort: "127.0.0.1:5433",
+          dbName: dbInfo.rows[0]?.db_name || "medicareguard",
+          dbSize: dbInfo.rows[0]?.db_size || "—",
+          schemas: {
+            public: schemaCounts.public ?? 0,
+            n8n: schemaCounts.n8n ?? 0,
+            schema_migrations: true,
+          },
+        },
+        tables: countEntries,
+        n8n: n8nRes,
+        psqlCommand: "docker compose exec -T postgres psql -U medicare -d medicareguard -c \"\\dt public.*\" -c \"SELECT name, active FROM n8n.workflow_entity ORDER BY name;\"",
+        swaggerUrl: "https://cham164.id.vn/api/docs",
+        generatedAt: new Date().toISOString(),
+      },
+    });
+  }),
+);
+
+router.get(
+  "/system/endpoints",
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const discovered = enumerateRoutes(req.app).filter((route) => route.path.startsWith("/api"));
+    res.json({
+      data: CORE_API_ENDPOINTS,
+      totalDiscovered: discovered.length,
+      byMethod: discovered.reduce((acc, route) => ({ ...acc, [route.method]: (acc[route.method] || 0) + 1 }), {}),
+      swaggerUrl: "https://cham164.id.vn/api/docs",
+    });
+  }),
+);
+
 router.get(
   "/_meta/endpoints",
   asyncHandler(async (req, res) => {

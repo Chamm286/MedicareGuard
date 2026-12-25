@@ -399,6 +399,55 @@ export const setAutomationWorkflowEnabled = (workflowId: string, enabled: boolea
     body: { enabled },
   });
 
+export type WorkflowDatabaseEndpoint = { method: string; path: string; purpose: string };
+export type WorkflowDatabaseTable = { name: string; count: number | null };
+
+export type WorkflowDatabaseResponse = {
+  data: {
+    workflowId: string;
+    workflowName: string;
+    webhook: string | null;
+    database: { engine: string; container: string; dbName: string; schema: string };
+    reads: WorkflowDatabaseTable[];
+    writes: WorkflowDatabaseTable[];
+    endpoints: WorkflowDatabaseEndpoint[];
+    polledAt: string;
+  };
+};
+
+export type SystemStorageResponse = {
+  data: {
+    database: {
+      engine: string;
+      container: string;
+      volume: string;
+      hostPort: string;
+      dbName: string;
+      dbSize: string;
+      schemas: { public: number; n8n: number; schema_migrations: boolean };
+    };
+    tables: { name: string; count: number | null; size: string }[];
+    n8n: { workflows: number; active: number; executions: number; lastExecutionAt: string | null; available: boolean };
+    psqlCommand: string;
+    swaggerUrl: string;
+    generatedAt: string;
+  };
+};
+
+export type SystemEndpointsResponse = {
+  data: { method: string; path: string; auth: boolean; group: string; description: string }[];
+  totalDiscovered: number;
+  byMethod: Record<string, number>;
+  swaggerUrl: string;
+};
+
+export const getWorkflowDatabase = (workflowId: string) =>
+  api<WorkflowDatabaseResponse>(`/automation/workflows/${encodeURIComponent(workflowId)}/database`);
+
+export const getSystemStorage = () => api<SystemStorageResponse>("/system/storage");
+
+export const getSystemEndpoints = () => api<SystemEndpointsResponse>("/system/endpoints");
+
 export const getAutomationExecutions = (limit = 30) =>
   api<AutomationExecutionsResponse>(`/automation/executions${buildQuery({ limit })}`);
 
