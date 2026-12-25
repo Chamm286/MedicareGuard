@@ -5,6 +5,7 @@ import { BarChart3, CalendarClock, Download, FileJson, FileSpreadsheet, FileText
 import { api, apiDownload, useApi } from "@/lib/api";
 import { cn, formatDate, titleCase } from "@/lib/utils";
 import { useToast } from "@/components/toast";
+import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { Badge, Button, Card, ConfirmDialog, ErrorState, Field, Input, Modal, PageHeader, Select, Skeleton, StatCard, StatusBadge } from "@/components/ui";
 
 const TYPE_ICONS: Record<string, any> = {
@@ -282,6 +283,19 @@ export default function ReportsPage() {
         confirmLabel="Xóa lịch biểu"
         danger
       />
+
+      <div className="mt-6 grid gap-4 xl:grid-cols-2">
+        <WorkflowPanel
+          workflowId="compliance-evidence"
+          title="Bằng chứng Tuân thủ Liên tục"
+          badgeLabel="Compliance"
+        />
+        <WorkflowPanel
+          workflowId="compliance-ai-audit"
+          title="AI Agent Kiểm toán Tuân thủ"
+          badgeLabel="AI Audit"
+        />
+      </div>
     </div>
   );
 }
