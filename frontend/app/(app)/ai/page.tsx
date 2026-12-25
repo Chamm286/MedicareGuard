@@ -26,7 +26,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { api, apiStream, ApiError, useApi } from "@/lib/api";
+import { api, apiStream, ApiError, useApi, type AutomationWorkflowDetail } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { cn, formatNumber, relativeTime, titleCase } from "@/lib/utils";
 import { Markdown } from "@/components/Markdown";
@@ -81,7 +81,7 @@ const SEVERITY_ICONS: Record<string, any> = { critical: AlertTriangle, high: Tre
 
 const N8N_UI = "https://n8n.cham164.id.vn";
 
-function WorkflowServingCard({ workflow, loading, lastExecutionId }: { workflow: any; loading: boolean; lastExecutionId?: string | null }) {
+function WorkflowServingCard({ workflow, loading, lastExecutionId }: { workflow?: AutomationWorkflowDetail; loading: boolean; lastExecutionId?: string | null }) {
   const latest = workflow?.executions?.[0];
   const executionId = lastExecutionId || latest?.executionId || latest?.id || null;
   const executionHref = workflow?.id
@@ -169,7 +169,7 @@ export default function AIAnalystPage() {
   const insights = useApi<any>("/ai/insights");
   const overview = useApi<any>("/stats/overview");
   const conversations = useApi<any>("/ai/conversations");
-  const aiWorkflow = useApi<any>("/automation/workflows/ai-chat-analyst", { refreshInterval: 30000 });
+  const aiWorkflow = useApi<{ data: AutomationWorkflowDetail }>("/automation/workflows/ai-chat-analyst", { refreshInterval: 30000 });
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);

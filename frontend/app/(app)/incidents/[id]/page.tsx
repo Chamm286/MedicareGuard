@@ -22,7 +22,7 @@ import {
   Users,
   Workflow,
 } from "lucide-react";
-import { api, useApi } from "@/lib/api";
+import { api, runAutomationWorkflow, useApi } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { cn, formatDate, relativeTime, timeUntil, titleCase } from "@/lib/utils";
 import { DataTable, type Column } from "@/components/DataTable";
@@ -89,7 +89,7 @@ export default function IncidentDetailPage() {
   const runAgentWorkflow = async (workflow: { id: string; name: string }) => {
     setRunningAgent(workflow.id);
     try {
-      const response = await api<any>(`/automation/workflows/${workflow.id}/run`, { method: "POST", body: { entityId: id } });
+      const response = await runAutomationWorkflow(workflow.id, { entityId: id });
       setAgentRun({ ...response.data, workflowName: workflow.name });
       success("Đã khởi chạy workflow", `${workflow.name} đang xử lý sự cố ${incident?.incident_key || ""}.`);
       refetch();

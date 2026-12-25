@@ -16,7 +16,7 @@ import {
   Workflow,
   X,
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { runAutomationWorkflow } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui";
 
@@ -126,7 +126,7 @@ export function DemoTour({ open, onClose }: { open: boolean; onClose: () => void
     if (!current.runnable) return;
     setRunning(true);
     try {
-      const response = await api<any>(`/automation/workflows/${current.runnable}/run`, { method: "POST" });
+      const response = await runAutomationWorkflow(current.runnable);
       setRunResult(response.data);
     } catch (error) {
       setRunResult({ error: error instanceof Error ? error.message : "Không thể khởi chạy quy trình" });

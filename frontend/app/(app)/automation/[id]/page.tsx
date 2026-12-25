@@ -30,7 +30,15 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
-import { api, useApi } from "@/lib/api";
+import {
+  runAutomationWorkflow,
+  useApi,
+  type AutomationRunResponse,
+  type AutomationWorkflowDetailResponse,
+  type AutomationWorkflowExecutionsResponse,
+  type WorkflowExecution,
+  type WorkflowNode,
+} from "@/lib/api";
 import { cn, formatDate, relativeTime, titleCase } from "@/lib/utils";
 import { useToast } from "@/components/toast";
 import { Badge, Button, Card, ErrorState, PageHeader, Skeleton } from "@/components/ui";
@@ -86,18 +94,18 @@ export default function AutomationWorkflowDetailPage() {
   const { id } = useParams<{ id: string }>();
   const workflowId = String(id || "");
   const { success, error: toastError } = useToast();
-  const detail = useApi<any>(`/automation/workflows/${workflowId}`, { refreshInterval: 15000 });
-  const history = useApi<any>(`/automation/workflows/${workflowId}/executions?limit=25`, { refreshInterval: 10000 });
+  const detail = useApi<AutomationWorkflowDetailResponse>(`/automation/workflows/${workflowId}`, { refreshInterval: 15000 });
+  const history = useApi<AutomationWorkflowExecutionsResponse>(`/automation/workflows/${workflowId}/executions?limit=25`, { refreshInterval: 10000 });
   const [running, setRunning] = useState(false);
-  const [lastRun, setLastRun] = useState<any>(null);
+  const [lastRun, setLastRun] = useState<AutomationRunResponse["data"] | null>(null);
   const [nodeFilter, setNodeFilter] = useState<"all" | "executable" | "sticky" | "error">("all");
 
   const workflow = detail.data?.data;
-  const executions = useMemo<any[]>(
+  const executions = useMemo<WorkflowExecution[]>(
     () => history.data?.data || workflow?.executions || [],
     [history.data, workflow],
   );
-  const nodes = useMemo<any[]>(() => workflow?.nodes || [], [workflow]);
+  const nodes = useMemo<WorkflowNode[]>(() => workflow?.nodes || [], [workflow]);
   const executableNodes = nodes.filter((node) => !node.sticky);
   const stickyNodes = nodes.filter((node) => node.sticky);
   const errorNodes = executableNodes.filter((node) => /error|telegram|gmail|activity|audit|callback/i.test(`${node.name} ${node.type}`));
@@ -106,7 +114,7 @@ export default function AutomationWorkflowDetailPage() {
   const runWorkflow = async () => {
     setRunning(true);
     try {
-      const response = await api<any>(`/automation/workflows/${workflowId}/run`, { method: "POST" });
+      const response = await runAutomationWorkflow(workflowId);
       setLastRun(response.data);
       if (response.data?.dispatched) success("Đã gửi quy trình tới n8n", `${workflow?.name || workflowId} đang thực thi.`);
       else toastError("Không thể kết nối n8n", "Lần chạy đã được ghi nhận và xếp hàng chờ xử lý.");

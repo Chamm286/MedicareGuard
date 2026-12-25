@@ -25,7 +25,7 @@ import {
   UserRound,
   Workflow,
 } from "lucide-react";
-import { api, useApi } from "@/lib/api";
+import { api, runAutomationWorkflow, useApi, type AlertWorkflowsResponse } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { cn, countryFlag, countryName, formatDate, formatNumber, relativeTime, severityDot, titleCase } from "@/lib/utils";
 import { ComplianceGauge } from "@/components/charts";
@@ -55,7 +55,7 @@ export default function AlertDetailPage() {
   const { data, loading, error, refetch } = useApi<any>(`/alerts/${id}`);
   const timeline = useApi<any>(`/alerts/${id}/timeline`);
   const users = useApi<any>("/users?limit=100");
-  const workflows = useApi<any>(`/alerts/${id}/workflows`, { refreshInterval: 60000 });
+  const workflows = useApi<AlertWorkflowsResponse>(`/alerts/${id}/workflows`, { refreshInterval: 60000 });
   const [updating, setUpdating] = useState(false);
   const [runningWorkflow, setRunningWorkflow] = useState<string | null>(null);
   const [workflowRun, setWorkflowRun] = useState<any>(null);
@@ -152,7 +152,7 @@ export default function AlertDetailPage() {
   const runPlaybook = async (workflow: any) => {
     setRunningWorkflow(workflow.id);
     try {
-      const response = await api<any>(`/automation/workflows/${workflow.id}/run`, { method: "POST" });
+      const response = await runAutomationWorkflow(workflow.id);
       setWorkflowRun({ ...response.data, workflowName: workflow.name, name: workflow.name });
       success("Đã khởi chạy playbook", `${workflow.name} đã được gửi tới n8n.`);
     } catch (err) {

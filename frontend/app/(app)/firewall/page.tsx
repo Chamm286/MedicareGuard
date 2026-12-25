@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Download, ExternalLink, Flame, FlaskConical, Play, Plus, RefreshCw, ShieldCheck, Workflow, Zap } from "lucide-react";
-import { api, apiDownload, buildQuery, useApi, useDebounced } from "@/lib/api";
+import { api, apiDownload, buildQuery, runAutomationWorkflow, useApi, useDebounced } from "@/lib/api";
 import { cn, formatNumber, relativeTime, titleCase } from "@/lib/utils";
 import { DataTable, type Column } from "@/components/DataTable";
 import { useToast } from "@/components/toast";
@@ -106,7 +106,7 @@ export default function FirewallPage() {
     if (!ip) return;
     setRunningBlock(true);
     try {
-      const response = await api<any>("/automation/workflows/mg-block-ip/run", { method: "POST", body: { entityId: ip } });
+      const response = await runAutomationWorkflow("mg-block-ip", { entityId: ip });
       setBlockResult(response.data);
       success("Đã khởi chạy workflow chặn IP", `${ip} đang được xử lý bởi mg-block-ip.`);
     } catch (err) {

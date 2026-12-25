@@ -3,7 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Activity, ArrowRight, Bell, Bot, CheckCircle2, Clock, Cpu, ExternalLink, GitBranch, Layers, LayoutGrid, Loader2, Play, Power, RefreshCw, RotateCcw, Server, Settings2, ShieldCheck, StickyNote, Timer, Workflow, XCircle, Zap } from "lucide-react";
-import { api, useApi } from "@/lib/api";
+import {
+  api,
+  runAutomationWorkflow,
+  setAutomationWorkflowEnabled,
+  useApi,
+  type AutomationExecutionsResponse,
+  type AutomationWorkflowsResponse,
+} from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { cn, formatDate, formatNumber, relativeTime, titleCase } from "@/lib/utils";
 import { DataTable, type Column } from "@/components/DataTable";
@@ -20,8 +27,8 @@ const statusLabel = (status: string) => ({
 
 export default function AutomationPage() {
   const { success, error: toastError, toast } = useToast();
-  const { data, loading, error, refetch, refreshing } = useApi<any>("/automation/workflows", { refreshInterval: 45000 });
-  const executions = useApi<any>("/automation/executions?limit=50", { refreshInterval: 30000 });
+  const { data, loading, error, refetch, refreshing } = useApi<AutomationWorkflowsResponse>("/automation/workflows", { refreshInterval: 45000 });
+  const executions = useApi<AutomationExecutionsResponse>("/automation/executions?limit=50", { refreshInterval: 30000 });
   const [running, setRunning] = useState<string | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -60,7 +67,7 @@ export default function AutomationPage() {
   const runWorkflow = async (workflow: any) => {
     setRunning(workflow.id);
     try {
-      const response = await api<any>(`/automation/workflows/${workflow.id}/run`, { method: "POST" });
+      const response = await runAutomationWorkflow(workflow.id);
       const result = response.data;
       setLastRun({ ...result, workflowName: workflow.name });
       if (result.dispatched) {
@@ -82,7 +89,7 @@ export default function AutomationPage() {
   const toggleWorkflow = async (workflow: any) => {
     setToggling(workflow.id);
     try {
-      await api(`/automation/workflows/${workflow.id}`, { method: "PATCH", body: { enabled: !workflow.enabled } });
+      await setAutomationWorkflowEnabled(workflow.id, !workflow.enabled);
       success(workflow.enabled ? "Đã tạm dừng quy trình" : "Đã bật quy trình", workflow.name);
       refetch();
     } catch (err) {

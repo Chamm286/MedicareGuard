@@ -33,7 +33,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { api, useApi, useDebounced } from "@/lib/api";
+import { api, runAutomationWorkflow, useApi, useDebounced } from "@/lib/api";
 import { getToken, getUser } from "@/lib/auth";
 import { canAccessRoles, roleHome } from "@/lib/access";
 import { useToast } from "@/components/toast";
@@ -501,10 +501,7 @@ export default function StoreAdminPage() {
   const runFraudWorkflow = async (workflow: { id: string; name: string }) => {
     setRunningFlow(workflow.id);
     try {
-      const response = await api<any>(`/automation/workflows/${workflow.id}/run`, {
-        method: "POST",
-        body: selectedId ? { entityId: selectedId } : {},
-      });
+      const response = await runAutomationWorkflow(workflow.id, selectedId ? { entityId: selectedId } : {});
       setFlowRun({ ...response.data, workflowName: workflow.name });
       success("Đã khởi chạy workflow gian lận", `${workflow.name} đang xử lý đơn ${selectedId ? (detail?.order_number || selectedId.slice(0, 8)) : "rủi ro cao nhất"}.`);
       orders.refetch();
