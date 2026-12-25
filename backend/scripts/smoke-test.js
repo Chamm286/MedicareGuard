@@ -371,6 +371,39 @@ const run = async () => {
       && countryRows.every((row) => Number.isFinite(Number(row.lat)) && Number.isFinite(Number(row.lon))),
   });
 
+  const storageResponse = await request("/system/storage", { headers });
+  const storageData = storageResponse.body?.data || {};
+  results.push({
+    name: "system storage proof API returns database, tables and n8n stats",
+    status: storageResponse.status,
+    ok: storageResponse.ok
+      && storageData.database?.container === "mg-postgres"
+      && Array.isArray(storageData.tables)
+      && storageData.tables.length >= 10
+      && typeof storageData.n8n?.workflows === "number",
+  });
+
+  const endpointsResponse = await request("/system/endpoints", { headers });
+  results.push({
+    name: "system endpoints proof API returns curated endpoints and route total",
+    status: endpointsResponse.status,
+    ok: endpointsResponse.ok
+      && Array.isArray(endpointsResponse.body?.data)
+      && endpointsResponse.body.data.length >= 15
+      && endpointsResponse.body.totalDiscovered >= 100,
+  });
+
+  const wfDbResponse = await request("/automation/workflows/mg-block-ip/database", { headers });
+  const wfDbData = wfDbResponse.body?.data || {};
+  results.push({
+    name: "workflow database API returns reads, writes and endpoints for mg-block-ip",
+    status: wfDbResponse.status,
+    ok: wfDbResponse.ok
+      && Array.isArray(wfDbData.reads) && wfDbData.reads.length > 0
+      && Array.isArray(wfDbData.writes) && wfDbData.writes.length > 0
+      && Array.isArray(wfDbData.endpoints) && wfDbData.endpoints.length > 0,
+  });
+
   const meta = await request("/_meta/endpoints", { headers });
   const total = meta.body.total;
 
