@@ -4,8 +4,11 @@ const { query, withTransaction } = require("../config/db");
 const { asyncHandler, HttpError, parsePagination } = require("../utils/http");
 const { requirePermission } = require("../middleware/auth");
 const { recordAudit, recordActivity } = require("../services/audit");
+const { workflows } = require("../config/automation");
 
 const router = express.Router();
+
+const n8nUiBase = () => (process.env.MG_N8N_UI_URL || process.env.N8N_PUBLIC_URL || process.env.N8N_BASE_URL || "http://localhost:5678").replace(/\/$/, "");
 
 const ALERT_SELECT = `
   SELECT a.*, t.name AS threat_name, t.category AS threat_category,
@@ -114,6 +117,63 @@ router.post(
        RETURNING id`,
     );
     res.json({ ids: result.rows.map((row) => row.id) });
+  }),
+);
+
+router.get(
+  "/:id/workflows",
+  asyncHandler(async (req, res) => {
+    const result = await query(
+      `SELECT id, title, description, severity, status, source, source_ip, tags, mitre_tactic, mitre_technique, asset_id, metadata
+       FROM alerts WHERE id = $1`,
+      [req.params.id],
+    );
+    if (!result.rows.length) throw new HttpError(404, "Không tìm thấy cảnh báo");
+    const alert = result.rows[0];
+    const haystack = [
+      alert.title, alert.description, alert.source, alert.mitre_tactic, alert.mitre_technique,
+      ...(Array.isArray(alert.tags) ? alert.tags : []),
+    ].filter(Boolean).join(" ").toLowerCase();
+    const severity = String(alert.severity || "").toLowerCase();
+    const suggestions = [];
+    const add = (id, reason, priority = 50) => {
+      const workflow = workflows.find((item) => item.id === id);
+      if (!workflow || suggestions.some((item) => item.id === id)) return;
+      const base = n8nUiBase();
+      suggestions.push({
+        id: workflow.id,
+        name: workflow.name,
+        description: workflow.description,
+        category: workflow.category,
+        group: workflow.group,
+        webhook: workflow.webhook,
+        nodeCount: workflow.nodeCount,
+        stickyNotes: workflow.stickyNotes,
+        aiAgentCount: workflow.aiAgentCount,
+        n8nUrl: `${base}/workflow/${workflow.id}`,
+        n8n_url: `${base}/workflow/${workflow.id}`,
+        reason,
+        priority,
+      });
+    };
+    if (/ransom|encrypt|lockbit|wannacry|mã hóa/.test(haystack)) add("ransomware-containment", "Cảnh báo có dấu hiệu ransomware — cô lập và phục hồi", 100);
+    if (/phish|email|spoof|lừa đảo|business email/.test(haystack)) add("phishing-triage", "Liên quan email/người dùng báo cáo phishing — phân tích và cách ly", 95);
+    if (/cve|vuln|lỗ hổng|patch|cvss|exploit/.test(haystack)) add("vulnerability-sla", "Liên quan lỗ hổng/CVE — leo thang SLA và giao việc vá", 90);
+    if (/identity|login|auth|brute|credential|password|privilege|leo thang|đăng nhập/.test(haystack)) add("identity-attack", "Dấu hiệu tấn công danh tính — tương quan đăng nhập và chờ duyệt", 85);
+    if (/impossible|travel|geo|vpn|phiên|session/.test(haystack)) add("impossible-travel", "Dấu hiệu di chuyển bất khả thi — kiểm tra phiên đăng nhập", 80);
+    if (/order|store|fraud|payment|checkout|chargeback|đơn hàng|gian lận/.test(haystack)) {
+      add("ecommerce-fraud-response", "Liên quan đơn hàng/gian lận thương mại điện tử — tạm giữ và chấm điểm", 90);
+      add("fraud-confirmed-response", "Đã xác nhận gian lận — chặn IP và thông báo", 75);
+    }
+    if (/compliance|hipaa|nist|iso|audit|tuân thủ/.test(haystack)) add("compliance-evidence", "Liên quan bằng chứng tuân thủ — thu thập và đánh giá", 70);
+    if (severity === "critical" || severity === "high") {
+      add("live-attack-monitor", "Cảnh báo mức critical/high — giám sát tấn công trực tiếp và cảnh báo trực ban", 88);
+      add("incident-triage-agent", "Cần phân loại ưu tiên P1–P4 và điều phối playbook chuyên biệt", 86);
+    }
+    add("ai-incident-summarizer", "Tóm tắt sự cố bằng AI kèm trích dẫn bằng chứng", 60);
+    if (alert.source_ip) add("mg-block-ip", "Có IP nguồn — thông báo chặn IP và ghi nhận tường lửa", 65);
+    suggestions.sort((a, b) => b.priority - a.priority);
+    res.json({ data: suggestions.slice(0, 6), alertId: alert.id });
   }),
 );
 

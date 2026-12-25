@@ -1,5 +1,6 @@
 import clsx, { type ClassValue } from "clsx";
 import countriesData from "./countries.json";
+import { formatVN, formatVNCountdown, formatVNAgo, formatVNDateTimeShort } from "./time";
 
 export const cn = (...inputs: ClassValue[]) => clsx(inputs);
 
@@ -9,39 +10,17 @@ export const formatNumber = (value: number | string | null | undefined) => {
   return new Intl.NumberFormat("vi-VN", { notation: number >= 100000 ? "compact" : "standard", maximumFractionDigits: 1 }).format(number);
 };
 
-export const formatDate = (value: string | Date | null | undefined, options?: Intl.DateTimeFormatOptions) => {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString("vi-VN", options || { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-};
+export const formatDate = (value: string | Date | null | undefined, options?: Intl.DateTimeFormatOptions) =>
+  formatVN(
+    value,
+    options || { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false },
+  );
 
-export const formatDateShort = (value: string | Date | null | undefined) => formatDate(value, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+export const formatDateShort = (value: string | Date | null | undefined) => formatVNDateTimeShort(value);
 
-export const relativeTime = (value: string | Date | null | undefined) => {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  const diff = Date.now() - date.getTime();
-  const minutes = Math.round(diff / 60000);
-  if (Math.abs(minutes) < 1) return "vừa xong";
-  if (Math.abs(minutes) < 60) return `${minutes} phút trước`;
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return `${hours} giờ trước`;
-  const days = Math.round(hours / 24);
-  if (Math.abs(days) < 30) return `${days} ngày trước`;
-  return formatDate(date, { day: "2-digit", month: "short" });
-};
+export const relativeTime = (value: string | Date | null | undefined) => formatVNAgo(value);
 
-export const timeUntil = (value: string | Date | null | undefined) => {
-  if (!value) return null;
-  const diff = new Date(value).getTime() - Date.now();
-  if (Number.isNaN(diff)) return null;
-  const hours = Math.floor(diff / 3600000);
-  const minutes = Math.max(0, Math.floor((diff % 3600000) / 60000));
-  if (diff < 0) return `Quá hạn ${Math.abs(hours)}g ${minutes}p`;
-  return `Còn ${hours}g ${minutes}p`;
-};
+export const timeUntil = (value: string | Date | null | undefined) => formatVNCountdown(value);
 
 export const initials = (name?: string | null, email?: string | null) => {
   if (name) {

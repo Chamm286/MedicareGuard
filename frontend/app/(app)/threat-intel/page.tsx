@@ -6,6 +6,7 @@ import { api, buildQuery, useApi, useDebounced } from "@/lib/api";
 import { cn, countryCode, countryFlag, countryName, formatDate, formatNumber, relativeTime, titleCase } from "@/lib/utils";
 import { ThreatMap } from "@/components/ThreatMap";
 import { DataTable, type Column } from "@/components/DataTable";
+import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { useToast } from "@/components/toast";
 import {
   Badge,
@@ -269,6 +270,14 @@ export default function ThreatIntelPage() {
           </div>
         )}
       </Modal>
+
+      <div className="mt-6">
+        <WorkflowPanel
+          workflowId="threat-hunt-agent"
+          title="AI Agent Săn tìm Mối đe dọa"
+          badgeLabel="Threat Hunt Agent"
+        />
+      </div>
     </div>
   );
 }

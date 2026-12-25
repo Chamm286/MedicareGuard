@@ -1,0 +1,4343 @@
+{
+  "ransomware-containment": {
+    "id": "ransomware-containment",
+    "name": "Cô lập & Phục hồi Ransomware",
+    "executable": 26,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "📥 Cảnh báo Ransomware",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🔍 Kiểm tra dữ liệu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Tải cảnh báo",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧪 Làm giàu – Telemetry EDR",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧮 Chấm điểm rủi ro",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🤖 Phân tích AI Groq",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Mô hình Groq — Phân tích rủi ro",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🧩 Hợp nhất đánh giá AI",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "⚠️ Rủi ro cao?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🚨 Mở sự cố P1",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🎫 Mở ticket chuẩn",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Telegram sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📱 Gửi Telegram",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gmail sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail (SMTP)",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🔒 Cô lập máy trạm (EDR)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🚫 Chặn máy chủ C2",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "✅ Xác minh cô lập",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📝 Cập nhật bản ghi",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🏁 Kết thúc phiên chạy",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tổng quan",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tiếp nhận & Đánh giá",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Phản hồi & Thông báo",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  },
+  "phishing-triage": {
+    "id": "phishing-triage",
+    "name": "Phân tích & Xử lý Phishing",
+    "executable": 26,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "📥 Báo cáo Phishing",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🔍 Kiểm tra dữ liệu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Tải cảnh báo",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧪 Làm giàu – Sandbox",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧮 Chấm điểm rủi ro",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🤖 Phân tích AI Groq",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Mô hình Groq — Phân tích rủi ro",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🧩 Hợp nhất đánh giá AI",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "⚠️ Rủi ro cao?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🚨 Mở sự cố P1",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🎫 Mở ticket chuẩn",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Telegram sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📱 Gửi Telegram",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gmail sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail (SMTP)",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🧹 Cách ly thư khớp",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🔑 Thu hồi phiên & đặt lại mật khẩu",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "✅ Xác minh thu hồi danh tính",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📝 Cập nhật bản ghi",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🏁 Kết thúc phiên chạy",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tổng quan",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tiếp nhận & Đánh giá",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Phản hồi & Thông báo",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  },
+  "vulnerability-sla": {
+    "id": "vulnerability-sla",
+    "name": "Leo thang SLA Lỗ hổng",
+    "executable": 28,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "📥 Lỗ hổng mới",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🔍 Kiểm tra dữ liệu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Tải lỗ hổng",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📊 Làm giàu – EPSS/KEV",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧮 Chấm điểm rủi ro",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🤖 Phân tích AI Groq",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Mô hình Groq — Phân tích rủi ro",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🧩 Hợp nhất đánh giá AI",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "⚠️ Rủi ro cao?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🚨 Mở sự cố vá lỗi",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🎫 Mở ticket vá lỗi",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Telegram sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📱 Gửi Telegram",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gmail sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail (SMTP)",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📋 Tạo yêu cầu thay đổi",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🛠️ Điều phối vá lỗi",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "✅ Xác minh bản vá",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📝 Cập nhật bản ghi",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🏁 Kết thúc phiên chạy",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "⏰ Lịch mỗi 6 giờ",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeLabel": "Lịch chạy tự động",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🔎 Chọn lỗ hổng ưu tiên",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Ghi chú — Tổng quan",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tiếp nhận & Đánh giá",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Phản hồi & Thông báo",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  },
+  "compliance-evidence": {
+    "id": "compliance-evidence",
+    "name": "Bằng chứng Tuân thủ Liên tục",
+    "executable": 28,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "📥 Yêu cầu bằng chứng",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🔍 Kiểm tra dữ liệu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Tải kiểm soát",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🗂️ Làm giàu – Bằng chứng danh tính",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧮 Chấm điểm rủi ro",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🤖 Phân tích AI Groq",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Mô hình Groq — Phân tích rủi ro",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🧩 Hợp nhất đánh giá AI",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "⚠️ Rủi ro cao?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🚨 Mở sự cố thiếu kiểm soát",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🎫 Mở nhiệm vụ bằng chứng",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Telegram sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📱 Gửi Telegram",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gmail sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail (SMTP)",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📦 Đóng gói bằng chứng",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🔐 Lưu trữ bất biến",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "✅ Xác minh toàn vẹn",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📝 Cập nhật bản ghi",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🏁 Kết thúc phiên chạy",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "⏰ Lịch hằng đêm 02:00",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeLabel": "Lịch chạy tự động",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🔎 Chọn kiểm soát ưu tiên",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Ghi chú — Tổng quan",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tiếp nhận & Đánh giá",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Phản hồi & Thông báo",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  },
+  "ecommerce-fraud-response": {
+    "id": "ecommerce-fraud-response",
+    "name": "Phản hồi Gian lận Thương mại điện tử",
+    "executable": 23,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "📥 Cảnh báo gian lận đơn hàng",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🔍 Kiểm tra dữ liệu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Tải đơn hàng",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧮 Chấm điểm & Soạn cảnh báo",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🤖 Đánh giá AI Groq",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Mô hình Groq — Gian lận",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🧩 Hợp nhất AI & Chuẩn bị cảnh báo",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "⚠️ Rủi ro cao?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🔒 Tạm giữ đơn hàng",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "✅ Đơn trong ngưỡng",
+        "type": "n8n-nodes-base.noOp",
+        "typeLabel": "Điểm nối",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛡️ Tự động chặn IP",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Telegram sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📱 Gửi Telegram",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gmail sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail (SMTP)",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📝 Ghi nhận phản hồi",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🏁 Kết thúc phiên chạy",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tổng quan",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Đánh giá",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Phản hồi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  },
+  "live-attack-monitor": {
+    "id": "live-attack-monitor",
+    "name": "Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại",
+    "executable": 28,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "Webhook — Nhịp giám sát",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "⏰ Lịch mỗi 5 phút",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeLabel": "Lịch chạy tự động",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧭 Chuẩn hóa dữ liệu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Tải tấn công gần đây",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "✉️ Soạn tin cảnh báo",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "❓ Có tấn công mới?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛡️ Tự động chặn IP",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🤖 Phân tích AI Groq",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Mô hình Groq — Giám sát",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🧩 Hợp nhất AI & Bản tin",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "👥 Tải người nhận",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Telegram sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gmail sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📱 Gửi Telegram",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail (SMTP)",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🔔 Thông báo trong ứng dụng",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧾 Kiểm tra Telegram đã gửi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Telegram đã gửi?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📝 Đánh dấu đã gửi",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📈 Tổng hợp số liệu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🏁 Kết thúc phiên chạy",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "😴 Không có tấn công mới",
+        "type": "n8n-nodes-base.noOp",
+        "typeLabel": "Điểm nối",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tổng quan",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Quét & Tổng hợp",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Cảnh báo & Ghi nhận",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  },
+  "ai-chat-analyst": {
+    "id": "ai-chat-analyst",
+    "name": "Chat AI phân tích SOC",
+    "executable": 29,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "💬 Webhook Chat AI",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🔍 Kiểm tra câu hỏi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛡️ Kiểm tra an toàn (Guardrails)",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "⛔ Prompt bị chặn?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🚫 Trả lời từ chối",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeLabel": "n8n-nodes-base.respondToWebhook",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Tải ngữ cảnh SOC (PostgreSQL)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧩 Chuẩn hóa ngữ cảnh & Ý định",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📝 Dựng Prompt hệ thống",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🔑 Groq sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🤖 Chuyên gia AI Groq",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧠 Mô hình Groq (gpt-oss-120b)",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🔑 OpenAI sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🌐 Gọi OpenAI API",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🔑 Gemini sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🌐 Gọi Gemini API",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧮 Tổng hợp dự phòng từ Database",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🧩 Hợp nhất & Kiểm duyệt phản hồi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📨 Ghi ai_audit_logs (PostgreSQL)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📎 Chốt phản hồi & mã kiểm toán",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🚨 Ý định nguy hiểm?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📱 Thông báo Telegram trực ban",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🏁 Ghi nhận hoàn tất (API)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📤 Trả lời Chat (JSON)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeLabel": "n8n-nodes-base.respondToWebhook",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tổng quan Chat AI",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm soát & Ngữ cảnh",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — LLM & Kiểm toán",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  },
+  "ai-incident-summarizer": {
+    "id": "ai-incident-summarizer",
+    "name": "AI Incident Summarizer",
+    "executable": 28,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "📥 Webhook Tóm tắt Sự cố",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🔍 Kiểm tra dữ liệu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Tải sự cố & bằng chứng (PostgreSQL)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧠 Phân tích ngữ cảnh sự cố",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📝 Dựng Prompt tóm tắt sự cố",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🔑 Groq sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🤖 Groq AI — Tóm tắt sự cố",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧠 Mô hình Groq — Sự cố",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🔑 OpenAI sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🌐 Gọi OpenAI — Tóm tắt",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🔑 Gemini sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🌐 Gọi Gemini — Tóm tắt",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧮 Tóm tắt dự phòng từ Database",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🧩 Hợp nhất & Kiểm duyệt bản tóm tắt",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📨 Ghi ai_audit_logs (PostgreSQL)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📎 Chốt bản tóm tắt & mã kiểm toán",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🚨 Cần thông báo SOC?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📱 Gửi Telegram trực ban",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail báo cáo",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🔔 Tạo thông báo trong ứng dụng",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🏁 Ghi nhận hoàn tất (API)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📤 Trả lời bản tóm tắt (JSON)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeLabel": "n8n-nodes-base.respondToWebhook",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tổng quan Incident Summarizer",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Ngữ cảnh & Tóm tắt",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — LLM & Thông báo",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  },
+  "identity-attack": {
+    "id": "identity-attack",
+    "name": "Phát hiện tấn công danh tính",
+    "executable": 29,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "01 · Tiếp nhận sự kiện",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "02 · Kiểm tra dữ liệu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "03 · Chuẩn hóa sự kiện",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "04 · API MedicareGuard — Lịch sử đăng nhập",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "05 · Lọc đăng nhập thất bại",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "06 · Phát hiện dò mật khẩu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "07 · Phát hiện đăng nhập bất thường",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "08 · Phát hiện truy cập vượt quyền",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "09 · Tính điểm rủi ro",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "10 · Kiểm tra ngưỡng rủi ro",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "11 · Groq AI — Phân tích danh tính",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Mô hình Groq",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "12 · Ánh xạ MITRE ATT&CK",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "13 · API MedicareGuard — Lưu bằng chứng",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "14 · API MedicareGuard — Tạo cảnh báo SOC",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Telegram đã cấu hình?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "15 · Gửi thông báo Telegram",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi nhận yêu cầu duyệt",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "16 · Chờ quản trị viên duyệt",
+        "type": "n8n-nodes-base.wait",
+        "typeLabel": "n8n-nodes-base.wait",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Kiểm tra quyết định duyệt",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Chưa có quyết định?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "17 · API MedicareGuard — Ghi nhật ký kiểm toán",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "18 · Hoàn tất thực thi",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Phát hiện tấn công danh tính",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Phát hiện & Chấm điểm",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — AI, Cảnh báo & Duyệt",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  },
+  "impossible-travel": {
+    "id": "impossible-travel",
+    "name": "Phát hiện Di chuyển Bất khả thi",
+    "executable": 31,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "01 · Webhook đăng nhập thành công",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "02 · Kiểm tra dữ liệu đăng nhập",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "03 · Chuẩn hóa sự kiện đăng nhập",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "04 · Xác minh yêu cầu nội bộ",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "05 · Tải phiên đăng nhập gần đây",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "06 · Có lịch sử phiên?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "07 · Chọn chế độ GeoIP",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "08 · Tạo vị trí giả lập",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "09 · Tra cứu vị trí IP trực tiếp",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "10 · Chuẩn hóa kết quả GeoIP",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "11 · So sánh vị trí đăng nhập",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "12 · Tính khoảng cách di chuyển",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "13 · Tính vận tốc di chuyển",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "14 · Phát hiện di chuyển bất khả thi?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "15 · Phân tích dấu vân tay thiết bị",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "16 · Kiểm tra uy tín IP",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "17 · Tổng hợp tín hiệu rủi ro",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "18 · Chấm điểm nguy cơ tài khoản",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "19 · Chuyên gia AI phân tích danh tính",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "20 · Mô hình chat Groq",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "21 · Lưu cảnh báo lên MedicareGuard",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "21 · Gửi cảnh báo Telegram",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "22 · Chờ quản trị viên duyệt",
+        "type": "n8n-nodes-base.wait",
+        "typeLabel": "n8n-nodes-base.wait",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "22 · Yêu cầu thu hồi phiên đáng ngờ",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "23 · Hoàn tất thực thi (API)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tổng quan",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Phân tích đăng nhập",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Cảnh báo & phê duyệt",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  },
+  "fraud-confirmed-response": {
+    "id": "fraud-confirmed-response",
+    "name": "Xác nhận Gian lận & Chặn IP",
+    "executable": 20,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "📥 Admin xác nhận gian lận",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🔍 Kiểm tra dữ liệu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Tải đơn hàng",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "✉️ Soạn tin xác nhận",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🤖 Đánh giá AI Groq",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Mô hình Groq — Xác nhận gian lận",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🧩 Hợp nhất AI & Tin xác nhận",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🚫 Chặn IP an toàn",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Telegram sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📱 Gửi Telegram",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gmail sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail (SMTP)",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📝 Ghi nhận phản hồi",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🏁 Kết thúc phiên chạy",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tổng quan",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Đánh giá & Chặn IP",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Thông báo & Ghi nhận",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  },
+  "mg-block-ip": {
+    "id": "mg-block-ip",
+    "name": "Thông báo Chặn IP Tự động",
+    "executable": 20,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "📥 IP bị chặn",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🔍 Kiểm tra dữ liệu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Tra cứu lịch sử IP (PostgreSQL)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧮 Phân tích bối cảnh IP",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🤖 Phân tích AI Groq",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Mô hình Groq — Chặn IP",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🧩 Hợp nhất AI & Soạn thông báo",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📱 Telegram sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📱 Gửi Telegram",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gmail sẵn sàng?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail (SMTP)",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🔔 Thông báo trong ứng dụng",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧾 Ghi kiểm toán chặn IP",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🏁 Kết thúc phiên chạy",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tổng quan",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Phân tích & Thông báo",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Thông báo & Hoàn tất",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  },
+  "incident-triage-agent": {
+    "id": "incident-triage-agent",
+    "name": "AI Agent Phân loại Sự cố",
+    "executable": 27,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "📥 Sự cố cần phân loại",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🔍 Kiểm tra dữ liệu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Tải sự cố (PostgreSQL)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🚨 Tải cảnh báo liên quan",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🏥 Tải tài sản & chủ sở hữu",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧠 Tải threat intel & MITRE",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧮 Tổng hợp ngữ cảnh & chỉ số rủi ro",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🤖 AI Agent Phân loại Sự cố",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Mô hình Groq — Triage",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛠️ Công cụ MITRE ATT&CK",
+        "type": "n8n-nodes-base.httpRequestTool",
+        "typeLabel": "Công cụ HTTP cho AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🛠️ Công cụ Rủi ro Tài sản",
+        "type": "n8n-nodes-base.httpRequestTool",
+        "typeLabel": "Công cụ HTTP cho AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧩 Hợp nhất Phân loại AI & Fallback",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🚨 P1/P2 ưu tiên xử lý?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📝 Cập nhật sự cố (ưu tiên)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🎫 Tạo ticket khẩn cấp",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🎫 Tạo ticket theo dõi",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🚀 Điều phối workflow chuyên biệt",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧾 Ghi kiểm toán & activity log",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📱 Gửi Telegram trực ban",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail (SMTP)",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🏁 Hoàn tất thực thi (API)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tổng quan",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Phân loại",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Điều phối",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  },
+  "threat-hunt-agent": {
+    "id": "threat-hunt-agent",
+    "name": "AI Agent Săn tìm Mối đe dọa",
+    "executable": 26,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "📥 Yêu cầu săn tìm",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "⏰ Lịch săn tìm mỗi giờ",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeLabel": "Lịch chạy tự động",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🔍 Kiểm tra dữ liệu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🧭 Tải IOC & mối đe dọa mới",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🚨 Tải cảnh báo liên quan",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧮 Tổng hợp giả thuyết Hunt",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🤖 AI Agent Săn tìm Mối đe dọa",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Mô hình Groq — Threat Hunt",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛠️ Công cụ MITRE ATT&CK",
+        "type": "n8n-nodes-base.httpRequestTool",
+        "typeLabel": "Công cụ HTTP cho AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧩 Hợp nhất Giả thuyết AI & Fallback",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🔎 Chạy truy vấn Hunt (PostgreSQL)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📊 Phân tích Kết quả Hunt",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🚨 Có dấu hiệu bất thường?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📣 Tạo cảnh báo SOC",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🗂️ Tạo sự cố săn tìm",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "✅ Không phát hiện bất thường",
+        "type": "n8n-nodes-base.noOp",
+        "typeLabel": "Điểm nối",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🧾 Ghi kiểm toán hunt",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📱 Gửi digest Telegram",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi digest Gmail (SMTP)",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🏁 Hoàn tất thực thi (API)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tổng quan",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Giả thuyết & Truy vấn",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Phát hiện & Digest",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  },
+  "compliance-ai-audit": {
+    "id": "compliance-ai-audit",
+    "name": "AI Agent Kiểm toán Tuân thủ",
+    "executable": 25,
+    "stickyNotes": 5,
+    "nodes": [
+      {
+        "name": "📥 Kiểm toán tuân thủ",
+        "type": "n8n-nodes-base.webhook",
+        "typeLabel": "Webhook kích hoạt",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "⏰ Lịch kiểm toán hằng đêm",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeLabel": "Lịch chạy tự động",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🔍 Kiểm tra dữ liệu",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Tải kiểm soát HIPAA/NIST/ISO",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📎 Tải bằng chứng & sự kiện",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📜 Tải nhật ký hoạt động",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧮 Phân tích khoảng trống & điểm",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🤖 AI Agent Kiểm toán Tuân thủ",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeLabel": "AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "Mô hình Groq — Compliance Audit",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeLabel": "Mô hình Groq",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛠️ Công cụ Tra cứu Kiểm soát",
+        "type": "n8n-nodes-base.httpRequestTool",
+        "typeLabel": "Công cụ HTTP cho AI Agent",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🧩 Hợp nhất Đánh giá AI & Fallback",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "⚠️ Có khoảng trống ưu tiên?",
+        "type": "n8n-nodes-base.if",
+        "typeLabel": "Rẽ nhánh điều kiện",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📊 Cập nhật điểm kiểm soát (PostgreSQL)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "🎫 Tạo ticket khắc phục",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "✅ Không có khoảng trống mới",
+        "type": "n8n-nodes-base.noOp",
+        "typeLabel": "Điểm nối",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📄 Ghi báo cáo kiểm toán",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📱 Gửi Telegram GRC",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail báo cáo (SMTP)",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🏁 Hoàn tất thực thi (API)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Tổng quan",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 5,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Đánh giá khoảng trống",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 1,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Cập nhật & Báo cáo",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 4,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🛑 Bắt lỗi thực thi",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeLabel": "Bắt lỗi thực thi",
+        "sticky": false,
+        "color": null,
+        "trigger": true,
+        "retry": false
+      },
+      {
+        "name": "🧾 Chuẩn hóa lỗi",
+        "type": "n8n-nodes-base.code",
+        "typeLabel": "Xử lý logic (Code)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "🗄️ Ghi log lỗi (activity_logs)",
+        "type": "n8n-nodes-base.postgres",
+        "typeLabel": "PostgreSQL",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": true
+      },
+      {
+        "name": "📱 Gửi Telegram lỗi",
+        "type": "n8n-nodes-base.telegram",
+        "typeLabel": "Telegram",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "📧 Gửi Gmail lỗi",
+        "type": "n8n-nodes-base.emailSend",
+        "typeLabel": "Gmail (SMTP)",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "✅ Hoàn tất lỗi (callback)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
+        "sticky": false,
+        "color": null,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Xử lý lỗi",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 3,
+        "trigger": false,
+        "retry": false
+      },
+      {
+        "name": "Ghi chú — Kiểm toán & giám sát",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeLabel": "Ghi chú sticky",
+        "sticky": true,
+        "color": 7,
+        "trigger": false,
+        "retry": false
+      }
+    ]
+  }
+}

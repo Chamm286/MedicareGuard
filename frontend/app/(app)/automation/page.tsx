@@ -1,11 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowRight, Bell, CheckCircle2, Clock, Cpu, ExternalLink, GitBranch, Loader2, Play, Power, RefreshCw, RotateCcw, Server, Settings2, ShieldCheck, Timer, Workflow, XCircle, Zap } from "lucide-react";
-import { api, useApi } from "@/lib/api";
+import Link from "next/link";
+import { Activity, ArrowRight, Bell, Bot, CheckCircle2, Clock, Cpu, ExternalLink, GitBranch, Layers, LayoutGrid, Loader2, Play, Power, RefreshCw, RotateCcw, Server, Settings2, ShieldCheck, StickyNote, Timer, Workflow, XCircle, Zap } from "lucide-react";
+import {
+  api,
+  runAutomationWorkflow,
+  setAutomationWorkflowEnabled,
+  useApi,
+  type AutomationExecutionsResponse,
+  type AutomationWorkflowsResponse,
+} from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { cn, formatDate, formatNumber, relativeTime, titleCase } from "@/lib/utils";
 import { DataTable, type Column } from "@/components/DataTable";
+import { ProofPanel } from "@/components/ProofPanel";
 import { useToast } from "@/components/toast";
 import { Badge, Button, Card, Modal, PageHeader, Skeleton, StatCard, Toggle } from "@/components/ui";
 
@@ -19,12 +28,14 @@ const statusLabel = (status: string) => ({
 
 export default function AutomationPage() {
   const { success, error: toastError, toast } = useToast();
-  const { data, loading, error, refetch, refreshing } = useApi<any>("/automation/workflows", { refreshInterval: 45000 });
-  const executions = useApi<any>("/automation/executions?limit=50", { refreshInterval: 30000 });
+  const { data, loading, error, refetch, refreshing } = useApi<AutomationWorkflowsResponse>("/automation/workflows", { refreshInterval: 45000 });
+  const executions = useApi<AutomationExecutionsResponse>("/automation/executions?limit=50", { refreshInterval: 30000 });
   const [running, setRunning] = useState<string | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [lastRun, setLastRun] = useState<any>(null);
+  const [groupFilter, setGroupFilter] = useState("all");
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [canApprove, setCanApprove] = useState(false);
   const [approvalTarget, setApprovalTarget] = useState<{ run: any; decision: "approved" | "rejected" } | null>(null);
   const [approvalBusy, setApprovalBusy] = useState(false);
@@ -42,6 +53,11 @@ export default function AutomationPage() {
   const selected = list.find((item: any) => item.id === selectedId);
   const selectedRuns = useMemo(() => runs.filter((run: any) => run.workflowId === selectedId), [runs, selectedId]);
 
+  const groups = useMemo<string[]>(() => Array.from(new Set<string>(list.map((workflow: any) => String(workflow.group || workflow.category || "Khác")))), [list]);
+  const filteredList = useMemo(
+    () => (groupFilter === "all" ? list : list.filter((workflow: any) => String(workflow.group || workflow.category || "Khác") === groupFilter)),
+    [list, groupFilter],
+  );
   const active = list.filter((workflow: any) => workflow.enabled).length;
   const totalRuns = runs.length;
   const completed = runs.filter((run: any) => ["success", "dispatched"].includes(run.status)).length;
@@ -52,7 +68,7 @@ export default function AutomationPage() {
   const runWorkflow = async (workflow: any) => {
     setRunning(workflow.id);
     try {
-      const response = await api<any>(`/automation/workflows/${workflow.id}/run`, { method: "POST" });
+      const response = await runAutomationWorkflow(workflow.id);
       const result = response.data;
       setLastRun({ ...result, workflowName: workflow.name });
       if (result.dispatched) {
@@ -74,7 +90,7 @@ export default function AutomationPage() {
   const toggleWorkflow = async (workflow: any) => {
     setToggling(workflow.id);
     try {
-      await api(`/automation/workflows/${workflow.id}`, { method: "PATCH", body: { enabled: !workflow.enabled } });
+      await setAutomationWorkflowEnabled(workflow.id, !workflow.enabled);
       success(workflow.enabled ? "Đã tạm dừng quy trình" : "Đã bật quy trình", workflow.name);
       refetch();
     } catch (err) {
@@ -129,9 +145,9 @@ export default function AutomationPage() {
     <div>
       <PageHeader
         title="Tự động hóa SOAR"
-        subtitle="Quy trình n8n xử lý mối đe dọa, đặt lại thông tin xác thực và thu thập bằng chứng tuân thủ"
+        subtitle="15 quy trình SOAR trên n8n: điều phối ứng phó sự cố, AI Agent, tuân thủ và gian lận thương mại điện tử"
         icon={Workflow}
-        badge={<Badge tone="info" dot>{active}/{list.length || summary?.total || 11} đang hoạt động</Badge>}
+        badge={<Badge tone="info" dot>{active}/{list.length || summary?.total || 15} workflow đang hoạt động · {summary?.nodes || 394} nút</Badge>}
         actions={
           <>
             <Button icon={RefreshCw} onClick={() => { refetch(); executions.refetch(); }} loading={refreshing}>Làm mới</Button>
@@ -161,9 +177,9 @@ export default function AutomationPage() {
           <div className="relative mt-4 grid gap-2 sm:grid-cols-5">
             {[
               { label: "API SOC", icon: Server, detail: "REST + webhooks" },
-              { label: "Động cơ n8n", icon: Workflow, detail: `${summary?.nodes || 84} nút` },
-              { label: "EDR / SIEM", icon: ShieldCheck, detail: "CrowdStrike · Elastic" },
-              { label: "Danh tính", icon: Settings2, detail: "Okta · Microsoft 365" },
+              { label: "Động cơ n8n", icon: Workflow, detail: `${summary?.nodes || 394} nút · ${summary?.published ?? 15} published` },
+              { label: "AI Agent", icon: Bot, detail: `${summary?.aiAgents ?? 15} agent + fallback` },
+              { label: "Sticky notes", icon: StickyNote, detail: `${summary?.stickyNotes ?? 75} ghi chú vận hành` },
               { label: "Cảnh báo tức thời", icon: Bell, detail: "Telegram · Gmail" },
             ].map((node, index) => (
               <div key={node.label} className="flex items-center gap-2 rounded-xl border border-white/[0.05] bg-white/[0.02] p-2.5">
@@ -184,8 +200,8 @@ export default function AutomationPage() {
           Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-xl" />)
         ) : (
           <>
-            <StatCard label="Quy trình đang hoạt động" value={active} hint={`${list.length} quy trình vận hành`} icon={Workflow} tone="brand" />
-            <StatCard label="Số nút điều phối" value={summary?.nodes || 84} hint="Trên toàn bộ quy trình công việc" icon={Cpu} tone="cyan" />
+            <StatCard label="Quy trình đang hoạt động" value={active} hint={`${list.length} quy trình · ${summary?.published ?? 15} published`} icon={Workflow} tone="brand" />
+            <StatCard label="Số nút điều phối" value={summary?.nodes || 394} hint={`${summary?.stickyNotes ?? 75} sticky note · ${summary?.aiAgents ?? 15} AI Agent`} icon={Cpu} tone="cyan" />
             <StatCard label="Lần thực thi" value={formatNumber(totalRuns)} hint={`${successRate}% thành công`} icon={Activity} tone={successRate >= 95 ? "success" : "warning"} />
             <StatCard label="Thời lượng trung bình" value={avgDuration ? `${avgDuration}ms` : "—"} hint="Chạy thủ công và kích hoạt" icon={Timer} tone="warning" />
           </>
@@ -195,71 +211,149 @@ export default function AutomationPage() {
       {error && !data ? (
         <Card><div className="p-8 text-center text-xs text-critical">{error}</div></Card>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-2">
-          {list.map((workflow: any) => (
-            <Card key={workflow.id} className="panel-hover flex flex-col p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-2.5">
-                  <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border", workflow.enabled ? "border-brand-400/20 bg-brand-500/10 text-brand-300" : "border-white/[0.06] bg-white/[0.03] text-slate-600")}>
-                    <Workflow className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <h2 className="font-display text-[13px] font-semibold text-slate-100">{workflow.name}</h2>
-                      <Badge tone={workflow.enabled ? "low" : "neutral"} dot>{titleCase(workflow.status)}</Badge>
+        <>
+          <Card className="mb-4 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500"><Layers className="h-3.5 w-3.5" /> Nhóm workflow</span>
+                {["all", ...groups].map((group) => {
+                  const count = group === "all" ? list.length : list.filter((workflow: any) => String(workflow.group || workflow.category || "Khác") === group).length;
+                  return (
+                    <button
+                      key={group}
+                      onClick={() => setGroupFilter(group)}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[10px] font-medium transition",
+                        groupFilter === group
+                          ? "border-brand-400/40 bg-brand-500/15 text-brand-200 shadow-[0_0_20px_-8px_rgba(34,211,238,0.7)]"
+                          : "border-white/[0.07] bg-white/[0.02] text-slate-500 hover:border-brand-400/25 hover:text-slate-200",
+                      )}
+                      aria-pressed={groupFilter === group}
+                    >
+                      {group === "all" ? "Tất cả" : group}
+                      <span className={cn("rounded-full px-1.5 py-0.5 font-mono text-[8px]", groupFilter === group ? "bg-brand-500/20 text-brand-100" : "bg-white/[0.05] text-slate-600")}>{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-1 rounded-xl border border-white/[0.07] bg-white/[0.02] p-1">
+                <button onClick={() => setViewMode("cards")} className={cn("flex items-center gap-1 rounded-lg px-2 py-1.5 text-[9.5px] font-medium transition", viewMode === "cards" ? "bg-brand-500/15 text-brand-200" : "text-slate-600 hover:text-slate-300")}><LayoutGrid className="h-3 w-3" /> Thẻ</button>
+                <button onClick={() => setViewMode("table")} className={cn("flex items-center gap-1 rounded-lg px-2 py-1.5 text-[9.5px] font-medium transition", viewMode === "table" ? "bg-brand-500/15 text-brand-200" : "text-slate-600 hover:text-slate-300")}><Layers className="h-3 w-3" /> Bảng</button>
+              </div>
+            </div>
+          </Card>
+
+          {viewMode === "cards" ? (
+            <div className="grid gap-4 xl:grid-cols-2 2xl:grid-cols-3">
+              {filteredList.map((workflow: any) => (
+                <Card key={workflow.id} className="panel-hover group relative flex flex-col overflow-hidden rounded-2xl p-4 transition duration-300">
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-400/50 to-transparent opacity-0 transition group-hover:opacity-100" />
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border", workflow.enabled ? "border-brand-400/25 bg-gradient-to-br from-brand-500/20 to-cyan-500/10 text-brand-300" : "border-white/[0.06] bg-white/[0.03] text-slate-600")}>
+                        <Workflow className="h-4.5 w-4.5" />
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="truncate font-display text-[13.5px] font-semibold text-slate-100" title={workflow.name}>{workflow.name}</h2>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <Badge tone={workflow.published !== false ? "low" : "neutral"} dot>{workflow.published !== false ? "Published" : "Unpublished"}</Badge>
+                          <Badge tone="info">{workflow.group || workflow.category}</Badge>
+                          <span className="font-mono text-[8.5px] text-slate-600">v{workflow.version}</span>
+                        </div>
+                      </div>
                     </div>
-                    <p className="mt-0.5 text-[9px] text-slate-600">{titleCase(workflow.category)} · v{workflow.version} · {workflow.nodeCount} nút</p>
+                    <Toggle checked={workflow.enabled} onChange={() => toggleWorkflow(workflow)} label={`Bật/tắt ${workflow.name}`} />
                   </div>
-                </div>
-                <Toggle checked={workflow.enabled} onChange={() => toggleWorkflow(workflow)} label={`Bật/tắt ${workflow.name}`} />
-              </div>
 
-              <p className="mt-2.5 line-clamp-2 text-[10.5px] leading-relaxed text-slate-600">{workflow.description}</p>
-              {workflow.id === "identity-attack" && (
-                <p className="mt-2 rounded-lg border border-brand-400/10 bg-brand-500/[0.04] px-2.5 py-2 text-[9px] leading-relaxed text-slate-400">
-                  Demo: 5 lần đăng nhập sai → đăng nhập từ IP lạ → thử truy cập tài nguyên quản trị. Nếu rủi ro từ 70/100, yêu cầu duyệt sẽ hiện bên dưới.
-                </p>
-              )}
+                  <p className="mt-3 line-clamp-2 min-h-[34px] text-[10.5px] leading-relaxed text-slate-500">{workflow.description}</p>
 
-              <div className="mt-3 flex flex-wrap items-center gap-1">
-                {workflow.stages.map((stage: any, index: number) => (
-                  <div key={stage.name} className="flex items-center gap-1">
-                    <span className="rounded-md border border-white/[0.05] bg-white/[0.02] px-1.5 py-0.5 text-[8px] text-slate-500">{stage.name}</span>
-                    {index < workflow.stages.length - 1 && <ArrowRight className="h-2.5 w-2.5 text-slate-800" />}
+                  <div className="mt-3 grid grid-cols-4 gap-1.5">
+                    <div className="rounded-xl border border-white/[0.05] bg-black/20 p-2 text-center">
+                      <p className="font-mono text-[15px] font-semibold text-white">{workflow.nodeCount}</p>
+                      <p className="mt-0.5 text-[8px] uppercase tracking-wider text-slate-600">Nút</p>
+                    </div>
+                    <div className="rounded-xl border border-amber-400/10 bg-amber-500/[0.04] p-2 text-center">
+                      <p className="font-mono text-[15px] font-semibold text-amber-200">{workflow.stickyNotes ?? 5}</p>
+                      <p className="mt-0.5 text-[8px] uppercase tracking-wider text-slate-600">Sticky</p>
+                    </div>
+                    <div className="rounded-xl border border-violet-400/10 bg-violet-500/[0.05] p-2 text-center">
+                      <p className="font-mono text-[15px] font-semibold text-violet-200">{workflow.aiAgentCount ?? 1}</p>
+                      <p className="mt-0.5 text-[8px] uppercase tracking-wider text-slate-600">AI Agent</p>
+                    </div>
+                    <div className="rounded-xl border border-white/[0.05] bg-black/20 p-2 text-center">
+                      <p className={cn("font-mono text-[15px] font-semibold", workflow.success_rate >= 95 ? "text-emerald-300" : "text-amber-200")}>{workflow.success_rate}%</p>
+                      <p className="mt-0.5 text-[8px] uppercase tracking-wider text-slate-600">Thành công</p>
+                    </div>
                   </div>
-                ))}
-              </div>
 
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                <div className="rounded-lg border border-white/[0.04] bg-black/20 p-2">
-                  <p className="text-[8px] uppercase tracking-wider text-slate-700">Chạy</p>
-                  <p className="mt-0.5 font-mono text-[11px] text-slate-300">{workflow.runs}</p>
-                </div>
-                <div className="rounded-lg border border-white/[0.04] bg-black/20 p-2">
-                  <p className="text-[8px] uppercase tracking-wider text-slate-700">Thành công</p>
-                  <p className={cn("mt-0.5 font-mono text-[11px]", workflow.success_rate >= 95 ? "text-low" : "text-high")}>{workflow.success_rate}%</p>
-                </div>
-                <div className="rounded-lg border border-white/[0.04] bg-black/20 p-2">
-                  <p className="text-[8px] uppercase tracking-wider text-slate-700">Lần chạy cuối cùng</p>
-                  <p className="mt-0.5 text-[9.5px] text-slate-400">{workflow.last_run ? relativeTime(workflow.last_run) : "chưa bao giờ"}</p>
-                </div>
-              </div>
+                  <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-white/[0.04] bg-white/[0.015] px-2.5 py-1.5">
+                    <span className="text-[8px] font-semibold uppercase tracking-wider text-slate-600">Webhook</span>
+                    <code className="min-w-0 flex-1 truncate font-mono text-[9px] text-cyan-200/80">{workflow.webhook}</code>
+                  </div>
 
-              <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-                <div className="flex items-center gap-3">
-                  <button onClick={() => setSelectedId(workflow.id)} className="text-[9.5px] text-slate-600 transition hover:text-brand-300">Xem đường ống →</button>
-                  <a href={workflow.n8n_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[9.5px] text-slate-600 transition hover:text-brand-300">Mở ở n8n <ExternalLink className="h-2.5 w-2.5" /></a>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="hidden whitespace-nowrap text-[8.5px] text-slate-700 lg:inline">{workflow.schedule}</span>
-                  <Button size="sm" variant="primary" icon={Play} loading={running === workflow.id} disabled={!workflow.enabled || running === workflow.id} onClick={() => runWorkflow(workflow)}>
-                    {["identity-attack", "impossible-travel"].includes(workflow.id) ? "Chạy mô phỏng" : "Chạy ngay bây giờ"}
-                  </Button>
-                </div>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1">
+                    {(workflow.tags || []).slice(0, 4).map((tag: string) => (
+                      <span key={tag} className="rounded-md border border-white/[0.05] bg-white/[0.02] px-1.5 py-0.5 text-[8px] text-slate-600">{tag}</span>
+                    ))}
+                    <span className="ml-auto flex items-center gap-1 text-[8.5px] text-slate-700"><Clock className="h-2.5 w-2.5" /> {workflow.last_run ? relativeTime(workflow.last_run) : "chưa chạy"}</span>
+                  </div>
+
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.05] pt-3">
+                    <div className="flex items-center gap-2.5">
+                      <Link href={`/automation/${workflow.id}`} className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-400 transition hover:text-brand-200">
+                        Chi tiết <ArrowRight className="h-3 w-3" />
+                      </Link>
+                      <a href={workflow.n8nUrl || workflow.n8n_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] font-medium text-cyan-300/80 transition hover:text-cyan-200">
+                        Xem flow n8n <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    </div>
+                    <Button size="sm" variant="primary" icon={Play} loading={running === workflow.id} disabled={!workflow.enabled || running === workflow.id} onClick={() => runWorkflow(workflow)}>
+                      {["identity-attack", "impossible-travel"].includes(workflow.id) ? "Chạy mô phỏng" : "Chạy"}
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card className="overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[1120px]">
+                  <thead>
+                    <tr className="border-b border-white/[0.06] bg-white/[0.02] text-left">
+                      {["Workflow", "Nhóm", "Mô tả", "Nút", "Sticky", "AI Agent", "Webhook", "Published", "Hành động"].map((header) => (
+                        <th key={header} className="px-3 py-3 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">{header}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.04]">
+                    {filteredList.map((workflow: any) => (
+                      <tr key={workflow.id} className="align-middle transition hover:bg-white/[0.025]">
+                        <td className="px-3 py-3">
+                          <Link href={`/automation/${workflow.id}`} className="text-[11px] font-semibold text-slate-200 hover:text-brand-200">{workflow.name}</Link>
+                          <p className="mt-0.5 font-mono text-[8.5px] text-slate-600">{workflow.id}</p>
+                        </td>
+                        <td className="px-3 py-3"><Badge tone="info">{workflow.group || workflow.category}</Badge></td>
+                        <td className="max-w-[280px] px-3 py-3"><p className="line-clamp-2 text-[10px] leading-relaxed text-slate-500">{workflow.description}</p></td>
+                        <td className="px-3 py-3 font-mono text-[11px] text-slate-300">{workflow.nodeCount}</td>
+                        <td className="px-3 py-3 font-mono text-[11px] text-amber-200">{workflow.stickyNotes ?? 5}</td>
+                        <td className="px-3 py-3 font-mono text-[11px] text-violet-200">{workflow.aiAgentCount ?? 1}</td>
+                        <td className="px-3 py-3"><code className="font-mono text-[9px] text-cyan-200/80">{workflow.webhook}</code></td>
+                        <td className="px-3 py-3"><Badge tone={workflow.published !== false ? "low" : "neutral"} dot>{workflow.published !== false ? "Published" : "Unpublished"}</Badge></td>
+                        <td className="px-3 py-3">
+                          <div className="flex items-center gap-1.5">
+                            <Link href={`/automation/${workflow.id}`}><Button size="sm" variant="ghost" icon={ArrowRight}>Chi tiết</Button></Link>
+                            <Button size="sm" variant="primary" icon={Play} loading={running === workflow.id} disabled={!workflow.enabled || running === workflow.id} onClick={() => runWorkflow(workflow)}>Chạy</Button>
+                            <a href={workflow.n8nUrl || workflow.n8n_url} target="_blank" rel="noreferrer" className="rounded-lg border border-cyan-400/20 p-1.5 text-cyan-300 hover:bg-cyan-500/10" title="Xem flow trong n8n UI"><ExternalLink className="h-3 w-3" /></a>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </Card>
-          ))}
-        </div>
+          )}
+        </>
       )}
 
       <Card className="mt-4">
@@ -409,14 +503,23 @@ export default function AutomationPage() {
         )}
       </Modal>
 
+      <div className="mt-6">
+        <ProofPanel compact />
+      </div>
+
       {lastRun && (
-        <div className="pointer-events-none fixed bottom-5 left-5 z-[90] max-w-xs rounded-xl border border-brand-400/20 bg-surface-850/95 p-3 shadow-2xl">
+        <div className="fixed bottom-5 left-5 z-[90] max-w-sm rounded-2xl border border-brand-400/25 bg-surface-850/95 p-3.5 shadow-2xl backdrop-blur-xl">
           <div className="flex items-center gap-2">
             <Loader2 className={cn("h-3 w-3", lastRun.status === "queued" ? "text-high" : "text-low")} />
-            <p className="text-[10px] font-medium text-slate-200">Thực thi {String(lastRun.executionId).slice(0, 8)}</p>
+            <p className="text-[10px] font-medium text-slate-200">{lastRun.workflowName} · thực thi {String(lastRun.executionId).slice(0, 8)}</p>
             <Badge tone={STATUS_TONE[lastRun.status] || "neutral"}>{lastRun.status}</Badge>
           </div>
-          <p className="mt-1 text-[9px] text-slate-600">{formatDate(lastRun.startedAt)} · {lastRun.nodeCount} nút</p>
+          <p className="mt-1 text-[9px] text-slate-600">{formatDate(lastRun.startedAt)} · {lastRun.nodeCount} nút · {lastRun.webhook}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-[9px]">
+            <Link href={`/automation/${lastRun.workflowId}`} className="text-brand-200 hover:underline">Chi tiết workflow →</Link>
+            <a href={lastRun.n8nUrl || summary?.n8n || "https://n8n.cham164.id.vn"} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-cyan-200 hover:underline">Xem flow n8n <ExternalLink className="h-2.5 w-2.5" /></a>
+            <button onClick={() => setLastRun(null)} className="ml-auto text-slate-500 hover:text-slate-200" aria-label="Đóng thông báo">✕</button>
+          </div>
         </div>
       )}
     </div>

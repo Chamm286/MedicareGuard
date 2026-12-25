@@ -348,7 +348,10 @@
           "name": "MedicareGuard PostgreSQL"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
     },
     {
       "name": "📎 Chốt bản tóm tắt & mã kiểm toán",
@@ -482,7 +485,10 @@
         0
       ],
       "id": "79d86dd3-f617-51cd-8e7a-473f77df381a",
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
     },
     {
       "name": "🏁 Ghi nhận hoàn tất (API)",
@@ -510,7 +516,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ workflowId: 'ai-incident-summarizer', status: 'success', durationMs: Math.max(1, Date.now() - new Date($('🔍 Kiểm tra dữ liệu').first().json.startedAt).getTime()), nodeCount: 22, metrics: { incident_id: $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.incidentId, incident_key: $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.incidentKey, severity: $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.severity, citations: $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.citations.length, provider: $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.provider, fallback: $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.fallback, notified: $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.notify }, message: 'n8n đã tóm tắt sự cố ' + $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.incidentKey + ' bằng ' + $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.provider }) }}"
+        "jsonBody": "={{ JSON.stringify({ workflowId: 'ai-incident-summarizer', status: 'success', durationMs: Math.max(1, Date.now() - new Date($('🔍 Kiểm tra dữ liệu').first().json.startedAt).getTime()), nodeCount: 28, metrics: { incident_id: $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.incidentId, incident_key: $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.incidentKey, severity: $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.severity, citations: $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.citations.length, provider: $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.provider, fallback: $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.fallback, notified: $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.notify }, message: 'n8n đã tóm tắt sự cố ' + $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.incidentKey + ' bằng ' + $('📎 Chốt bản tóm tắt & mã kiểm toán').first().json.provider }) }}"
       },
       "position": [
         3300,
@@ -539,10 +545,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
-        "content": "# AI Incident Summarizer\n22 node thực thi · Webhook `mg-ai-summarizer` · tải sự cố + cảnh báo + tài sản + lỗ hổng + kiểm soát từ PostgreSQL · Groq/OpenAI/Gemini + fallback database · ghi `ai_audit_logs` · thông báo Telegram/Gmail/in-app khi sự cố critical/high · trả bản tóm tắt có trích dẫn.",
+        "content": "# AI Incident Summarizer\n28 node thực thi · Webhook `mg-ai-summarizer` · tải sự cố + cảnh báo + tài sản + lỗ hổng + kiểm soát từ PostgreSQL · Groq/OpenAI/Gemini + fallback database · ghi `ai_audit_logs` · thông báo Telegram/Gmail/in-app khi sự cố critical/high · trả bản tóm tắt có trích dẫn.",
         "height": 190,
         "width": 2100,
-        "color": 4
+        "color": 5
       },
       "position": [
         0,
@@ -574,13 +580,183 @@
         "content": "## ② Tóm tắt & thông báo\nThử Groq → OpenAI → Gemini → tổng hợp xác định từ PostgreSQL; kiểm duyệt và che bí mật; ghi `ai_audit_logs`; với sự cố critical/high gửi Telegram, Gmail và thông báo trong ứng dụng; hoàn tất execution về API.",
         "height": 170,
         "width": 1700,
-        "color": 3
+        "color": 4
       },
       "position": [
         1760,
         -430
       ],
       "id": "6c533bf0-10da-58fb-86f9-d94477a54e71"
+    },
+    {
+      "name": "🛑 Bắt lỗi thực thi",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        560
+      ],
+      "id": "92523c5e-ab9b-5d29-99c9-21f08691dd39"
+    },
+    {
+      "name": "🧾 Chuẩn hóa lỗi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const payload = $json || {};\nconst execution = payload.execution || {};\nconst error = execution.error || payload.error || {};\nconst executionId = String(execution.id || payload.executionId || ('err-' + Date.now()));\nconst workflowId = 'ai-incident-summarizer';\nconst workflowName = 'AI Incident Summarizer'.replace(/'/g, \"\\\\'\");\nconst message = String(error.message || payload.message || 'Workflow execution failed').slice(0, 800);\nconst lastNode = String(execution.lastNodeExecuted || payload.node || 'unknown').slice(0, 160);\nconst sqlEscape = (value) => String(value == null ? '' : value).replace(/'/g, \"''\");\nconst metadata = JSON.stringify({ workflowId, workflowName, executionId, lastNode, message, error: error.description || error.message || null, workflowError: true });\nconst sqlMessage = sqlEscape('Lỗi workflow ' + workflowName + ' tại node ' + lastNode + ': ' + message);\nconst sqlErrorInsert = \"INSERT INTO activity_logs (level, event_type, actor_email, resource, resource_id, action, message, metadata) VALUES ('error', 'workflow_error', 'n8n@medicareguard.io', 'automation_workflow', '\" + sqlEscape(workflowId) + \"', 'execution_failed', '\" + sqlMessage + \"', '\" + sqlEscape(metadata) + \"'::jsonb) RETURNING id;\";\nconst esc = (value) => String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst telegramError = '<b>LỖI WORKFLOW</b>\\n' + esc(workflowName) + '\\nExecution: <code>' + esc(executionId) + '</code>\\nNode: ' + esc(lastNode) + '\\n' + esc(message);\nconst emailHtml = '<div style=\"background:#fef2f2;padding:24px;font-family:Arial,Helvetica,sans-serif;color:#0f172a\"><div style=\"max-width:620px;margin:0 auto;background:#fff;border:1px solid #fecaca;border-radius:14px;overflow:hidden\"><div style=\"background:#7f1d1d;padding:20px 24px;color:#fff\"><div style=\"font-size:11px;letter-spacing:2px;color:#fecaca;font-weight:700\">MEDICAREGUARD · WORKFLOW ERROR</div><div style=\"font-size:20px;font-weight:700;margin-top:6px\">' + esc(workflowName) + '</div></div><div style=\"padding:22px\"><p><b>Execution:</b> <code>' + esc(executionId) + '</code></p><p><b>Node lỗi:</b> ' + esc(lastNode) + '</p><p style=\"color:#991b1b;line-height:1.6\">' + esc(message) + '</p></div></div></div>';\nconst emailText = telegramError.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"');\nreturn [{ json: { executionId, workflowId, workflowName, lastNode, message, metadataJson: metadata, sqlErrorInsert, telegramError, emailHtml, emailText } }];"
+      },
+      "position": [
+        220,
+        560
+      ],
+      "id": "5f4c81bf-41ab-5b20-8cd7-f040c8678841"
+    },
+    {
+      "name": "🗄️ Ghi log lỗi (activity_logs)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sqlErrorInsert }}",
+        "options": {}
+      },
+      "position": [
+        440,
+        560
+      ],
+      "id": "18c51e09-99e6-5650-9b5f-ee096c36b192",
+      "credentials": {
+        "postgres": {
+          "id": "mg-postgres-credential",
+          "name": "MedicareGuard PostgreSQL"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "name": "📱 Gửi Telegram lỗi",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID || '' }}",
+        "text": "={{ $('🧾 Chuẩn hóa lỗi').first().json.telegramError }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true,
+          "appendAttribution": false
+        }
+      },
+      "position": [
+        660,
+        560
+      ],
+      "id": "5321cfac-4bba-5b69-940d-0043b7a0d2fb",
+      "credentials": {
+        "telegramApi": {
+          "id": "mg-telegram-credential",
+          "name": "MedicareGuard Telegram"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "📧 Gửi Gmail lỗi",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "parameters": {
+        "fromEmail": "={{ $env.MG_SMTP_FROM || $env.MG_SMTP_USER || 'alerts@medicareguard.io' }}",
+        "toEmail": "={{ $env.MG_ALERT_EMAIL || 'soc@medicareguard.io' }}",
+        "subject": "=🚨 Lỗi workflow AI Incident Summarizer — MedicareGuard",
+        "emailFormat": "html",
+        "html": "={{ $('🧾 Chuẩn hóa lỗi').first().json.emailHtml }}",
+        "text": "={{ $('🧾 Chuẩn hóa lỗi').first().json.emailText }}",
+        "options": {}
+      },
+      "position": [
+        880,
+        560
+      ],
+      "id": "d1410ad6-2a1d-5614-8209-6bafe8c7455d",
+      "credentials": {
+        "smtp": {
+          "id": "mg-smtp-credential",
+          "name": "MedicareGuard SMTP"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "✅ Hoàn tất lỗi (callback)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/automation/executions/' + $('🧾 Chuẩn hóa lỗi').first().json.executionId + '/complete' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.MG_API_TOKEN || '' }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowId: 'ai-incident-summarizer', status: 'failed', durationMs: 1, nodeCount: 28, metrics: { error: true, lastNode: $('🧾 Chuẩn hóa lỗi').first().json.lastNode, message: $('🧾 Chuẩn hóa lỗi').first().json.message }, message: 'Workflow lỗi tại ' + $('🧾 Chuẩn hóa lỗi').first().json.lastNode + ': ' + $('🧾 Chuẩn hóa lỗi').first().json.message }) }}"
+      },
+      "position": [
+        1100,
+        560
+      ],
+      "id": "b132885a-bc6a-5bba-b8af-04a3519e0626",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Ghi chú — Xử lý lỗi",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## 🛑 Nhánh xử lý lỗi\nError Trigger bắt mọi lỗi thực thi → chuẩn hóa → ghi `activity_logs` mức **error** trực tiếp bằng PostgreSQL → gửi Telegram + Gmail → gọi callback `/automation/executions/:id/complete` với trạng thái `failed`.\n\n**Luồng:** AI Incident Summarizer · **Node thực thi:** 28",
+        "height": 140,
+        "width": 1300,
+        "color": 3
+      },
+      "position": [
+        0,
+        430
+      ],
+      "id": "0bd66cc9-5a5f-5ce8-86cc-376c6520ccaf"
+    },
+    {
+      "name": "Ghi chú — Kiểm toán & giám sát",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## 🧾 Kiểm toán & giám sát\nMọi lần chạy đều ghi `activity_logs` qua callback complete; nhánh lỗi ghi mức error để điều tra. Sticky xanh dương = tổng quan, vàng = quyết định, xanh lá = happy path, đỏ = lỗi/cô lập, xám = kiểm toán.",
+        "height": 140,
+        "width": 1300,
+        "color": 7
+      },
+      "position": [
+        1320,
+        430
+      ],
+      "id": "c1993f64-47a6-5d93-b4c5-208cf86d2631"
     }
   ],
   "connections": {
@@ -842,6 +1018,61 @@
           }
         ]
       ]
+    },
+    "🛑 Bắt lỗi thực thi": {
+      "main": [
+        [
+          {
+            "node": "🧾 Chuẩn hóa lỗi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧾 Chuẩn hóa lỗi": {
+      "main": [
+        [
+          {
+            "node": "🗄️ Ghi log lỗi (activity_logs)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🗄️ Ghi log lỗi (activity_logs)": {
+      "main": [
+        [
+          {
+            "node": "📱 Gửi Telegram lỗi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📱 Gửi Telegram lỗi": {
+      "main": [
+        [
+          {
+            "node": "📧 Gửi Gmail lỗi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📧 Gửi Gmail lỗi": {
+      "main": [
+        [
+          {
+            "node": "✅ Hoàn tất lỗi (callback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -854,7 +1085,17 @@
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": true,
-    "workflowDescription": "Webhook · tải sự cố & bằng chứng PostgreSQL · Groq/OpenAI/Gemini + fallback · tóm tắt tiếng Việt có trích dẫn · ghi ai_audit_logs · thông báo SOC"
+    "workflowDescription": "Webhook · tải sự cố & bằng chứng PostgreSQL · Groq/OpenAI/Gemini + fallback · tóm tắt tiếng Việt có trích dẫn · ghi ai_audit_logs · thông báo SOC",
+    "workflowId": "ai-incident-summarizer",
+    "webhookPath": "/webhook/mg-ai-summarizer",
+    "errorWorkflowBranch": true,
+    "stickyNoteColors": {
+      "header": 5,
+      "decision": 1,
+      "happyPath": 4,
+      "error": 3,
+      "audit": 7
+    }
   },
   "tags": [
     {

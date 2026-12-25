@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowUpRight, Bot, Bug, CheckCircle2, ShieldCheck, Siren, Wr
 import { api, useApi } from "@/lib/api";
 import { cn, formatDate, riskBar, titleCase } from "@/lib/utils";
 import { ComplianceGauge } from "@/components/charts";
+import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { useToast } from "@/components/toast";
 import { Badge, Button, Card, ErrorState, KeyValue, PageHeader, ProgressBar, SeverityBadge, Skeleton, StatusBadge, Select } from "@/components/ui";
 
@@ -187,6 +188,14 @@ export default function VulnerabilityDetailPage() {
             </div>
             <p className="mt-2 text-[9px] leading-relaxed text-slate-700">Rủi ro được chấp nhận đòi hỏi phải có biện pháp kiểm soát đền bù và phê duyệt của ban quản lý.</p>
           </Card>
+
+          <WorkflowPanel
+            workflowId="vulnerability-sla"
+            title="Leo thang SLA Lỗ hổng"
+            badgeLabel="SLA Playbook"
+            entityId={String(id)}
+            compact
+          />
         </div>
       </div>
     </div>

@@ -11,11 +11,13 @@ import {
   Box,
   Boxes,
   CheckCircle2,
+  ExternalLink,
   Globe2,
   Loader2,
   MapPin,
   Package,
   Pencil,
+  Play,
   Plus,
   RefreshCw,
   Search,
@@ -27,15 +29,17 @@ import {
   TrendingUp,
   Users,
   Wallet,
+  Workflow,
   X,
   XCircle,
 } from "lucide-react";
-import { api, useApi, useDebounced } from "@/lib/api";
+import { api, runAutomationWorkflow, useApi, useDebounced } from "@/lib/api";
 import { getToken, getUser } from "@/lib/auth";
 import { canAccessRoles, roleHome } from "@/lib/access";
 import { useToast } from "@/components/toast";
 import { cn } from "@/lib/utils";
 import { formatStoreDate, formatVnd, orderStatusLabel } from "@/lib/store";
+import { formatVN } from "@/lib/time";
 
 type Stats = {
   products: number;
@@ -415,6 +419,8 @@ export default function StoreAdminPage() {
   const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<AdminProduct | null>(null);
   const [archiveBusy, setArchiveBusy] = useState(false);
+  const [runningFlow, setRunningFlow] = useState<string | null>(null);
+  const [flowRun, setFlowRun] = useState<any>(null);
 
   const debouncedSearch = useDebounced(search, 350);
   const debouncedProductSearch = useDebounced(productSearch, 350);
@@ -478,7 +484,7 @@ export default function StoreAdminPage() {
       date.setDate(date.getDate() - (6 - index));
       return {
         key: date.toISOString().slice(0, 10),
-        label: date.toLocaleDateString("vi-VN", { weekday: "short" }),
+        label: formatVN(date, { weekday: "short" }),
         total: 0,
       };
     });
@@ -492,6 +498,21 @@ export default function StoreAdminPage() {
   }, [ordersRows]);
 
   const dangerOrders = ordersRows.filter((order) => order.risk_score >= 70).length;
+
+  const runFraudWorkflow = async (workflow: { id: string; name: string }) => {
+    setRunningFlow(workflow.id);
+    try {
+      const response = await runAutomationWorkflow(workflow.id, selectedId ? { entityId: selectedId } : {});
+      setFlowRun({ ...response.data, workflowName: workflow.name });
+      success("Đã khởi chạy workflow gian lận", `${workflow.name} đang xử lý đơn ${selectedId ? (detail?.order_number || selectedId.slice(0, 8)) : "rủi ro cao nhất"}.`);
+      orders.refetch();
+      stats.refetch();
+    } catch (err) {
+      toastError("Không thể chạy workflow", err instanceof Error ? err.message : "Vui lòng thử lại.");
+    } finally {
+      setRunningFlow(null);
+    }
+  };
 
   const updateStatus = async (order: Order, status: string) => {
     setBusy(order.id);
@@ -569,7 +590,7 @@ export default function StoreAdminPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50">
+    <div className="store-admin-page min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -589,6 +610,84 @@ export default function StoreAdminPage() {
             <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-blue-500/25 transition hover:brightness-105">
               Về SOC <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
+          </div>
+        </div>
+
+        <div className="mt-6 overflow-hidden rounded-2xl border border-blue-200/80 bg-white shadow-sm">
+          <div className="relative p-5">
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-blue-600/[0.06] via-transparent to-cyan-500/[0.05]" />
+            <div className="relative flex flex-wrap items-start justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-700"><Workflow className="h-4.5 w-4.5" /></span>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-sm font-bold text-slate-900">Phản hồi gian lận tự động · SOAR</h2>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[9px] font-semibold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Published</span>
+                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[9px] font-semibold text-slate-500">2 workflow · 43 nút · 2 AI Agent</span>
+                  </div>
+                  <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-500">
+                    Chấm điểm rủi ro đơn hàng, xác minh IP/quốc gia, tạm giữ đơn đáng ngờ, tự động chặn IP qua <code className="font-mono text-blue-700">mg-ecommerce-fraud</code> / <code className="font-mono text-blue-700">mg-fraud-confirmed</code> và ghi nhận kiểm toán SOC.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative mt-4 grid gap-3 md:grid-cols-2">
+              {[
+                {
+                  id: "ecommerce-fraud-response",
+                  label: "E-commerce Fraud",
+                  name: "Phản hồi Gian lận Thương mại điện tử",
+                  description: "Phát hiện đơn rủi ro cao, AI Agent đánh giá gian lận, tạm giữ đơn và chặn IP nguồn.",
+                  meta: "23 nút · 5 sticky · 1 AI Agent",
+                  webhook: "/webhook/mg-ecommerce-fraud",
+                },
+                {
+                  id: "fraud-confirmed-response",
+                  label: "Fraud Confirmed",
+                  name: "Xác nhận Gian lận & Chặn IP",
+                  description: "Sau khi xác nhận gian lận: cập nhật đơn sang hủy, chặn IP, thông báo Telegram/Gmail và lưu bằng chứng.",
+                  meta: "20 nút · 5 sticky · 1 AI Agent",
+                  webhook: "/webhook/mg-fraud-confirmed",
+                },
+              ].map((flow) => (
+                <div key={flow.id} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 transition hover:border-blue-300 hover:bg-white hover:shadow-md">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-[11px] font-bold text-slate-900">{flow.label}</p>
+                      <p className="mt-0.5 text-[10px] text-slate-500">{flow.name}</p>
+                    </div>
+                    <span className="rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[8.5px] font-semibold text-violet-700">AI Agent</span>
+                  </div>
+                  <p className="mt-2 text-[10px] leading-relaxed text-slate-500">{flow.description}</p>
+                  <p className="mt-1.5 text-[9px] font-medium text-slate-400">{flow.meta}</p>
+                  <code className="mt-1.5 block truncate rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-[8.5px] text-blue-700">{flow.webhook}</code>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    <button
+                      onClick={() => runFraudWorkflow({ id: flow.id, name: flow.name })}
+                      disabled={runningFlow === flow.id}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[10px] font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60"
+                    >
+                      {runningFlow === flow.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />} Chạy{selectedId ? " cho đơn này" : ""}
+                    </button>
+                    <Link href={`/automation/${flow.id}`} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[9.5px] font-semibold text-slate-600 transition hover:border-blue-300 hover:text-blue-700">Chi tiết workflow</Link>
+                    <a href={`https://n8n.cham164.id.vn/workflow/${flow.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-cyan-200 bg-cyan-50 px-2 py-1.5 text-[9.5px] font-semibold text-cyan-700 transition hover:bg-cyan-100">n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {flowRun && (
+              <div className="relative mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[10px]">
+                <p className="flex flex-wrap items-center gap-2 font-semibold text-emerald-800"><CheckCircle2 className="h-3.5 w-3.5" /> {flowRun.workflowName}: {flowRun.dispatched ? "đã gửi tới n8n" : "đã xếp hàng"}</p>
+                <p className="mt-1 truncate font-mono text-[8.5px] text-emerald-700/80">executionId: {flowRun.executionId}</p>
+                <div className="mt-1.5 flex flex-wrap gap-3 text-[9.5px]">
+                  <Link href={`/automation/${flowRun.workflowId}`} className="font-medium text-emerald-700 underline decoration-dotted">Theo dõi execution →</Link>
+                  <a href={`https://n8n.cham164.id.vn/workflow/${flowRun.workflowId}/executions/${flowRun.executionId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-emerald-700 underline decoration-dotted">Xem execution trong n8n <ExternalLink className="h-2.5 w-2.5" /></a>
+                  <button onClick={() => setFlowRun(null)} className="ml-auto text-slate-500 hover:text-slate-800">Đóng</button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -809,6 +908,14 @@ export default function StoreAdminPage() {
                         <td className="px-4 py-3.5">
                           <p className="text-xs font-medium text-slate-800">{order.shipping_name}</p>
                           <p className="text-[10px] text-slate-400">{order.shipping_email}</p>
+                          {order.fraud_flags?.length ? (
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {order.fraud_flags.slice(0, 2).map((flag) => (
+                                <span key={flag} className="rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[8px] font-medium text-amber-700">{flagLabel[flag] || flag}</span>
+                              ))}
+                              {order.fraud_flags.length > 2 && <span className="text-[8px] text-slate-400">+{order.fraud_flags.length - 2}</span>}
+                            </div>
+                          ) : null}
                         </td>
                         <td className="px-4 py-3.5 text-xs font-semibold text-slate-900">{formatVnd(order.total)}</td>
                         <td className="px-4 py-3.5"><RiskMeter score={order.risk_score} /></td>
@@ -822,12 +929,16 @@ export default function StoreAdminPage() {
                         </td>
                         <td className="px-4 py-3.5 text-[10px] text-slate-400">{formatStoreDate(order.created_at)}</td>
                         <td className="px-4 py-3.5">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <button onClick={(event) => { event.stopPropagation(); setSelectedId(order.id); }} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px] font-semibold text-slate-600 transition hover:border-blue-300 hover:text-blue-700">Chi tiết</button>
                             {isAdmin && order.risk_score >= 50 && (
-                              <button onClick={(event) => { event.stopPropagation(); blockIp(order.ip_address); }} className="rounded-lg border border-red-200 p-1.5 text-red-500 transition hover:bg-red-50" title="Chặn IP">
-                                <ShieldAlert className="h-3.5 w-3.5" />
-                              </button>
+                              <>
+                                <button onClick={(event) => { event.stopPropagation(); updateStatus(order, "confirmed"); }} className="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[9.5px] font-semibold text-emerald-700 transition hover:bg-emerald-100" title="Duyệt đơn">Duyệt</button>
+                                <button onClick={(event) => { event.stopPropagation(); updateStatus(order, "on_hold"); }} className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-[9.5px] font-semibold text-amber-700 transition hover:bg-amber-100" title="Tạm giữ đơn">Tạm giữ</button>
+                                <button onClick={(event) => { event.stopPropagation(); blockIp(order.ip_address); }} className="rounded-lg border border-red-200 p-1.5 text-red-500 transition hover:bg-red-50" title="Chặn IP">
+                                  <ShieldAlert className="h-3.5 w-3.5" />
+                                </button>
+                              </>
                             )}
                           </div>
                         </td>
@@ -1034,7 +1145,10 @@ export default function StoreAdminPage() {
               {isAdmin && (
                 <>
                   <button disabled={busy === detail.id} onClick={() => updateStatus(detail as unknown as Order, "confirmed")} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60">
-                    {busy === detail.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />} Phê duyệt
+                    {busy === detail.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />} Duyệt
+                  </button>
+                  <button disabled={busy === detail.id} onClick={() => updateStatus(detail as unknown as Order, "on_hold")} className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 disabled:opacity-60">
+                    <AlertTriangle className="h-3.5 w-3.5" /> Tạm giữ
                   </button>
                   <button disabled={busy === detail.id} onClick={() => updateStatus(detail as unknown as Order, "cancelled")} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-60">
                     <XCircle className="h-3.5 w-3.5" /> Hủy đơn

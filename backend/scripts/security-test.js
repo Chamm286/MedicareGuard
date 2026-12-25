@@ -37,7 +37,7 @@ const catalog = await request("/store/products?limit=24");
 const products = catalog.body?.data || [];
 expect("Store catalog is reachable", catalog.ok && products.length > 0, `${products.length} products`);
 const cheap = products.find((product) => product.stock > 10) || products[0];
-const expensive = products.filter((product) => product.effective_price >= 2_000_000).sort((a, b) => b.effective_price - a.effective_price)[0] || products[0];
+const expensive = products.filter((product) => product.effective_price >= 2_000_000 && product.stock >= 4).sort((a, b) => b.effective_price - a.effective_price)[0] || products.find((product) => product.stock >= 4) || products[0];
 
 const sqliSearch = await request(`/store/products?q=${encodeURIComponent("' OR 1=1--")}`);
 expect("SQL injection in product search is parameterized", sqliSearch.status === 200 && (sqliSearch.body?.data || []).length === 0, `HTTP ${sqliSearch.status}, ${(sqliSearch.body?.data || []).length} rows`);

@@ -225,3 +225,231 @@ export const buildQuery = (params: Record<string, string | number | boolean | un
   const result = query.toString();
   return result ? `?${result}` : "";
 };
+
+// ---------------------------------------------------------------------------
+// Automation workflows (n8n) API — typed helpers for the endpoints added with
+// the 15-workflow upgrade. Keeping paths and payload shapes in one place stops
+// pages from drifting from the backend contract.
+// ---------------------------------------------------------------------------
+
+export type WorkflowStage = { name: string; detail: string };
+
+export type AutomationWorkflow = {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  trigger: string;
+  webhook: string | null;
+  schedule: string;
+  status: string;
+  enabled: boolean;
+  version: string;
+  owner: string;
+  targetSla: string;
+  nodeCount: number;
+  tags: string[];
+  integrations: string[];
+  stages: WorkflowStage[];
+  group: string;
+  stickyNotes: number;
+  aiAgentCount: number;
+  published: boolean;
+  n8nUrl: string;
+  n8n_url?: string;
+  runs?: number;
+  successful_runs?: number;
+  success_rate?: number;
+  last_run?: string | null;
+  avg_duration_ms?: number | null;
+};
+
+export type WorkflowNode = {
+  name: string;
+  type: string;
+  typeLabel?: string;
+  sticky?: boolean;
+  color?: string | null;
+  trigger?: boolean;
+  retry?: boolean;
+};
+
+export type WorkflowExecution = {
+  rowId?: string;
+  id: string;
+  executionId: string;
+  workflowId: string;
+  workflowName: string;
+  status: string;
+  mode: string;
+  durationMs: number | null;
+  nodeCount: number | null;
+  metrics?: Record<string, unknown> | null;
+  approvalDecision?: string | null;
+  approvalUserEmail?: string | null;
+  approvalRiskScore?: number | null;
+  triggeredBy: string;
+  message: string;
+  created_at: string;
+  createdAt?: string;
+};
+
+export type AutomationRuntime = {
+  online: boolean;
+  status?: string;
+  baseUrl?: string;
+  latencyMs?: number;
+};
+
+export type AutomationWorkflowSummary = {
+  total: number;
+  active: number;
+  nodes: number;
+  runs: number;
+  stickyNotes: number;
+  aiAgents: number;
+  published: number;
+  n8n: string;
+  n8nInternal: string;
+  runtime: AutomationRuntime | null;
+};
+
+export type AutomationWorkflowsResponse = {
+  data: AutomationWorkflow[];
+  summary: AutomationWorkflowSummary;
+};
+
+export type AutomationWorkflowDetail = AutomationWorkflow & {
+  nodes: WorkflowNode[];
+  executions: WorkflowExecution[];
+};
+
+export type AutomationWorkflowDetailResponse = { data: AutomationWorkflowDetail };
+
+export type AutomationWorkflowExecutionsResponse = {
+  data: WorkflowExecution[];
+  workflowId: string;
+  n8nUrl: string;
+  polledAt: string;
+};
+
+export type AutomationExecutionsResponse = { data: WorkflowExecution[] };
+
+export type AutomationRunResponse = {
+  data: {
+    executionId: string;
+    workflowId: string;
+    workflowName: string;
+    status: string;
+    dispatched: boolean;
+    n8n: string;
+    n8nUrl: string;
+    webhook: string;
+    nodeCount: number;
+    startedAt: string;
+    durationMs: number;
+    message: string;
+  };
+};
+
+export type AutomationWorkflowToggleResponse = {
+  data: { id: string; enabled: boolean; status: string };
+};
+
+export type AlertWorkflowSuggestion = {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  group: string;
+  webhook: string | null;
+  nodeCount: number;
+  stickyNotes: number;
+  aiAgentCount: number;
+  n8nUrl: string;
+  n8n_url: string;
+  reason: string;
+  priority: number;
+};
+
+export type AlertWorkflowsResponse = {
+  data: AlertWorkflowSuggestion[];
+  alertId: string;
+};
+
+export const getAutomationWorkflows = () => api<AutomationWorkflowsResponse>("/automation/workflows");
+
+export const getAutomationWorkflow = (workflowId: string) =>
+  api<AutomationWorkflowDetailResponse>(`/automation/workflows/${encodeURIComponent(workflowId)}`);
+
+export const getAutomationWorkflowExecutions = (workflowId: string, limit = 25) =>
+  api<AutomationWorkflowExecutionsResponse>(
+    `/automation/workflows/${encodeURIComponent(workflowId)}/executions${buildQuery({ limit })}`,
+  );
+
+export const runAutomationWorkflow = (workflowId: string, body: Record<string, unknown> = {}) =>
+  api<AutomationRunResponse>(`/automation/workflows/${encodeURIComponent(workflowId)}/run`, {
+    method: "POST",
+    body,
+  });
+
+export const setAutomationWorkflowEnabled = (workflowId: string, enabled: boolean) =>
+  api<AutomationWorkflowToggleResponse>(`/automation/workflows/${encodeURIComponent(workflowId)}`, {
+    method: "PATCH",
+    body: { enabled },
+  });
+
+export type WorkflowDatabaseEndpoint = { method: string; path: string; purpose: string };
+export type WorkflowDatabaseTable = { name: string; count: number | null };
+
+export type WorkflowDatabaseResponse = {
+  data: {
+    workflowId: string;
+    workflowName: string;
+    webhook: string | null;
+    database: { engine: string; container: string; dbName: string; schema: string };
+    reads: WorkflowDatabaseTable[];
+    writes: WorkflowDatabaseTable[];
+    endpoints: WorkflowDatabaseEndpoint[];
+    polledAt: string;
+  };
+};
+
+export type SystemStorageResponse = {
+  data: {
+    database: {
+      engine: string;
+      container: string;
+      volume: string;
+      hostPort: string;
+      dbName: string;
+      dbSize: string;
+      schemas: { public: number; n8n: number; schema_migrations: boolean };
+    };
+    tables: { name: string; count: number | null; size: string }[];
+    n8n: { workflows: number; active: number; executions: number; lastExecutionAt: string | null; available: boolean };
+    psqlCommand: string;
+    swaggerUrl: string;
+    generatedAt: string;
+  };
+};
+
+export type SystemEndpointsResponse = {
+  data: { method: string; path: string; auth: boolean; group: string; description: string }[];
+  totalDiscovered: number;
+  byMethod: Record<string, number>;
+  swaggerUrl: string;
+};
+
+export const getWorkflowDatabase = (workflowId: string) =>
+  api<WorkflowDatabaseResponse>(`/automation/workflows/${encodeURIComponent(workflowId)}/database`);
+
+export const getSystemStorage = () => api<SystemStorageResponse>("/system/storage");
+
+export const getSystemEndpoints = () => api<SystemEndpointsResponse>("/system/endpoints");
+
+export const getAutomationExecutions = (limit = 30) =>
+  api<AutomationExecutionsResponse>(`/automation/executions${buildQuery({ limit })}`);
+
+export const getAlertWorkflows = (alertId: string) =>
+  api<AlertWorkflowsResponse>(`/alerts/${encodeURIComponent(alertId)}/workflows`);

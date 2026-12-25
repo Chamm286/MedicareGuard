@@ -11,18 +11,21 @@ import {
   CheckCircle2,
   Clock,
   Crosshair,
+  ExternalLink,
   Fingerprint,
   Globe2,
   Loader2,
   MessageSquare,
+  Play,
   Send,
   Server,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
   UserRound,
+  Workflow,
 } from "lucide-react";
-import { api, useApi } from "@/lib/api";
+import { api, runAutomationWorkflow, useApi, type AlertWorkflowsResponse } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { cn, countryFlag, countryName, formatDate, formatNumber, relativeTime, severityDot, titleCase } from "@/lib/utils";
 import { ComplianceGauge } from "@/components/charts";
@@ -52,7 +55,10 @@ export default function AlertDetailPage() {
   const { data, loading, error, refetch } = useApi<any>(`/alerts/${id}`);
   const timeline = useApi<any>(`/alerts/${id}/timeline`);
   const users = useApi<any>("/users?limit=100");
+  const workflows = useApi<AlertWorkflowsResponse>(`/alerts/${id}/workflows`, { refreshInterval: 60000 });
   const [updating, setUpdating] = useState(false);
+  const [runningWorkflow, setRunningWorkflow] = useState<string | null>(null);
+  const [workflowRun, setWorkflowRun] = useState<any>(null);
   const [comment, setComment] = useState("");
   const [posting, setPosting] = useState(false);
   const [resolveOpen, setResolveOpen] = useState(false);
@@ -140,6 +146,19 @@ export default function AlertDetailPage() {
       toastError("Phân tích AI thất bại", err instanceof Error ? err.message : "Không thể phân tích cảnh báo");
     } finally {
       setAnalyzing(false);
+    }
+  };
+
+  const runPlaybook = async (workflow: any) => {
+    setRunningWorkflow(workflow.id);
+    try {
+      const response = await runAutomationWorkflow(workflow.id);
+      setWorkflowRun({ ...response.data, workflowName: workflow.name, name: workflow.name });
+      success("Đã khởi chạy playbook", `${workflow.name} đã được gửi tới n8n.`);
+    } catch (err) {
+      toastError("Không thể chạy playbook", err instanceof Error ? err.message : "Lỗi không xác định");
+    } finally {
+      setRunningWorkflow(null);
     }
   };
 
@@ -380,6 +399,56 @@ export default function AlertDetailPage() {
               </div>
               <Button size="sm" variant="danger" className="w-full" icon={ShieldCheck} onClick={() => setResolveOpen(true)} disabled={!canWrite}>Giải quyết cảnh báo</Button>
               {!canWrite && <p className="text-center text-[9px] text-slate-700">Vai trò chỉ đọc. Yêu cầu một nhà phân tích hành động.</p>}
+            </div>
+          </Card>
+
+          <Card className="overflow-hidden p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200"><Workflow className="h-4 w-4 text-brand-300" /> Workflow liên quan</h2>
+                <p className="mt-0.5 text-[10.5px] text-slate-600">Playbook SOAR được đề xuất theo nội dung cảnh báo</p>
+              </div>
+              <Badge tone="info">{workflows.data?.data?.length || 0} gợi ý</Badge>
+            </div>
+            {workflowRun && (
+              <div className="mt-3 rounded-xl border border-emerald-400/25 bg-emerald-500/[0.06] p-2.5 text-[9.5px]">
+                <p className="flex items-center gap-1.5 font-semibold text-emerald-200"><CheckCircle2 className="h-3 w-3" /> {workflowRun.workflowName || workflowRun.name}: {workflowRun.dispatched ? "đã gửi tới n8n" : "đã xếp hàng"}</p>
+                <p className="mt-1 truncate font-mono text-[8.5px] text-emerald-100/70">execution {workflowRun.executionId}</p>
+                <div className="mt-1.5 flex flex-wrap gap-2">
+                  <Link href={`/automation/${workflowRun.workflowId}`} className="underline decoration-dotted hover:text-white">Theo dõi execution</Link>
+                  <a href={workflowRun.n8nUrl || `https://n8n.cham164.id.vn/workflow/${workflowRun.workflowId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline decoration-dotted hover:text-white">n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
+                </div>
+              </div>
+            )}
+            <div className="mt-3 space-y-2">
+              {workflows.loading && !workflows.data && Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} className="h-16 rounded-xl" />)}
+              {(workflows.data?.data || []).slice(0, 5).map((workflow: any) => (
+                <div key={workflow.id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 transition hover:border-brand-400/25 hover:bg-brand-500/[0.04]">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link href={`/automation/${workflow.id}`} className="truncate text-[11px] font-semibold text-slate-200 hover:text-brand-200">{workflow.name}</Link>
+                      <p className="mt-0.5 text-[9px] leading-relaxed text-slate-500">{workflow.reason}</p>
+                    </div>
+                    {typeof workflow.priority === "number" && <span className="shrink-0 rounded-md border border-white/[0.06] px-1.5 py-0.5 font-mono text-[8px] text-slate-500">P{workflow.priority}</span>}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-md bg-white/[0.04] px-1.5 py-0.5 text-[8px] text-slate-500">{workflow.nodeCount} nút</span>
+                    <span className="rounded-md bg-violet-500/10 px-1.5 py-0.5 text-[8px] text-violet-300">{workflow.aiAgentCount} AI Agent</span>
+                    <code className="truncate font-mono text-[8px] text-cyan-200/60">{workflow.webhook}</code>
+                    <div className="ml-auto flex items-center gap-1.5">
+                      <a href={workflow.n8nUrl} target="_blank" rel="noreferrer" className="rounded-lg border border-white/[0.06] p-1.5 text-slate-500 transition hover:border-cyan-400/30 hover:text-cyan-200" title="Mở trong n8n UI"><ExternalLink className="h-3 w-3" /></a>
+                      <Button size="sm" variant="primary" icon={Play} loading={runningWorkflow === workflow.id} disabled={Boolean(runningWorkflow)} onClick={() => runPlaybook(workflow)}>Run playbook</Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              {!workflows.loading && !(workflows.data?.data || []).length && (
+                <div className="rounded-xl border border-dashed border-white/[0.07] p-4 text-center">
+                  <Workflow className="mx-auto h-5 w-5 text-slate-700" />
+                  <p className="mt-2 text-[10px] text-slate-500">Chưa có workflow gợi ý cho cảnh báo này.</p>
+                  <Link href="/automation" className="mt-1 inline-block text-[9.5px] text-brand-300 hover:underline">Xem tất cả workflow →</Link>
+                </div>
+              )}
             </div>
           </Card>
 

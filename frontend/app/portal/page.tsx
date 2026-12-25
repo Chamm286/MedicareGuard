@@ -27,6 +27,7 @@ import {
   Users,
 } from "lucide-react";
 import { API_URL } from "@/lib/api";
+import { formatVNDate, formatVNAgo } from "@/lib/time";
 
 const MAILPIT_URL = process.env.NEXT_PUBLIC_MAILPIT_URL || "http://localhost:8025";
 
@@ -101,20 +102,9 @@ const statusLabel: Record<string, string> = {
   false_positive: "Dương tính giả",
 };
 
-const formatDate = (value: string) => {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("vi-VN");
-};
+const formatDate = (value: string) => formatVNDate(value);
 
-const timeAgo = (value: string) => {
-  const diff = Date.now() - new Date(value).getTime();
-  const minutes = Math.max(1, Math.round(diff / 60000));
-  if (minutes < 60) return `${minutes} phút trước`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} giờ trước`;
-  return `${Math.round(hours / 24)} ngày trước`;
-};
+const timeAgo = (value: string) => formatVNAgo(value);
 
 export default function MedicarePortalPage() {
   const [patients, setPatients] = useState<Patient[]>([]);

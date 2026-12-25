@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { API_URL } from "./api";
+import { formatVNDateTime } from "./time";
 
 export const STORE_URL = `${API_URL}/store`;
 const CART_TOKEN_KEY = "mg_store_cart_token";
@@ -181,7 +182,7 @@ export const formatVnd = (value: number | string | null | undefined) =>
   `${Math.round(Number(value || 0)).toLocaleString("vi-VN")} ₫`;
 
 export const formatStoreDate = (value?: string | null) =>
-  value ? new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "—";
+  value ? formatVNDateTime(value) : "—";
 
 export const orderStatusLabel: Record<string, string> = {
   pending: "Chờ xác nhận",

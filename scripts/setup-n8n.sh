@@ -7,7 +7,7 @@ N8N_TARGET="${N8N_TARGET:-auto}"
 N8N_CONTAINER="${N8N_CONTAINER:-mg-n8n}"
 N8N_DB_CONTAINER="${N8N_DB_CONTAINER:-mg-postgres}"
 WORKFLOW_DIR="$ROOT/n8n/workflows"
-WORKFLOW_IDS=(ransomware-containment phishing-triage vulnerability-sla compliance-evidence ecommerce-fraud-response live-attack-monitor ai-chat-analyst ai-incident-summarizer identity-attack impossible-travel fraud-confirmed-response mg-block-ip)
+WORKFLOW_IDS=(ransomware-containment phishing-triage vulnerability-sla compliance-evidence ecommerce-fraud-response live-attack-monitor ai-chat-analyst ai-incident-summarizer identity-attack impossible-travel fraud-confirmed-response mg-block-ip incident-triage-agent threat-hunt-agent compliance-ai-audit)
 
 N8N_USER_ID="${N8N_USER_ID:-}"
 case "$N8N_TARGET" in
@@ -234,7 +234,7 @@ Imported and published ${#WORKFLOW_IDS[@]} MedicareGuard workflows.
 
 Next steps:
   1. Ensure the n8n container has these values:
-       MG_API_URL=http://mg-backend:4000/api
+       MG_API_URL=http://backend:4000/api
        N8N_AI_CHAT_URL=http://n8n:5678/webhook/mg-ai-chat
        MG_API_TOKEN=<token from: cd backend && npm run token:n8n>
   2. Restart n8n: docker compose restart n8n

@@ -12,8 +12,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Command,
+  ExternalLink,
   LogOut,
   Menu,
+  PlayCircle,
   Radio,
   Search,
   Settings,
@@ -28,8 +30,11 @@ import { clearSession, getToken, getUser, setSession, type SessionUser } from "@
 import { ROLE_META, allowedRolesForPath, canAccessPath, canAccessRoles, normalizeRole, roleHome } from "@/lib/access";
 import { navGroups, pageTitles } from "@/lib/nav";
 import { cn, firstName, relativeTime, titleCase } from "@/lib/utils";
+import { formatVNTime } from "@/lib/time";
 import { Avatar, Button } from "./ui";
 import { CommandPalette } from "./CommandPalette";
+import { DemoTour, DemoTourButton } from "./DemoTour";
+import { ThemeToggle } from "./ThemeToggle";
 import { ToastProvider, useToast } from "./toast";
 
 function Brand({ collapsed, href = "/dashboard" }: { collapsed: boolean; href?: string }) {
@@ -44,7 +49,7 @@ function Brand({ collapsed, href = "/dashboard" }: { collapsed: boolean; href?: 
           <p className="truncate font-display text-[15px] font-semibold tracking-tight text-white">
             Medicare<span className="text-brand-300">Guard</span>
           </p>
-          <p className="text-[8px] font-medium uppercase tracking-[0.28em] text-slate-600">Vận hành an ninh</p>
+          <p className="text-[8px] font-medium uppercase tracking-[0.2em] text-slate-600">An ninh Y tế Quốc gia</p>
         </div>
       )}
     </Link>
@@ -169,15 +174,25 @@ function ShellInner({ children }: { children: ReactNode }) {
   const [commandOpen, setCommandOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const [clock, setClock] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
 
   const health = useApi<{ status: string }>("/health", { refreshInterval: 30000 });
+  const posture = useApi<any>("/stats/overview", { refreshInterval: 60000 });
   const notifications = useApi<any>(user ? "/notifications?limit=20&sort=created_at&order=desc" : null, { refreshInterval: 60000 });
   const unread = (notifications.data?.data || []).filter((item: any) => !item.read).length;
   const role = normalizeRole(user?.role);
   const roleMeta = ROLE_META[role];
   const denied = Boolean(user) && !canAccessPath(pathname, user?.role);
+  const postureData = posture.data?.data || {};
+  const criticalCount = Number(postureData.critical_alerts || 0);
+  const openAlertCount = Number(postureData.open_alerts || 0);
+  const threatLevel = criticalCount > 0
+    ? { label: "Khẩn cấp", cls: "border-red-400/35 bg-red-500/10 text-red-300", dot: "bg-red-400" }
+    : openAlertCount > 0
+      ? { label: "Cảnh báo", cls: "border-amber-400/35 bg-amber-500/10 text-amber-300", dot: "bg-amber-400" }
+      : { label: "An toàn", cls: "border-emerald-400/35 bg-emerald-500/10 text-emerald-300", dot: "bg-emerald-400" };
   const visibleNavGroups = useMemo(
     () =>
       navGroups
@@ -205,10 +220,9 @@ function ShellInner({ children }: { children: ReactNode }) {
   }, [router]);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setClock(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC" }));
-    }, 1000);
-    setClock(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC" }));
+    const tick = () => setClock(formatVNTime(new Date(), true));
+    const timer = setInterval(tick, 1000);
+    tick();
     return () => clearInterval(timer);
   }, []);
 
@@ -276,7 +290,7 @@ function ShellInner({ children }: { children: ReactNode }) {
   const sidebar = (
     <aside
       className={cn(
-        "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-white/[0.06] bg-surface-950/95 backdrop-blur-2xl transition-all duration-300",
+        "mg-sidebar fixed inset-y-0 left-0 z-50 flex flex-col border-r backdrop-blur-2xl transition-all duration-300",
         collapsed ? "w-[82px]" : "w-[264px]",
         mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
       )}
@@ -370,18 +384,26 @@ function ShellInner({ children }: { children: ReactNode }) {
             </div>
           )}
         </Link>
-        {!collapsed && <p className="mt-2 text-center font-mono text-[8px] text-slate-800">v1.0.0 · bản dựng 2026.10</p>}
+        {!collapsed && <p className="mt-2 text-center font-mono text-[8px] text-slate-700">v1.0.0 · MG-SOC-2026.10</p>}
       </div>
     </aside>
   );
 
   return (
-    <div className="min-h-screen bg-surface-950 text-slate-200">
+    <div className="min-h-screen text-slate-200">
       {sidebar}
       {mobileOpen && <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden" onClick={() => setMobileOpen(false)} />}
 
       <div className={cn("transition-[padding] duration-300", collapsed ? "lg:pl-[82px]" : "lg:pl-[264px]")}>
-        <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-surface-950/80 backdrop-blur-2xl">
+        <header className="mg-header sticky top-0 z-30 border-b backdrop-blur-2xl">
+          <div className="mg-classification-bar hidden items-center justify-between gap-3 border-b px-4 py-1 md:flex md:px-6">
+            <span className="truncate text-[9px] font-semibold uppercase tracking-[0.2em] text-brand-200/90">Hệ thống An ninh Y tế Quốc gia — MedicareGuard SOC</span>
+            <span className="flex items-center gap-2 text-[9px] text-slate-500">
+              <span className="font-mono">MG-SOC-2026.10</span>
+              <span>·</span>
+              <span>Mã phân loại: TÀI LIỆU MẬT</span>
+            </span>
+          </div>
           <div className="flex h-16 items-center gap-3 px-4 md:px-6">
             <button onClick={() => setMobileOpen(true)} className="rounded-lg p-2 text-slate-400 transition hover:bg-white/[0.05] lg:hidden" aria-label="Mở menu">
               <Menu className="h-5 w-5" />
@@ -389,9 +411,9 @@ function ShellInner({ children }: { children: ReactNode }) {
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-[10px] text-slate-600">
-                <span className="hidden sm:inline">MedicareGuard</span>
-                <span className="hidden sm:inline text-slate-800">/</span>
-                <span className="truncate text-slate-500">{current.title}</span>
+                <span className="hidden truncate sm:inline">Hệ thống An ninh Y tế Quốc gia</span>
+                <span className="hidden text-slate-800 sm:inline">/</span>
+                <span className="truncate text-slate-400">{current.title}</span>
               </div>
               <p className="truncate text-[13px] font-medium text-slate-200 md:hidden">{current.title}</p>
             </div>
@@ -410,10 +432,15 @@ function ShellInner({ children }: { children: ReactNode }) {
               <Search className="h-4.5 w-4.5" />
             </button>
 
-            <div className="hidden items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.02] px-2.5 py-1 text-[9px] text-slate-500 sm:flex">
+            <span className={cn("hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-semibold lg:flex", threatLevel.cls)} title={`${openAlertCount} cảnh báo mở · ${criticalCount} nghiêm trọng`}>
+              <span className={cn("h-1.5 w-1.5 rounded-full", threatLevel.dot)} /> {threatLevel.label}
+            </span>
+            <div className="hidden items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.02] px-2.5 py-1 text-[9px] text-slate-500 sm:flex mg-header-compact-hide">
               <Radio className="h-3 w-3 text-low" />
-              <span className="font-mono">{clock || "00:00:00"} UTC</span>
+              <span className="font-mono">{clock || "00:00:00"} UTC+7</span>
             </div>
+            <DemoTourButton onClick={() => setTourOpen(true)} />
+            <ThemeToggle compact />
             <span className={cn("hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-semibold lg:flex", roleMeta.tone)}>
               <ShieldCheck className="h-3 w-3" /> {roleMeta.label}
             </span>
@@ -492,8 +519,37 @@ function ShellInner({ children }: { children: ReactNode }) {
         </header>
 
         <main className="mx-auto w-full max-w-[1600px] px-4 py-6 md:px-6 lg:py-7">{denied ? <AccessDenied role={role} pathname={pathname} /> : children}</main>
+
+        <footer className="mg-footer border-t px-4 py-5 md:px-6">
+          <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-2 text-[10px] sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-semibold text-slate-300">Hệ thống An ninh Y tế Quốc gia — MedicareGuard SOC</span>
+              <span className="text-slate-600">·</span>
+              <span className="font-mono text-slate-500">Phiên bản 1.0.0</span>
+              <span className="text-slate-600">·</span>
+              <span className="font-mono text-slate-500">Mã hệ thống MG-SOC-2026.10</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/25 bg-amber-500/[0.07] px-2 py-0.5 text-[9px] font-medium text-amber-200">
+                <ShieldCheck className="h-2.5 w-2.5" /> Cảnh báo phân loại dữ liệu: TÀI LIỆU MẬT — Chỉ sử dụng nội bộ
+              </span>
+              <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-semibold", threatLevel.cls)}>
+                <span className={cn("h-1.5 w-1.5 rounded-full", threatLevel.dot)} /> {threatLevel.label}
+              </span>
+            </div>
+          </div>
+        </footer>
+        <a
+          href="https://n8n.cham164.id.vn"
+          target="_blank"
+          rel="noreferrer"
+          className="fixed bottom-4 right-4 z-30 hidden items-center gap-1.5 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-3 py-1.5 text-[10px] font-medium text-cyan-200 shadow-lg backdrop-blur-xl transition hover:bg-cyan-500/20 sm:flex"
+        >
+          <Workflow className="h-3 w-3" /> n8n UI <ExternalLink className="h-2.5 w-2.5" />
+        </a>
       </div>
 
+      <DemoTour open={tourOpen} onClose={() => setTourOpen(false)} />
       <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} role={user?.role} />
     </div>
   );

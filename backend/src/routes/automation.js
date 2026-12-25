@@ -4,7 +4,8 @@ const { query, withTransaction } = require("../config/db");
 const { asyncHandler, HttpError } = require("../utils/http");
 const { authorize, requirePermission } = require("../middleware/auth");
 const { recordActivity, recordAudit } = require("../services/audit");
-const { workflows, byId } = require("../config/automation");
+const { workflows, byId, getWorkflowStorage } = require("../config/automation");
+const workflowNodeCatalog = require("../config/workflow-nodes.json");
 const { n8nBaseUrl, probeN8n, simulateAction, finalizeExecution } = require("../services/automationRuntime");
 const { blockIpRule, autoBlockAttacks } = require("../services/ipBlocking");
 
@@ -128,6 +129,23 @@ const sampleEntity = async (workflowId) => {
     );
     return result.rows[0]?.email || null;
   }
+  if (workflowId === "incident-triage-agent") {
+    const result = await query(
+      `SELECT id FROM incidents
+       ORDER BY CASE WHEN status NOT IN ('resolved','closed') THEN 0 ELSE 1 END,
+                CASE WHEN severity = 'critical' THEN 0 WHEN severity = 'high' THEN 1 ELSE 2 END,
+                detected_at DESC LIMIT 1`,
+    );
+    return result.rows[0]?.id || null;
+  }
+  if (workflowId === "threat-hunt-agent") {
+    const result = await query("SELECT id FROM alerts ORDER BY detected_at DESC LIMIT 1");
+    return result.rows[0]?.id || null;
+  }
+  if (workflowId === "compliance-ai-audit") {
+    const result = await query("SELECT id FROM compliance_controls ORDER BY score ASC NULLS LAST LIMIT 1");
+    return result.rows[0]?.id || null;
+  }
   return null;
 };
 
@@ -148,6 +166,12 @@ router.get(
         last_run: stat.last_run || null,
         avg_duration_ms: stat.avg_duration_ms || null,
         n8n_url: `${n8nUiUrl()}/workflow/${workflow.id}`,
+        n8nUrl: `${n8nUiUrl()}/workflow/${workflow.id}`,
+        stickyNotes: workflow.stickyNotes ?? 0,
+        aiAgentCount: workflow.aiAgentCount ?? 0,
+        published: workflow.published !== false,
+        group: workflow.group || "Monitoring",
+        webhook: workflow.webhook || null,
       };
     });
     const runtime = await runtimeStatus();
@@ -158,10 +182,152 @@ router.get(
         active: data.filter((workflow) => workflow.enabled).length,
         nodes: data.reduce((sum, workflow) => sum + workflow.nodeCount, 0),
         runs: data.reduce((sum, workflow) => sum + workflow.runs, 0),
+        stickyNotes: data.reduce((sum, workflow) => sum + (workflow.stickyNotes || 0), 0),
+        aiAgents: data.reduce((sum, workflow) => sum + (workflow.aiAgentCount || 0), 0),
+        published: data.filter((workflow) => workflow.published !== false).length,
         n8n: n8nUiUrl(),
         n8nInternal: n8nBaseUrl(),
         runtime,
       },
+    });
+  }),
+);
+
+const mapExecutionRow = (row) => ({
+  rowId: row.id,
+  id: row.metadata?.executionId || row.id,
+  executionId: row.metadata?.executionId || row.id,
+  workflowId: row.resource_id,
+  workflowName: row.metadata?.workflowName || byId(row.resource_id)?.name || row.resource_id,
+  status: row.metadata?.status || "success",
+  mode: row.metadata?.mode || "manual",
+  durationMs: row.metadata?.durationMs ?? null,
+  nodeCount: row.metadata?.nodeCount ?? null,
+  metrics: row.metadata?.metrics || null,
+  approvalDecision: row.metadata?.approvalDecision || null,
+  approvalUserEmail: row.metadata?.approvalUserEmail || null,
+  approvalRiskScore: row.metadata?.approvalRiskScore ?? null,
+  triggeredBy: row.actor_email || row.metadata?.triggeredBy || "system",
+  message: row.message,
+  created_at: row.created_at,
+  createdAt: row.created_at,
+});
+
+const loadWorkflowStats = async (workflowId) => {
+  const result = await query(
+    `SELECT count(*)::int AS runs,
+            count(*) FILTER (WHERE metadata->>'status' IN ('success','dispatched'))::int AS successful_runs,
+            count(*) FILTER (WHERE metadata->>'status' IN ('success','dispatched','failed'))::int AS attempted_runs,
+            max(created_at) AS last_run,
+            round(avg(NULLIF(metadata->>'durationMs','')::numeric))::int AS avg_duration_ms
+     FROM activity_logs
+     WHERE event_type = 'automation' AND action = 'run' AND resource_id = $1`,
+    [workflowId],
+  );
+  return result.rows[0] || {};
+};
+
+const enrichWorkflow = (workflow, enabled, stat = {}) => ({
+  ...workflow,
+  enabled,
+  status: enabled ? "active" : "paused",
+  runs: stat.runs || 0,
+  successful_runs: stat.successful_runs || 0,
+  success_rate: stat.attempted_runs ? Math.round((stat.successful_runs / stat.attempted_runs) * 100) : 100,
+  last_run: stat.last_run || null,
+  avg_duration_ms: stat.avg_duration_ms || null,
+  n8n_url: `${n8nUiUrl()}/workflow/${workflow.id}`,
+  n8nUrl: `${n8nUiUrl()}/workflow/${workflow.id}`,
+  stickyNotes: workflow.stickyNotes ?? 0,
+  aiAgentCount: workflow.aiAgentCount ?? 0,
+  published: workflow.published !== false,
+  group: workflow.group || "Monitoring",
+  webhook: workflow.webhook || null,
+});
+
+router.get(
+  "/workflows/:id",
+  asyncHandler(async (req, res) => {
+    const workflow = byId(req.params.id);
+    if (!workflow) throw new HttpError(404, "Không tìm thấy quy trình");
+    const [overrides, stat] = await Promise.all([readOverrides(), loadWorkflowStats(workflow.id)]);
+    const enabled = overrides[workflow.id] ?? workflow.enabled;
+    const catalog = workflowNodeCatalog[workflow.id] || { nodes: [] };
+    const recent = await query(
+      `SELECT id, actor_email, resource_id, message, metadata, created_at
+       FROM activity_logs
+       WHERE event_type = 'automation' AND action = 'run' AND resource_id = $1
+       ORDER BY created_at DESC LIMIT 5`,
+      [workflow.id],
+    );
+    res.json({
+      data: {
+        ...enrichWorkflow(workflow, enabled, stat),
+        nodes: catalog.nodes || [],
+        executions: recent.rows.map(mapExecutionRow),
+      },
+    });
+  }),
+);
+
+router.get(
+  "/workflows/:id/database",
+  asyncHandler(async (req, res) => {
+    const workflow = byId(req.params.id);
+    if (!workflow) throw new HttpError(404, "Không tìm thấy quy trình");
+    const storage = getWorkflowStorage(workflow.id);
+    const tableNames = [...new Set([...(storage.reads || []), ...(storage.writes || [])])];
+    const counts = {};
+    await Promise.all(
+      tableNames.map(async (table) => {
+        if (!/^[a-z_][a-z0-9_]*$/.test(table)) return;
+        try {
+          const result = await query(`SELECT count(*)::int AS total FROM public.${table}`);
+          counts[table] = result.rows[0].total;
+        } catch (_err) {
+          counts[table] = null;
+        }
+      }),
+    );
+    res.json({
+      data: {
+        workflowId: workflow.id,
+        workflowName: workflow.name,
+        webhook: workflow.webhook || null,
+        database: {
+          engine: "PostgreSQL 17",
+          container: "mg-postgres",
+          dbName: process.env.POSTGRES_DB || "medicareguard",
+          schema: "public",
+        },
+        reads: (storage.reads || []).map((name) => ({ name, count: counts[name] ?? null })),
+        writes: (storage.writes || []).map((name) => ({ name, count: counts[name] ?? null })),
+        endpoints: storage.endpoints || [],
+        polledAt: new Date().toISOString(),
+      },
+    });
+  }),
+);
+
+router.get(
+  "/workflows/:id/executions",
+  asyncHandler(async (req, res) => {
+    const workflow = byId(req.params.id);
+    if (!workflow) throw new HttpError(404, "Không tìm thấy quy trình");
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 25));
+    const result = await query(
+      `SELECT id, actor_email, resource_id, message, metadata, created_at
+       FROM activity_logs
+       WHERE event_type = 'automation' AND action = 'run' AND resource_id = $1
+       ORDER BY created_at DESC
+       LIMIT $2`,
+      [workflow.id, limit],
+    );
+    res.json({
+      data: result.rows.map(mapExecutionRow),
+      workflowId: workflow.id,
+      n8nUrl: `${n8nUiUrl()}/workflow/${workflow.id}`,
+      polledAt: new Date().toISOString(),
     });
   }),
 );
@@ -651,6 +817,199 @@ router.post(
 );
 
 
+router.post(
+  "/audit",
+  requirePermission("write"),
+  asyncHandler(async (req, res) => {
+    const { workflowId, executionId, status = "success", action = "audit", message, metadata } = req.body || {};
+    const workflow = byId(workflowId);
+    if (!workflow) throw new HttpError(404, "Không tìm thấy quy trình");
+    const execId = String(executionId || "").trim();
+    if (!/^[a-zA-Z0-9._:-]{1,120}$/.test(execId)) throw new HttpError(400, "executionId không hợp lệ");
+    const safeAction = String(action || "audit").replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 60) || "audit";
+    const level = ["error", "critical", "warn"].includes(req.body?.level) ? req.body.level : "info";
+    const existing = await query(
+      `SELECT id, created_at FROM activity_logs
+       WHERE event_type = 'automation' AND action = $1 AND resource_id = $2
+         AND metadata->>'executionId' = $3 LIMIT 1`,
+      [safeAction, workflow.id, execId],
+    );
+    if (existing.rows.length) {
+      return res.json({ data: { ...existing.rows[0], executionId: execId, workflowId: workflow.id, created: false } });
+    }
+    const merged = {
+      ...(metadata && typeof metadata === "object" && !Array.isArray(metadata) ? metadata : {}),
+      workflowId: workflow.id,
+      workflowName: workflow.name,
+      executionId: execId,
+      status: String(status || "success").slice(0, 40),
+    };
+    const inserted = await query(
+      `INSERT INTO activity_logs (level, event_type, actor_email, resource, resource_id, action, message, metadata)
+       VALUES ($1, 'automation', $2, 'automation_workflow', $3, $4, $5, $6::jsonb)
+       RETURNING id, created_at`,
+      [
+        level,
+        req.user?.email || "n8n@medicareguard.io",
+        workflow.id,
+        safeAction,
+        String(message || `Kiểm toán tự động ${workflow.name}`).slice(0, 2000),
+        JSON.stringify(merged),
+      ],
+    );
+    await recordAudit({
+      req,
+      action: `automation_${safeAction}`,
+      resource: "automation",
+      resourceId: workflow.id,
+      details: { executionId: execId, status: merged.status, level },
+    });
+    res.status(201).json({ data: { ...inserted.rows[0], executionId: execId, workflowId: workflow.id, created: true } });
+  }),
+);
+
+const MITRE_CATALOG = [
+  { id: "T1486", tactic: "Impact", name: "Data Encrypted for Impact", description: "Mã hóa dữ liệu mục tiêu để tống tiền (ransomware)." },
+  { id: "T1490", tactic: "Impact", name: "Inhibit System Recovery", description: "Xóa shadow copy, backup nhằm cản trở phục hồi." },
+  { id: "T1566", tactic: "Initial Access", name: "Phishing", description: "Gửi email/tin nhắn lừa đảo để chiếm thông tin hoặc thực thi mã." },
+  { id: "T1078", tactic: "Initial Access / Persistence", name: "Valid Accounts", description: "Sử dụng tài khoản hợp lệ bị lộ hoặc chiếm đoạt." },
+  { id: "T1110", tactic: "Credential Access", name: "Brute Force", description: "Thử mật khẩu hàng loạt hoặc credential stuffing." },
+  { id: "T1071", tactic: "Command and Control", name: "Application Layer Protocol", description: "Lạm dụng HTTP/DNS/WebSocket để liên lạc C2." },
+  { id: "T1059", tactic: "Execution", name: "Command and Scripting Interpreter", description: "Thực thi lệnh PowerShell, bash hoặc cmd độc hại." },
+  { id: "T1021", tactic: "Lateral Movement", name: "Remote Services", description: "Di chuyển ngang qua RDP, SMB, WinRM, SSH." },
+  { id: "T1055", tactic: "Privilege Escalation", name: "Process Injection", description: "Tiêm mã vào tiến trình để né tránh phát hiện." },
+  { id: "T1190", tactic: "Initial Access", name: "Exploit Public-Facing Application", description: "Khai thác lỗ hổng dịch vụ công khai." },
+  { id: "T1562", tactic: "Defense Evasion", name: "Impair Defenses", description: "Vô hiệu hóa EDR, antivirus hoặc logging." },
+  { id: "T1041", tactic: "Exfiltration", name: "Exfiltration Over C2 Channel", description: "Đánh cắp dữ liệu qua kênh điều khiển." },
+  { id: "T1567", tactic: "Exfiltration", name: "Exfiltration Over Web Service", description: "Đẩy dữ liệu ra dịch vụ web/cloud lưu trữ." },
+  { id: "T1098", tactic: "Persistence", name: "Account Manipulation", description: "Thay đổi quyền, thêm khóa hoặc tài khoản phụ." },
+  { id: "T1136", tactic: "Persistence", name: "Create Account", description: "Tạo tài khoản mới để duy trì truy cập." },
+];
+
+router.get(
+  "/tools/mitre",
+  requirePermission("read"),
+  asyncHandler(async (req, res) => {
+    const q = String(req.query.q || "").trim().slice(0, 120);
+    const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const matched = MITRE_CATALOG.filter((item) => {
+      if (!terms.length) return true;
+      const haystack = `${item.id} ${item.name} ${item.tactic} ${item.description}`.toLowerCase();
+      return terms.some((term) => haystack.includes(term) || item.id.toLowerCase().includes(term));
+    });
+    const techniques = (matched.length ? matched : MITRE_CATALOG).slice(0, 12);
+    let relatedThreats = [];
+    try {
+      const result = await query(
+        `SELECT id, name, severity, status, mitre_tactic, mitre_technique, risk_score
+         FROM threats
+         WHERE ($1 = '' OR name ILIKE '%' || $1 || '%' OR mitre_tactic ILIKE '%' || $1 || '%'
+                OR mitre_technique ILIKE '%' || $1 || '%' OR ioc_value ILIKE '%' || $1 || '%')
+         ORDER BY risk_score DESC NULLS LAST LIMIT 10`,
+        [q],
+      );
+      relatedThreats = result.rows;
+    } catch (_error) {
+      relatedThreats = [];
+    }
+    res.json({
+      data: {
+        query: q,
+        tactics: [...new Set(techniques.map((item) => item.tactic))],
+        techniques,
+        relatedThreats,
+        source: "MITRE ATT&CK + MedicareGuard threats",
+        generatedAt: new Date().toISOString(),
+      },
+    });
+  }),
+);
+
+router.get(
+  "/tools/asset-risk",
+  requirePermission("read"),
+  asyncHandler(async (req, res) => {
+    const assetQuery = String(req.query.assetId || req.query.q || "").trim().slice(0, 120);
+    const result = await query(
+      `SELECT id, name, type, criticality, risk_score, ip_address, owner_id, status
+       FROM assets
+       WHERE ($1 = '' OR id::text = $1 OR name ILIKE '%' || $1 || '%')
+       ORDER BY risk_score DESC NULLS LAST, name ASC LIMIT 5`,
+      [assetQuery],
+    );
+    const assets = result.rows;
+    if (!assets.length) {
+      return res.json({ data: { query: assetQuery, found: false, asset: null, assets: [], riskScore: 0, criticality: "unknown", recommendation: "Không tìm thấy tài sản — hãy kiểm tra lại assetId hoặc tên tài sản.", generatedAt: new Date().toISOString() } });
+    }
+    const top = assets[0];
+    const [alertCount, vulnCount, activeAlerts] = await Promise.all([
+      query("SELECT count(*)::int AS total FROM alerts WHERE asset_id = $1 AND status NOT IN ('resolved','false_positive')", [top.id]),
+      query("SELECT count(*)::int AS total, max(cvss_score) AS max_cvss FROM vulnerabilities WHERE asset_id = $1 AND status = 'open'", [top.id]),
+      query("SELECT id, title, severity, source_ip, risk_score, detected_at FROM alerts WHERE asset_id = $1 ORDER BY detected_at DESC LIMIT 5", [top.id]),
+    ]);
+    const base = Number(top.risk_score || 0);
+    const critBonus = { critical: 12, high: 7, medium: 3, low: 0 }[String(top.criticality || "").toLowerCase()] || 2;
+    const openAlerts = alertCount.rows[0]?.total || 0;
+    const openVulns = vulnCount.rows[0]?.total || 0;
+    const riskScore = Math.min(100, Math.round(Math.max(base, 35 + critBonus + openAlerts * 4 + openVulns * 5 + Number(vulnCount.rows[0]?.max_cvss || 0) * 2)));
+    const recommendation = riskScore >= 80 ? "Tài sản trọng yếu rủi ro rất cao: ưu tiên cô lập/giám sát chặt và xử lý lỗ hổng ngay." : riskScore >= 60 ? "Rủi ro cao: rà soát cảnh báo mở, vá lỗ hổng và tăng cường giám sát." : "Rủi ro trung bình/thấp: tiếp tục theo dõi định kỳ.";
+    res.json({
+      data: {
+        query: assetQuery,
+        found: true,
+        asset: top,
+        assets,
+        riskScore,
+        criticality: top.criticality || "medium",
+        openAlerts,
+        openVulnerabilities: openVulns,
+        maxCvss: Number(vulnCount.rows[0]?.max_cvss || 0),
+        recentAlerts: activeAlerts.rows,
+        recommendation,
+        generatedAt: new Date().toISOString(),
+      },
+    });
+  }),
+);
+
+router.get(
+  "/tools/compliance",
+  requirePermission("read"),
+  asyncHandler(async (req, res) => {
+    const framework = String(req.query.framework || "").trim().slice(0, 80);
+    const result = await query(
+      `SELECT id, framework, control_id, title, status, score, description
+       FROM compliance_controls
+       WHERE ($1 = '' OR framework ILIKE '%' || $1 || '%')
+       ORDER BY score ASC NULLS LAST LIMIT 60`,
+      [framework],
+    );
+    const controls = result.rows;
+    const frameworkMap = new Map();
+    for (const control of controls) {
+      const key = control.framework || "Khác";
+      if (!frameworkMap.has(key)) frameworkMap.set(key, { framework: key, total: 0, scoreSum: 0, compliant: 0, gaps: 0 });
+      const item = frameworkMap.get(key);
+      item.total += 1;
+      item.scoreSum += Number(control.score || 0);
+      if (control.status === "compliant") item.compliant += 1;
+      else item.gaps += 1;
+    }
+    const frameworks = [...frameworkMap.values()].map((item) => ({ framework: item.framework, total: item.total, compliant: item.compliant, gaps: item.gaps, score: Math.round(item.scoreSum / Math.max(1, item.total)) }));
+    const overallScore = controls.length ? Math.round(controls.reduce((sum, control) => sum + Number(control.score || 0), 0) / controls.length) : 0;
+    res.json({
+      data: {
+        framework,
+        overallScore,
+        frameworks,
+        controls: controls.slice(0, 30),
+        gaps: controls.filter((control) => control.status !== "compliant" || Number(control.score || 0) < 80).slice(0, 15),
+        generatedAt: new Date().toISOString(),
+      },
+    });
+  }),
+);
+
 router.get(
   "/runtime",
   asyncHandler(async (_req, res) => {
@@ -716,7 +1075,18 @@ router.post(
 
     const executionId = crypto.randomUUID();
     const startedAt = new Date().toISOString();
-    const entityId = await sampleEntity(workflow.id);
+    const allowedEntityWorkflows = new Set([
+      "ransomware-containment", "phishing-triage", "vulnerability-sla", "compliance-evidence",
+      "live-attack-monitor", "ecommerce-fraud-response", "fraud-confirmed-response",
+      "ai-incident-summarizer", "incident-triage-agent", "mg-block-ip", "threat-hunt-agent",
+      "compliance-ai-audit",
+    ]);
+    const requestedEntityId = typeof req.body?.entityId === "string" && req.body.entityId.trim()
+      ? req.body.entityId.trim().slice(0, 128)
+      : null;
+    const entityId = requestedEntityId && allowedEntityWorkflows.has(workflow.id)
+      ? requestedEntityId
+      : await sampleEntity(workflow.id);
     if (workflow.id === "impossible-travel" && !entityId) {
       throw new HttpError(409, "Cần tài khoản không phải quản trị có ít nhất hai phiên hoạt động để chạy mô phỏng");
     }
@@ -750,6 +1120,17 @@ router.post(
       payload.sessionId = currentSession.rows[0].id;
       payload.geoMode = "demo";
       payload.timestamp = startedAt;
+    }
+    if (workflow.id === "incident-triage-agent") {
+      payload.incidentId = entityId;
+    }
+    if (workflow.id === "threat-hunt-agent") {
+      payload.triggeredBy = req.user?.email;
+      payload.manual = true;
+    }
+    if (workflow.id === "compliance-ai-audit") {
+      payload.framework = "";
+      payload.triggeredBy = req.user?.email;
     }
     let status = "queued";
     let dispatched = false;
@@ -799,6 +1180,8 @@ router.post(
         status,
         dispatched,
         n8n: n8nUiUrl(),
+        n8nUrl: `${n8nUiUrl()}/workflow/${workflow.id}`,
+        webhook: workflow.webhook,
         nodeCount: workflow.nodeCount,
         startedAt,
         durationMs,

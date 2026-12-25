@@ -22,10 +22,11 @@ import {
   ThumbsUp,
   Trash2,
   TrendingUp,
+  Workflow,
   X,
   Zap,
 } from "lucide-react";
-import { api, apiStream, ApiError, useApi } from "@/lib/api";
+import { api, apiStream, ApiError, useApi, type AutomationWorkflowDetail } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { cn, formatNumber, relativeTime, titleCase } from "@/lib/utils";
 import { Markdown } from "@/components/Markdown";
@@ -48,6 +49,9 @@ type MessageMeta = {
   fallbackReason?: string | null;
   feedback?: SavedFeedback | null;
   streaming?: boolean;
+  executionId?: string | null;
+  workflowId?: string | null;
+  n8nUrl?: string | null;
 };
 type ChatMessage = {
   id?: string;
@@ -75,6 +79,88 @@ const citationInfo = (table: string) => CITATIONS[table] || { label: table, href
 
 const SEVERITY_ICONS: Record<string, any> = { critical: AlertTriangle, high: TrendingUp, medium: Activity, low: ShieldCheck };
 
+const N8N_UI = "https://n8n.cham164.id.vn";
+
+function WorkflowServingCard({ workflow, loading, lastExecutionId }: { workflow?: AutomationWorkflowDetail; loading: boolean; lastExecutionId?: string | null }) {
+  const latest = workflow?.executions?.[0];
+  const executionId = lastExecutionId || latest?.executionId || latest?.id || null;
+  const executionHref = workflow?.id
+    ? `${N8N_UI}/workflow/${workflow.id}${executionId ? `/executions/${encodeURIComponent(executionId)}` : ""}`
+    : null;
+  return (
+    <Card className="overflow-hidden border-brand-400/20">
+      <div className="relative p-3.5">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-brand-500/[0.08] via-transparent to-cyan-500/[0.04]" />
+        <div className="relative">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-xl border border-brand-400/25 bg-brand-500/10 text-brand-200"><Workflow className="h-3.5 w-3.5" /></span>
+              <div>
+                <h2 className="font-display text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-200">Workflow đang phục vụ</h2>
+                <p className="mt-0.5 text-[8.5px] text-slate-600">n8n SOAR · AI Analyst pipeline</p>
+              </div>
+            </div>
+            <Badge tone={workflow?.published !== false ? "low" : "neutral"} dot>{workflow?.published !== false ? "Published" : "Unpublished"}</Badge>
+          </div>
+
+          {loading && !workflow ? (
+            <div className="mt-3 space-y-2"><Skeleton className="h-4 w-2/3 rounded" /><Skeleton className="h-12 rounded-lg" /></div>
+          ) : (
+            <>
+              <Link href="/automation/ai-chat-analyst" className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-2.5 py-2 transition hover:border-brand-400/30 hover:bg-brand-500/[0.06]">
+                <div className="min-w-0">
+                  <p className="truncate text-[11px] font-semibold text-slate-100">{workflow?.name || "Chat AI Phân tích SOC"}</p>
+                  <p className="mt-0.5 truncate font-mono text-[8.5px] text-cyan-200/70">{workflow?.webhook || "/webhook/mg-ai-chat"}</p>
+                </div>
+                <ExternalLink className="h-3 w-3 shrink-0 text-brand-300" />
+              </Link>
+
+              <div className="mt-2 grid grid-cols-3 gap-1.5">
+                {[
+                  { label: "Node", value: workflow?.nodeCount ?? 29 },
+                  { label: "Sticky", value: workflow?.stickyNotes ?? 5 },
+                  { label: "AI Agent", value: workflow?.aiAgentCount ?? 1 },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-lg border border-white/[0.05] bg-black/20 px-2 py-1.5 text-center">
+                    <p className="font-mono text-[12px] font-semibold text-slate-200">{item.value}</p>
+                    <p className="text-[7.5px] uppercase tracking-wider text-slate-600">{item.label}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-2.5 rounded-xl border border-white/[0.05] bg-white/[0.015] p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wider text-slate-500"><Activity className="h-2.5 w-2.5" /> Execution gần nhất</span>
+                  <Badge tone={latest?.status === "failed" ? "critical" : latest ? "low" : "neutral"} dot className="text-[8px]">
+                    {latest ? (latest.status === "success" ? "Thành công" : latest.status === "failed" ? "Thất bại" : latest.status) : "Chưa có"}
+                  </Badge>
+                </div>
+                {executionId ? (
+                  <>
+                    <p className="mt-1.5 truncate font-mono text-[9px] text-slate-400">{executionId}</p>
+                    <p className="mt-0.5 text-[8.5px] text-slate-600">{latest?.created_at || latest?.createdAt ? relativeTime(latest.created_at || latest.createdAt) : "phiên hiện tại"} · {latest?.durationMs ? `${latest.durationMs}ms` : "đang theo dõi"}</p>
+                    <a href={executionHref!} target="_blank" rel="noreferrer" className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-cyan-400/25 bg-cyan-500/10 px-2.5 py-1.5 text-[9.5px] font-semibold text-cyan-200 transition hover:bg-cyan-500/20">
+                      <span className="flex items-center gap-1.5"><ExternalLink className="h-3 w-3" /> Xem execution trong n8n</span>
+                      <Clock className="h-2.5 w-2.5" />
+                    </a>
+                  </>
+                ) : (
+                  <p className="mt-1.5 rounded-lg border border-dashed border-white/[0.06] px-2.5 py-2 text-[9px] leading-relaxed text-slate-600">Chưa có execution nào. Hỏi AI Analyst để ghi nhận một phiên thực thi mới.</p>
+                )}
+              </div>
+
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-[9px]">
+                <Link href="/automation/ai-chat-analyst" className="font-medium text-brand-200 transition hover:text-brand-100">Chi tiết workflow & lịch sử →</Link>
+                <a href={`${N8N_UI}/workflow/ai-chat-analyst`} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-cyan-300/80 transition hover:text-cyan-200">n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export default function AIAnalystPage() {
   const { success, error: toastError } = useToast();
   const user = getUser();
@@ -83,6 +169,7 @@ export default function AIAnalystPage() {
   const insights = useApi<any>("/ai/insights");
   const overview = useApi<any>("/stats/overview");
   const conversations = useApi<any>("/ai/conversations");
+  const aiWorkflow = useApi<{ data: AutomationWorkflowDetail }>("/automation/workflows/ai-chat-analyst", { refreshInterval: 30000 });
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -121,6 +208,9 @@ export default function AIAnalystPage() {
       fallbackReason: result.fallbackReason || null,
       feedback: null,
       streaming: false,
+      executionId: result.executionId || result.workflowExecutionId || null,
+      workflowId: result.workflowId || "ai-chat-analyst",
+      n8nUrl: result.n8nUrl || null,
     };
     if (updateLast) {
       setMessages((current) => {
@@ -386,6 +476,10 @@ export default function AIAnalystPage() {
         }
       />
 
+      <div className="mb-4 xl:hidden">
+        <WorkflowServingCard workflow={aiWorkflow.data?.data} loading={aiWorkflow.loading} lastExecutionId={lastAssistant?.meta?.executionId} />
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-[230px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)_290px]">
         <Card className="hidden flex-col overflow-hidden lg:flex" style={{ height: "calc(100vh - 12.5rem)", minHeight: 520 }}>
           <div className="flex items-center justify-between border-b border-white/[0.05] px-3 py-2.5">
@@ -518,6 +612,11 @@ export default function AIAnalystPage() {
                                 {usage && <span className="text-[8.5px] text-slate-600">{formatNumber(totalTokens)} tokens ({formatNumber(usage.prompt_tokens || 0)} vào / {formatNumber(usage.completion_tokens || 0)} ra)</span>}
                                 {meta.intent && <Badge tone="info">{titleCase(String(meta.intent))}</Badge>}
                                 {meta.fallback && <span className="text-[8.5px] text-medium">nguồn: database fallback</span>}
+                                {meta.executionId && (
+                                  <a href={meta.n8nUrl || `${N8N_UI}/workflow/${meta.workflowId || "ai-chat-analyst"}/executions/${encodeURIComponent(meta.executionId)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-cyan-400/25 bg-cyan-500/10 px-1.5 py-0.5 text-[8.5px] font-medium text-cyan-200 transition hover:bg-cyan-500/20">
+                                    <ExternalLink className="h-2.5 w-2.5" /> Xem execution trong n8n
+                                  </a>
+                                )}
                                 <button onClick={() => copy(message.content, index)} className="flex items-center gap-1 text-[8.5px] text-slate-700 transition hover:text-brand-300">
                                   {copied === index ? <Check className="h-2.5 w-2.5" /> : <Copy className="h-2.5 w-2.5" />} {copied === index ? "Đã sao chép" : "Sao chép"}
                                 </button>
@@ -624,6 +723,8 @@ export default function AIAnalystPage() {
         </Card>
 
         <div className="hidden space-y-3 xl:block">
+          <WorkflowServingCard workflow={aiWorkflow.data?.data} loading={aiWorkflow.loading} lastExecutionId={lastAssistant?.meta?.executionId} />
+
           <Card className="p-3.5">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Bối cảnh trực tiếp</h2>

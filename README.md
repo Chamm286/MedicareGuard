@@ -2,7 +2,7 @@
 
 **A full-stack security operations platform for healthcare environments.**
 
-MedicareGuard unifies alert triage, threat intelligence, asset exposure, incident response, firewall policy, compliance evidence and n8n-driven automation in one production-style SOC console. It ships with a 54-table PostgreSQL schema, a 602-endpoint REST API, a 28-route Next.js console and storefront, twelve focused Vietnamese n8n workflows (11–24 nodes each, with guarded LLM analysis, grounded database fallback, safe IP auto-blocking and Telegram + Gmail alerting) and a realistic seeded dataset for demos.
+MedicareGuard unifies alert triage, threat intelligence, asset exposure, incident response, firewall policy, compliance evidence and n8n-driven automation in one production-style SOC console. It ships with a 54-table PostgreSQL schema, a 609-endpoint REST API, a 33-route Next.js console and storefront with **Sáng/Tối** national SOC theme, **fifteen** focused Vietnamese n8n workflows (**20–31 executable nodes each, 394 executable nodes and 75 sticky notes in total**, native AI Agent nodes with guarded LLM analysis + deterministic PostgreSQL fallback, safe IP auto-blocking, retry/error branches and independent Telegram + Gmail alerting) and a realistic seeded dataset for demos.
 
 <p>
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white">
@@ -37,6 +37,21 @@ Healthcare SOC teams deal with PHI exposure, clinical downtime and regulatory ev
 | **Medicare Store** | **Store Admin** |
 | ![Store](docs/screenshots/store-home.png) | ![Store admin](docs/screenshots/store-admin.png) |
 
+### Chế độ Sáng / Tối (demo hội đồng)
+
+| Màn hình | Chế độ Tối | Chế độ Sáng |
+| --- | --- | --- |
+| Dashboard | ![Dashboard dark](docs/screenshots/dashboard-dark.png) | ![Dashboard light](docs/screenshots/dashboard-light.png) |
+| Tự động hóa SOAR (15 workflow) | ![Automation dark](docs/screenshots/automation-dark.png) | ![Automation light](docs/screenshots/automation-light.png) |
+| Chi tiết workflow (`/automation/[id]`) | ![Automation detail dark](docs/screenshots/automation-detail-dark.png) | ![Automation detail light](docs/screenshots/automation-detail-light.png) |
+| Chuyên viên AI (`/ai`) | ![AI Analyst dark](docs/screenshots/ai-dark.png) | ![AI Analyst light](docs/screenshots/ai-light.png) |
+| Chi tiết cảnh báo (`/alerts/[id]`) | ![Alert detail dark](docs/screenshots/alert-detail-dark.png) | ![Alert detail light](docs/screenshots/alert-detail-light.png) |
+| Chi tiết sự cố (`/incidents/[id]`) | ![Incident detail dark](docs/screenshots/incident-detail-dark.png) | ![Incident detail light](docs/screenshots/incident-detail-light.png) |
+| Chính sách tường lửa (`/firewall`) | ![Firewall dark](docs/screenshots/firewall-dark.png) | ![Firewall light](docs/screenshots/firewall-light.png) |
+| Quản trị cửa hàng (`/store/admin`) | ![Store admin dark](docs/screenshots/store-admin-dark.png) | ![Store admin light](docs/screenshots/store-admin-light.png) |
+
+Theme được lưu bằng `localStorage.mg_theme` (không reload trang), mặc định Tối.
+
 <details>
 <summary><strong>More screenshots</strong> — incidents, assets, vulnerabilities, reports, logs, users, settings</summary>
 
@@ -59,7 +74,7 @@ Healthcare SOC teams deal with PHI exposure, clinical downtime and regulatory ev
 ```mermaid
 flowchart LR
   subgraph Client
-    B["Next.js 15 console + store<br/>28 routes · dark SOC UI"]
+    B["Next.js 15 console + store<br/>33 routes · Sáng/Tối national SOC UI"]
   end
 
   subgraph Edge
@@ -67,8 +82,8 @@ flowchart LR
   end
 
   subgraph Services
-    A["Express API<br/>602 endpoints"]
-    W["n8n 2.41<br/>12 focused workflows"]
+    A["Express API<br/>609 endpoints"]
+    W["n8n 2.41<br/>15 focused workflows · 394 nodes"]
   end
 
   subgraph Data
@@ -96,16 +111,16 @@ flowchart LR
 | Frontend | Next.js 15 App Router, React 19, TypeScript, Tailwind CSS, Recharts, Lucide |
 | Backend | Node.js 20+, Express 4, PostgreSQL (`pg`), JWT, bcrypt, Helmet, rate limiting |
 | Database | PostgreSQL 17 — 54 tables, 5 analytics views, triggers and indexes |
-| Automation | n8n 2.41 — 12 focused workflows (11–24 nodes, guarded LLM analysis with database fallback, safe IP auto-blocking, Telegram + Gmail), Vietnamese labels |
+| Automation | n8n 2.41 — 15 focused workflows (20–31 nodes, 394 executable + 75 sticky nodes, native AI Agent + Groq with deterministic fallback, safe IP auto-blocking, error branch, retry, Telegram + Gmail), Vietnamese labels |
 | Infrastructure | Docker Compose, multi-stage Dockerfiles, nginx reverse proxy |
 | AI | PostgreSQL RAG retriever, Groq/OpenAI/Gemini/Ollama providers with circuit breaker + timeout/retry, guardrails, citations, audit logs, feedback and streaming SSE |
-| Testing | 82-check smoke suite, 21-check store security suite, TypeScript checks, Playwright screenshots |
+| Testing | 94-check API smoke suite (609 endpoints), 21-check store security suite, 19 AI unit tests, 20-question AI eval, TypeScript checks, Playwright dual-theme screenshots |
 
 ## Feature map
 
 | Module | Capabilities |
 | --- | --- |
-| Command Center | Posture score, live attack map, severity mix, SLA risk, automation health, recent activity |
+| Command Center | National posture radial gauge, live attack map with target reticle, severity mix bento tiles, SLA countdown, automation health, recent activity, 5-step Demo Tour |
 | Alert Queue | Filtering, severity/status tabs, assignment, risk bars, MITRE mapping, CSV export, detail timeline |
 | Incidents | P1–P4 priorities, SLA countdowns, containment state, linked alerts, response timeline |
 | Threat Landscape | Geo attack origins, campaigns, indicators, severity distribution, MITRE coverage |
@@ -114,14 +129,15 @@ flowchart LR
 | Asset Inventory | Business criticality, ownership, risk score, OS/IP/hostname, exposure hotspots |
 | Firewall Policy | Allow/deny rules, hit counts, simulation, apply actions, direction/protocol filters |
 | Response Playbooks | Repeatable procedures for DDoS, malware, identity, exfiltration, phishing and ransomware |
-| SOAR Automation | Workflow catalogue, node/stage metadata, execution history, enable toggles, manual runs |
+| SOAR Automation | Card/table catalogue of 15 workflows, group filters, node/sticky/AI Agent counts, Published status, detail route `/automation/[id]` with node list + execution polling, Run, n8n UI links |
 | Medicare Store | Product catalogue, cart, coupons, guest/customer checkout, order tracking, customer accounts, IP/geo capture and fraud scoring |
-| Store Admin | Revenue dashboard, order/risk triage, product CRUD (create/edit/archive), stock and fraud-event operations for admins |
-| AI Analyst | Streaming grounded investigations, source citations, provider/model/latency/token usage, dynamic suggested prompts, AI insights, feedback (rating + comment), rename/delete conversation history |
+| Store Admin | Revenue dashboard, order/risk triage, fraud badges/flags, Duyệt / Tạm giữ / Chặn IP actions, E-commerce Fraud + Fraud Confirmed workflow panels, product CRUD (create/edit/archive), stock and fraud-event operations for admins |
+| AI Analyst | Streaming grounded investigations, clickable source citations, provider/model/latency/token/fallback indicators, workflow-serving panel (`ai-chat-analyst`) + n8n execution link, dynamic suggested prompts, AI insights, feedback (rating + comment), rename/delete conversation history |
 | Reports | Executive/operational/compliance reports, PDF/CSV/JSON export, scheduled delivery |
 | Users & Roles | RBAC, MFA posture, account status, directory filters, role permissions |
 | Activity Logs | Immutable event stream, audit trail, severity levels, actor/resource/IP attribution |
 | Settings | Profile, MFA, integrations, platform configuration, runtime health |
+| Giao diện | Light/Dark toggle lưu `localStorage` (không reload), palette national SOC (cyan/emerald/rose), header/footer phân loại dữ liệu, badge An toàn/Cảnh báo/Khẩn cấp, responsive 1440px + tablet 1024px |
 
 ## Role-based access control
 
@@ -293,8 +309,10 @@ make dev
 Useful commands:
 
 ```bash
-make test          # 82-check API smoke suite (602 endpoints)
-cd backend && npm run test:security   # 21-check e-commerce security suite
+make test          # 94-check API smoke suite (609 endpoints)
+cd backend && npm run test:security  # 21-check store security suite
+cd backend && npm run test:ai        # 19 AI unit tests
+cd backend && npm run ai:eval        # 20-question AI groundedness eval
 make typecheck     # frontend TypeScript check
 make screenshots   # recapture docs/screenshots with Playwright
 make n8n-build     # regenerate the focused n8n workflows
@@ -398,12 +416,17 @@ curl -s http://localhost:4000/api/dashboard/summary -H "Authorization: Bearer $T
 # List automation workflows
 curl -s http://localhost:4000/api/automation/workflows -H "Authorization: Bearer $TOKEN"
 
-# Trigger a response workflow
+# Trigger a response workflow (returns n8nUrl + executionId)
 curl -s -X POST http://localhost:4000/api/automation/workflows/ransomware-containment/run \
   -H "Authorization: Bearer $TOKEN"
+
+# Workflow detail (node list), execution history and alert playbook suggestions
+curl -s http://localhost:4000/api/automation/workflows/incident-triage-agent -H "Authorization: Bearer $TOKEN"
+curl -s "http://localhost:4000/api/automation/workflows/incident-triage-agent/executions?limit=25" -H "Authorization: Bearer $TOKEN"
+curl -s http://localhost:4000/api/alerts/<alert-id>/workflows -H "Authorization: Bearer $TOKEN"
 ```
 
-The API exposes 602 routes covering:
+The API exposes 609 routes covering:
 
 - `auth`, `users`, `roles`, `system`, `search`
 - `alerts`, `incidents`, `threats`, `assets`, `vulnerabilities`, `firewall-rules`
@@ -499,191 +522,594 @@ The Store Admin UI (`/store/admin`) has three tabs: **Tổng quan** (doanh thu 7
 | Thông báo Chặn IP Tự động | `/webhook/mg-block-ip` | Nhận IP bị chặn từ backend, Groq AI tóm tắt rủi ro, gửi Telegram + Gmail và tạo thông báo trong ứng dụng |
 | Chat AI Phân tích SOC | `/webhook/mg-ai-chat` | Guardrail chống prompt injection, đọc ngữ cảnh SOC từ PostgreSQL, trả lời bằng Groq/OpenAI/Gemini với fallback database, trích dẫn `[bảng:id]`, ghi `ai_audit_logs` |
 | AI Incident Summarizer | `/webhook/mg-ai-summarizer` | Tải sự cố + cảnh báo + tài sản + lỗ hổng + kiểm soát từ PostgreSQL, tạo bản tóm tắt tiếng Việt có trích dẫn, ghi `ai_audit_logs`, thông báo Telegram/Gmail/in-app khi critical/high |
+| **AI Agent Phân loại Sự cố** (mới) | `/webhook/mg-incident-triage` | Tải sự cố/cảnh báo/tài sản/threat intel, AI Agent gọi tool MITRE + rủi ro tài sản, phân loại P1–P4, đề xuất playbook, tạo ticket/cập nhật sự cố, điều phối workflow chuyên biệt, kiểm toán + Telegram/Gmail |
+| **AI Agent Săn tìm Mối đe dọa** (mới) | `/webhook/mg-threat-hunt` + cron `0 * * * *` | Tải IOC/mối đe dọa mới, AI Agent sinh giả thuyết hunt + truy vấn gợi ý, chạy query PostgreSQL/API, phân tích bất thường, tạo cảnh báo/sự cố và gửi digest Telegram/Gmail |
+| **AI Agent Kiểm toán Tuân thủ** (mới) | `/webhook/mg-compliance-audit` + cron `0 1 * * *` | Tải `compliance_controls` HIPAA/NIST/ISO + bằng chứng + `activity_logs`, AI Agent đánh giá khoảng trống, đề xuất hành động, cập nhật điểm kiểm soát, ghi báo cáo kiểm toán + Telegram/Gmail |
 
-Each playbook contains **11–24 executable nodes** (**20** ransomware/phishing, **22** vulnerability/compliance/monitor, **17** e-commerce fraud, **22** AI chat, **22** AI incident summarizer, **23** identity attack, **24** impossible travel, **14** fraud confirmation, **11** blocked-IP notification; **239** executable nodes total) so it stays readable in class and in the n8n canvas, with Vietnamese node labels, guarded LLM analysis, safe IP auto-blocking and colour-coded sticky notes. The authoritative node count for import lives in [`n8n/workflows/manifest.json`](n8n/workflows/manifest.json). Every response flow includes **independent Telegram and Gmail branches** — Telegram works with a bot token and chat ID alone, Gmail is optional — and the scheduled **Live Attack Monitor** pushes a phone digest every five minutes. The run is dispatched by the API, enriched through the simulated EDR/identity/sandbox/patch adapters, written to PostgreSQL and finalized back into the console.
+Each playbook contains **20–31 executable nodes** — **26** ransomware/phishing, **28** vulnerability/compliance/live monitor, **23** e-commerce fraud, **29** AI chat, **28** AI incident summarizer, **29** identity attack, **31** impossible travel, **20** fraud confirmation / blocked-IP notification, **27** incident triage, **26** threat hunt, **25** compliance AI audit; **394 executable nodes and 75 sticky notes total across 15 workflows** (each canvas has 5 sticky notes: xanh dương header, vàng quyết định, xanh lá happy path, đỏ xử lý lỗi, xám kiểm toán). Every workflow uses Vietnamese node labels, a native AI Agent + Groq model with **deterministic fallback**, retry on critical HTTP/PostgreSQL/Groq nodes, and an error-trigger branch that writes `activity_logs` level `error`, sends Telegram + Gmail and calls `POST /api/automation/executions/:id/complete` with `failed`. The authoritative node count for import lives in [`n8n/workflows/manifest.json`](n8n/workflows/manifest.json). Every response flow includes **independent Telegram and Gmail branches** — Telegram works with a bot token and chat ID alone, Gmail is optional — and the scheduled **Live Attack Monitor** pushes a phone digest every five minutes. The run is dispatched by the API, enriched through PostgreSQL / the simulated EDR/identity/sandbox/patch adapters, written to PostgreSQL and finalized back into the console.
 
 Setup, credential overrides, environment variables and verification commands are documented in [`n8n/README.md`](n8n/README.md).
 
 ## Chi tiết từng node n8n (demo cho thầy)
 
-Mỗi workflow đều bắt đầu bằng webhook, kiểm tra dữ liệu, tải bản ghi từ PostgreSQL, làm giàu qua các adapter giả lập, chấm điểm rủi ro, mở sự cố/ticket, gửi Telegram/Gmail độc lập, cập nhật bản ghi và finalize về API MedicareGuard. Node `🏁 Kết thúc phiên chạy` gọi `POST /api/automation/executions/:executionId/complete` để console hiển thị duration, node count và metrics.
+Mỗi workflow bắt đầu bằng webhook (và lịch cron nếu có), kiểm tra dữ liệu, tải ngữ cảnh từ PostgreSQL/API, làm giàu và chấm điểm rủi ro, chạy **AI Agent** (Groq + fallback xác định khi thiếu khóa), ra quyết định, cập nhật bản ghi/tạo ticket hoặc cảnh báo, ghi kiểm toán, gửi Telegram/Gmail độc lập và gọi `POST /api/automation/executions/:executionId/complete` để hoàn tất execution. Mọi workflow đều có nhánh **Error Trigger** riêng: chuẩn hóa lỗi → ghi `activity_logs` mức `error` → Telegram/Gmail lỗi → callback `failed`.
 
-### 1. Cô lập & Phục hồi Ransomware — `/webhook/mg-ransomware` (20 node)
+Bảng dưới đây được sinh trực tiếp từ [`backend/src/config/workflow-nodes.json`](backend/src/config/workflow-nodes.json) (nguồn do `make n8n-build` tạo), nên luôn khớp với 15 file JSON trong [`n8n/workflows/`](n8n/workflows/) và [`n8n/workflows/manifest.json`](n8n/workflows/manifest.json).
 
-| Node | Nhiệm vụ |
-| --- | --- |
-| 📥 Cảnh báo Ransomware | Nhận webhook từ API và chuẩn hóa `entityId`, `executionId`, thời gian bắt đầu |
-| 🔍 Kiểm tra dữ liệu | Validate alert id; ném lỗi nếu thiếu `entityId` |
-| 🗄️ Tải cảnh báo | SELECT alert + asset từ PostgreSQL |
-| 🧪 Làm giàu – Telemetry EDR | Gọi adapter EDR telemetry để lấy tiến trình mã hóa, hash, host |
-| 🧮 Chấm điểm rủi ro | Tính risk score từ severity, criticality, CVSS/EPSS và telemetry |
-| ⚠️ Rủi ro cao? | If risk ≥ 70: đi nhánh xử lý; ngược lại vẫn ghi nhận |
-| 🚨 Mở sự cố P1 | INSERT/UPDATE incident P1 cho ransomware |
-| 🎫 Mở ticket chuẩn | Tạo ticket chuẩn ứng phó |
-| 📱 Telegram sẵn sàng? | Kiểm tra `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` |
-| 📱 Gửi Telegram | Đẩy cảnh báo SOC về điện thoại |
-| 📧 Gmail sẵn sàng? | Kiểm tra SMTP host/user/password |
-| 📧 Gửi Gmail (SMTP) | Gửi bản lưu email cho kiểm toán |
-| 🔒 Cô lập máy trạm (EDR) | Gọi adapter EDR isolate để cô lập host |
-| 🚫 Chặn máy chủ C2 | Gọi adapter network contain để chặn IP/domain C2 |
-| 🤖 Phân tích AI Groq / Mô hình Groq / 🧩 Hợp nhất đánh giá AI | Groq AI tóm tắt mức độ rủi ro, khả năng cảnh báo nhầm và hành động ưu tiên; có fallback khi thiếu khóa |
-| ✅ Xác minh cô lập | Gọi adapter verify để xác nhận host đã offline |
-| 📝 Cập nhật bản ghi | UPDATE alert/incident status và metadata |
-| 🏁 Kết thúc phiên chạy | POST finalize execution về API |
+### 1. Cô lập & Phục hồi Ransomware — `ransomware-containment` (26 node thực thi · 5 sticky note · tổng 31)
 
-### 2. Phân tích & Xử lý Phishing — `/webhook/mg-phishing` (20 node)
+**Kích hoạt:** `POST /webhook/mg-ransomware`
 
-| Node | Nhiệm vụ |
-| --- | --- |
-| 📥 Báo cáo Phishing | Nhận webhook và chuẩn hóa dữ liệu alert |
-| 🔍 Kiểm tra dữ liệu | Validate alert id |
-| 🗄️ Tải cảnh báo | SELECT alert phishing từ PostgreSQL |
-| 🧪 Làm giàu – Sandbox | Detonate URL/file trong sandbox giả lập |
-| 🧮 Chấm điểm rủi ro | Tính risk score từ severity, criticality và kết quả sandbox |
-| 🤖 Phân tích AI Groq / Mô hình Groq / 🧩 Hợp nhất đánh giá AI | Groq AI phân tích dấu hiệu phishing, độ tin cậy và hành động ưu tiên |
-| ⚠️ Rủi ro cao? | If risk ≥ 70: đi nhánh xử lý |
-| 🚨 Mở sự cố P1 | Mở incident phishing |
-| 🎫 Mở ticket chuẩn | Tạo ticket phishing |
-| 📱 Telegram sẵn sàng? / 📱 Gửi Telegram | Kiểm tra và gửi cảnh báo điện thoại |
-| 📧 Gmail sẵn sàng? / 📧 Gửi Gmail (SMTP) | Kiểm tra và gửi email audit |
-| 🧹 Cách ly thư khớp | Quarantine email phishing trong mailbox |
-| 🔑 Thu hồi phiên & đặt lại mật khẩu | Revoke session và reset MFA/password |
-| ✅ Xác minh thu hồi danh tính | Verify identity recovery |
-| 📝 Cập nhật bản ghi | UPDATE alert status |
-| 🏁 Kết thúc phiên chạy | Finalize execution |
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | 📥 Cảnh báo Ransomware | Webhook kích hoạt | Trigger |
+| 2 | 🔍 Kiểm tra dữ liệu | Xử lý logic (Code) | — |
+| 3 | 🗄️ Tải cảnh báo | HTTP Request | Retry |
+| 4 | 🧪 Làm giàu – Telemetry EDR | HTTP Request | Retry |
+| 5 | 🧮 Chấm điểm rủi ro | Xử lý logic (Code) | — |
+| 6 | 🤖 Phân tích AI Groq | AI Agent | Retry |
+| 7 | Mô hình Groq — Phân tích rủi ro | Mô hình Groq | — |
+| 8 | 🧩 Hợp nhất đánh giá AI | Xử lý logic (Code) | — |
+| 9 | ⚠️ Rủi ro cao? | Rẽ nhánh điều kiện | — |
+| 10 | 🚨 Mở sự cố P1 | HTTP Request | Retry |
+| 11 | 🎫 Mở ticket chuẩn | HTTP Request | Retry |
+| 12 | 📱 Telegram sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 13 | 📱 Gửi Telegram | Telegram | — |
+| 14 | 📧 Gmail sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 15 | 📧 Gửi Gmail (SMTP) | Gmail (SMTP) | — |
+| 16 | 🔒 Cô lập máy trạm (EDR) | HTTP Request | Retry |
+| 17 | 🚫 Chặn máy chủ C2 | HTTP Request | Retry |
+| 18 | ✅ Xác minh cô lập | HTTP Request | Retry |
+| 19 | 📝 Cập nhật bản ghi | HTTP Request | Retry |
+| 20 | 🏁 Kết thúc phiên chạy | HTTP Request | — |
+| 21 | Ghi chú — Tổng quan | Ghi chú sticky | Sticky note màu xanh dương |
+| 22 | Ghi chú — Tiếp nhận & Đánh giá | Ghi chú sticky | Sticky note màu vàng |
+| 23 | Ghi chú — Phản hồi & Thông báo | Ghi chú sticky | Sticky note màu xanh lá |
+| 24 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 25 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 26 | 🗄️ Ghi log lỗi (activity_logs) | PostgreSQL | Retry |
+| 27 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 28 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 29 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 30 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 31 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
 
-### 3. Leo thang SLA Lỗ hổng — `/webhook/mg-vulnerability` (22 node)
+### 2. Phân tích & Xử lý Phishing — `phishing-triage` (26 node thực thi · 5 sticky note · tổng 31)
 
-| Node | Nhiệm vụ |
-| --- | --- |
-| 📥 Lỗ hổng mới | Nhận webhook vulnerability |
-| 🔍 Kiểm tra dữ liệu | Validate vulnerability id |
-| 🗄️ Tải lỗ hổng | SELECT vulnerability + asset |
-| 📊 Làm giàu – EPSS/KEV | Enrich CVE với EPSS/KEV và asset context |
-| 🧮 Chấm điểm rủi ro | Tính risk score từ CVSS, EPSS, KEV, criticality |
-| 🤖 Phân tích AI Groq / Mô hình Groq / 🧩 Hợp nhất đánh giá AI | Groq AI phân tích mức độ khai thác và ưu tiên vá |
-| ⚠️ Rủi ro cao? | If risk ≥ 70: đi nhánh xử lý |
-| 🚨 Mở sự cố vá lỗi | Mở incident patching |
-| 🎫 Mở ticket vá lỗi | Tạo ticket remediation |
-| 📱 Telegram sẵn sàng? / 📱 Gửi Telegram | Kiểm tra và gửi cảnh báo Telegram |
-| 📧 Gmail sẵn sàng? / 📧 Gửi Gmail (SMTP) | Kiểm tra và gửi email audit |
-| 📋 Tạo yêu cầu thay đổi | Tạo change request cho patch |
-| 🛠️ Điều phối vá lỗi | Orchestrate patch deployment |
-| ✅ Xác minh bản vá | Verify patch thành công |
-| 📝 Cập nhật bản ghi | UPDATE vulnerability status |
-| 🏁 Kết thúc phiên chạy | Finalize execution |
-| ⏰ Lịch mỗi 6 giờ | Schedule trigger `0 */6 * * *` |
-| 🔎 Chọn lỗ hổng ưu tiên | Chọn vulnerability open có CVSS cao nhất khi chạy theo lịch |
+**Kích hoạt:** `POST /webhook/mg-phishing`
 
-### 4. Bằng chứng Tuân thủ Liên tục — `/webhook/mg-compliance` (22 node)
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | 📥 Báo cáo Phishing | Webhook kích hoạt | Trigger |
+| 2 | 🔍 Kiểm tra dữ liệu | Xử lý logic (Code) | — |
+| 3 | 🗄️ Tải cảnh báo | HTTP Request | Retry |
+| 4 | 🧪 Làm giàu – Sandbox | HTTP Request | Retry |
+| 5 | 🧮 Chấm điểm rủi ro | Xử lý logic (Code) | — |
+| 6 | 🤖 Phân tích AI Groq | AI Agent | Retry |
+| 7 | Mô hình Groq — Phân tích rủi ro | Mô hình Groq | — |
+| 8 | 🧩 Hợp nhất đánh giá AI | Xử lý logic (Code) | — |
+| 9 | ⚠️ Rủi ro cao? | Rẽ nhánh điều kiện | — |
+| 10 | 🚨 Mở sự cố P1 | HTTP Request | Retry |
+| 11 | 🎫 Mở ticket chuẩn | HTTP Request | Retry |
+| 12 | 📱 Telegram sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 13 | 📱 Gửi Telegram | Telegram | — |
+| 14 | 📧 Gmail sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 15 | 📧 Gửi Gmail (SMTP) | Gmail (SMTP) | — |
+| 16 | 🧹 Cách ly thư khớp | HTTP Request | Retry |
+| 17 | 🔑 Thu hồi phiên & đặt lại mật khẩu | HTTP Request | Retry |
+| 18 | ✅ Xác minh thu hồi danh tính | HTTP Request | Retry |
+| 19 | 📝 Cập nhật bản ghi | HTTP Request | Retry |
+| 20 | 🏁 Kết thúc phiên chạy | HTTP Request | — |
+| 21 | Ghi chú — Tổng quan | Ghi chú sticky | Sticky note màu xanh dương |
+| 22 | Ghi chú — Tiếp nhận & Đánh giá | Ghi chú sticky | Sticky note màu vàng |
+| 23 | Ghi chú — Phản hồi & Thông báo | Ghi chú sticky | Sticky note màu xanh lá |
+| 24 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 25 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 26 | 🗄️ Ghi log lỗi (activity_logs) | PostgreSQL | Retry |
+| 27 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 28 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 29 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 30 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 31 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
 
-| Node | Nhiệm vụ |
-| --- | --- |
-| 📥 Yêu cầu bằng chứng | Nhận webhook compliance control |
-| 🔍 Kiểm tra dữ liệu | Validate control id |
-| 🗄️ Tải kiểm soát | SELECT compliance control |
-| 🗂️ Làm giàu – Bằng chứng danh tính | Thu thập evidence identity |
-| 🧮 Chấm điểm rủi ro | Tính risk score = 100 - compliance score |
-| 🤖 Phân tích AI Groq / Mô hình Groq / 🧩 Hợp nhất đánh giá AI | Groq AI tóm tắt khoảng trống tuân thủ và khuyến nghị khắc phục |
-| ⚠️ Rủi ro cao? | If risk ≥ 70: đi nhánh xử lý |
-| 🚨 Mở sự cố thiếu kiểm soát | Mở incident control gap |
-| 🎫 Mở nhiệm vụ bằng chứng | Tạo evidence task |
-| 📱 Telegram sẵn sàng? / 📱 Gửi Telegram | Kiểm tra và gửi cảnh báo Telegram |
-| 📧 Gmail sẵn sàng? / 📧 Gửi Gmail (SMTP) | Kiểm tra và gửi email audit |
-| 📦 Đóng gói bằng chứng | Evidence pack |
-| 🔐 Lưu trữ bất biến | Persist evidence bất biến |
-| ✅ Xác minh toàn vẹn | Verify integrity/hash |
-| 📝 Cập nhật bản ghi | UPDATE compliance control |
-| 🏁 Kết thúc phiên chạy | Finalize execution |
-| ⏰ Lịch hằng đêm 02:00 | Schedule trigger `0 2 * * *` |
-| 🔎 Chọn kiểm soát ưu tiên | Chọn control có score thấp nhất khi chạy theo lịch |
+### 3. Leo thang SLA Lỗ hổng — `vulnerability-sla` (28 node thực thi · 5 sticky note · tổng 33)
 
-### 5. Phản hồi Gian lận Thương mại điện tử — `/webhook/mg-ecommerce-fraud` (17 node)
+**Kích hoạt:** `POST /webhook/mg-vulnerability` + cron `0 */6 * * *`
 
-| Node | Nhiệm vụ |
-| --- | --- |
-| 📥 Cảnh báo gian lận đơn hàng | Nhận webhook fraud alert |
-| 🔍 Kiểm tra dữ liệu | Validate orderId/alertId |
-| 🗄️ Tải đơn hàng | SELECT order + risk score + fraud flags |
-| 🧮 Chấm điểm & Soạn cảnh báo | Tính risk score cuối cùng, velocity, severity và soạn Telegram/Gmail |
-| 🤖 Đánh giá AI Groq / Mô hình Groq — Gian lận / 🧩 Hợp nhất AI & Chuẩn bị cảnh báo | Groq AI nhận định gian lận và ghép vào cảnh báo |
-| 🛡️ Tự động chặn IP | Gọi `/api/automation/auto-block-attacks`, bỏ qua IP riêng tư/allowlist và chống trùng quy tắc |
-| ⚠️ Rủi ro cao? | If risk ≥ 50: tạm giữ đơn; ngược lại cho qua |
-| 🔒 Tạm giữ đơn hàng | UPDATE store_orders status = on_hold |
-| ✅ Đơn trong ngưỡng | Nhánh đơn an toàn |
-| 📱 Telegram sẵn sàng? / 📱 Gửi Telegram | Kiểm tra và gửi cảnh báo Telegram |
-| 📧 Gmail sẵn sàng? / 📧 Gửi Gmail (SMTP) | Kiểm tra và gửi email audit |
-| 📝 Ghi nhận phản hồi | UPDATE alert/store_security_events metadata |
-| 🏁 Kết thúc phiên chạy | Finalize execution |
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | 📥 Lỗ hổng mới | Webhook kích hoạt | Trigger |
+| 2 | 🔍 Kiểm tra dữ liệu | Xử lý logic (Code) | — |
+| 3 | 🗄️ Tải lỗ hổng | HTTP Request | Retry |
+| 4 | 📊 Làm giàu – EPSS/KEV | HTTP Request | Retry |
+| 5 | 🧮 Chấm điểm rủi ro | Xử lý logic (Code) | — |
+| 6 | 🤖 Phân tích AI Groq | AI Agent | Retry |
+| 7 | Mô hình Groq — Phân tích rủi ro | Mô hình Groq | — |
+| 8 | 🧩 Hợp nhất đánh giá AI | Xử lý logic (Code) | — |
+| 9 | ⚠️ Rủi ro cao? | Rẽ nhánh điều kiện | — |
+| 10 | 🚨 Mở sự cố vá lỗi | HTTP Request | Retry |
+| 11 | 🎫 Mở ticket vá lỗi | HTTP Request | Retry |
+| 12 | 📱 Telegram sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 13 | 📱 Gửi Telegram | Telegram | — |
+| 14 | 📧 Gmail sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 15 | 📧 Gửi Gmail (SMTP) | Gmail (SMTP) | — |
+| 16 | 📋 Tạo yêu cầu thay đổi | HTTP Request | Retry |
+| 17 | 🛠️ Điều phối vá lỗi | HTTP Request | Retry |
+| 18 | ✅ Xác minh bản vá | HTTP Request | Retry |
+| 19 | 📝 Cập nhật bản ghi | HTTP Request | Retry |
+| 20 | 🏁 Kết thúc phiên chạy | HTTP Request | — |
+| 21 | ⏰ Lịch mỗi 6 giờ | Lịch chạy tự động | Trigger |
+| 22 | 🔎 Chọn lỗ hổng ưu tiên | HTTP Request | Retry |
+| 23 | Ghi chú — Tổng quan | Ghi chú sticky | Sticky note màu xanh dương |
+| 24 | Ghi chú — Tiếp nhận & Đánh giá | Ghi chú sticky | Sticky note màu vàng |
+| 25 | Ghi chú — Phản hồi & Thông báo | Ghi chú sticky | Sticky note màu xanh lá |
+| 26 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 27 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 28 | 🗄️ Ghi log lỗi (activity_logs) | PostgreSQL | Retry |
+| 29 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 30 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 31 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 32 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 33 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
 
-### 6. Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại — `/webhook/mg-attack-monitor` (22 node)
+### 4. Bằng chứng Tuân thủ Liên tục — `compliance-evidence` (28 node thực thi · 5 sticky note · tổng 33)
 
-| Node | Nhiệm vụ |
-| --- | --- |
-| Webhook — Nhịp giám sát | Nhận webhook manual run |
-| ⏰ Lịch mỗi 5 phút | Schedule trigger `*/5 * * * *` |
-| 🧭 Chuẩn hóa dữ liệu | Chuẩn hóa executionId, startedAt |
-| 🗄️ Tải tấn công gần đây | SELECT critical/high alerts chưa gửi trong 24h |
-| ✉️ Soạn tin cảnh báo | Soạn Telegram/Gmail digest |
-| 🛡️ Tự động chặn IP | Tự động chặn IP critical/high qua API an toàn |
-| 🤖 Phân tích AI Groq / Mô hình Groq — Giám sát / 🧩 Hợp nhất AI & Bản tin | Groq AI phân tích các tấn công mới và ghép vào bản tin |
-| ❓ Có tấn công mới? | If count > 0: đi nhánh gửi cảnh báo |
-| 👥 Tải người nhận | Lấy email admin/analyst |
-| 📱 Telegram sẵn sàng? / 📱 Gửi Telegram | Kiểm tra và gửi Telegram |
-| 📧 Gmail sẵn sàng? / 📧 Gửi Gmail (SMTP) | Kiểm tra và gửi Gmail |
-| 🔔 Thông báo trong ứng dụng | Tạo notification trong SOC |
-| 🧾 Kiểm tra Telegram đã gửi | Chỉ coi là đã gửi nếu Telegram node thành công |
-| ✅ Telegram đã gửi? | If Telegram success: đánh dấu đã gửi; nếu fail thì retry ở lần sau |
-| 📝 Đánh dấu đã gửi | UPDATE alerts metadata `phoneNotifiedAt` |
-| 📈 Tổng hợp số liệu | Metrics attack_count, channels, lookback |
-| 🏁 Kết thúc phiên chạy | Finalize execution |
-| 😴 Không có tấn công mới | Nhánh no-op |
+**Kích hoạt:** `POST /webhook/mg-compliance` + cron `0 2 * * *`
 
-### 7. Chat AI phân tích SOC — `/webhook/mg-ai-chat` (22 node)
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | 📥 Yêu cầu bằng chứng | Webhook kích hoạt | Trigger |
+| 2 | 🔍 Kiểm tra dữ liệu | Xử lý logic (Code) | — |
+| 3 | 🗄️ Tải kiểm soát | HTTP Request | Retry |
+| 4 | 🗂️ Làm giàu – Bằng chứng danh tính | HTTP Request | Retry |
+| 5 | 🧮 Chấm điểm rủi ro | Xử lý logic (Code) | — |
+| 6 | 🤖 Phân tích AI Groq | AI Agent | Retry |
+| 7 | Mô hình Groq — Phân tích rủi ro | Mô hình Groq | — |
+| 8 | 🧩 Hợp nhất đánh giá AI | Xử lý logic (Code) | — |
+| 9 | ⚠️ Rủi ro cao? | Rẽ nhánh điều kiện | — |
+| 10 | 🚨 Mở sự cố thiếu kiểm soát | HTTP Request | Retry |
+| 11 | 🎫 Mở nhiệm vụ bằng chứng | HTTP Request | Retry |
+| 12 | 📱 Telegram sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 13 | 📱 Gửi Telegram | Telegram | — |
+| 14 | 📧 Gmail sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 15 | 📧 Gửi Gmail (SMTP) | Gmail (SMTP) | — |
+| 16 | 📦 Đóng gói bằng chứng | HTTP Request | Retry |
+| 17 | 🔐 Lưu trữ bất biến | HTTP Request | Retry |
+| 18 | ✅ Xác minh toàn vẹn | HTTP Request | Retry |
+| 19 | 📝 Cập nhật bản ghi | HTTP Request | Retry |
+| 20 | 🏁 Kết thúc phiên chạy | HTTP Request | — |
+| 21 | ⏰ Lịch hằng đêm 02:00 | Lịch chạy tự động | Trigger |
+| 22 | 🔎 Chọn kiểm soát ưu tiên | HTTP Request | Retry |
+| 23 | Ghi chú — Tổng quan | Ghi chú sticky | Sticky note màu xanh dương |
+| 24 | Ghi chú — Tiếp nhận & Đánh giá | Ghi chú sticky | Sticky note màu vàng |
+| 25 | Ghi chú — Phản hồi & Thông báo | Ghi chú sticky | Sticky note màu xanh lá |
+| 26 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 27 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 28 | 🗄️ Ghi log lỗi (activity_logs) | PostgreSQL | Retry |
+| 29 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 30 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 31 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 32 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 33 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
 
-| Node | Nhiệm vụ |
-| --- | --- |
-| 💬 Webhook Chat AI | Nhận câu hỏi từ backend `/api/ai/chat` |
-| 🔍 Kiểm tra câu hỏi | Chuẩn hóa message, intent, conversationId, executionId |
-| 🛡️ Kiểm tra an toàn (Guardrails) | Chặn prompt injection, giới hạn độ dài và che bí mật |
-| ⛔ Prompt bị chặn? / 🚫 Trả lời từ chối | Trả JSON từ chối an toàn khi guardrail phát hiện bất thường |
-| 🗄️ Tải ngữ cảnh SOC (PostgreSQL) | Truy vấn alerts, incidents, attackers, assets, compliance, firewall, store kèm metadata trích dẫn |
-| 🧩 Chuẩn hóa ngữ cảnh & Ý định | Xác định intent và tạo timeline/trích dẫn `[table:id]` |
-| 📝 Dựng Prompt hệ thống | Prompt tiếng Việt vai trò MedicareGuard SOC Analyst, cấm bịa dữ liệu |
-| 🔑 Groq sẵn sàng? / 🤖 Chuyên gia AI Groq / 🧠 Mô hình Groq | Gọi Groq khi có `GROQ_API_KEY` |
-| 🔑 OpenAI sẵn sàng? / 🌐 Gọi OpenAI API | Fallback OpenAI khi có `OPENAI_API_KEY` |
-| 🔑 Gemini sẵn sàng? / 🌐 Gọi Gemini API | Fallback Gemini khi có `GEMINI_API_KEY` |
-| 🧮 Tổng hợp dự phòng từ Database | Trả lời xác định từ dữ liệu PostgreSQL khi không có provider khả dụng |
-| 🧩 Hợp nhất & Kiểm duyệt phản hồi | Chọn phản hồi, xóa secret, giới hạn kích thước, ghi rõ nguồn fallback |
-| 📨 Ghi ai_audit_logs (PostgreSQL) | Lưu prompt hash, provider, model, latency, token usage, fallback/error |
-| 📎 Chốt phản hồi & mã kiểm toán | Gắn `auditLogId`, citations, usage và metadata trả về |
-| 🚨 Ý định nguy hiểm? / 📱 Thông báo Telegram trực ban | Cảnh báo trực ban khi câu hỏi thuộc ý định khẩn cấp |
-| 📤 Trả lời Chat (JSON) | Trả JSON `{ reply, intent, provider, model, latencyMs, citations, usage, suggestions, auditLogId, fallback }` |
+### 5. Phản hồi Gian lận Thương mại điện tử — `ecommerce-fraud-response` (23 node thực thi · 5 sticky note · tổng 28)
 
-### 8. AI Incident Summarizer — `/webhook/mg-ai-summarizer` (22 node)
+**Kích hoạt:** `POST /webhook/mg-ecommerce-fraud`
 
-| Node | Nhiệm vụ |
-| --- | --- |
-| 📥 Webhook Tóm tắt Sự cố | Nhận `incidentId` (UUID) hoặc tự chọn sự cố ưu tiên |
-| 🔍 Kiểm tra dữ liệu | Validate UUID, chuẩn hóa executionId và truy vấn ngữ cảnh |
-| 🗄️ Tải sự cố & bằng chứng (PostgreSQL) | Lấy sự cố + cảnh báo + tài sản + lỗ hổng + kiểm soát tuân thủ |
-| 🧠 Phân tích ngữ cảnh sự cố | Tạo timeline, chấm mức thông báo critical/high, danh sách trích dẫn |
-| 📝 Dựng Prompt tóm tắt sự cố | Prompt tiếng Việt có cấu trúc 6 phần, cấm bịa dữ liệu |
-| 🔑 Groq sẵn sàng? / 🤖 Groq AI — Tóm tắt sự cố / 🧠 Mô hình Groq | Gọi Groq khi có khóa |
-| 🔑 OpenAI sẵn sàng? / 🌐 Gọi OpenAI — Tóm tắt | Fallback OpenAI |
-| 🔑 Gemini sẵn sàng? / 🌐 Gọi Gemini — Tóm tắt | Fallback Gemini |
-| 🧮 Tóm tắt dự phòng từ Database | Tạo bản tóm tắt xác định từ PostgreSQL |
-| 🧩 Hợp nhất & Kiểm duyệt bản tóm tắt | Chọn nguồn, xóa secret, gắn trích dẫn và ghi rõ fallback |
-| 📨 Ghi ai_audit_logs (PostgreSQL) | Ghi prompt hash, provider/model/latency/token usage/error |
-| 📎 Chốt bản tóm tắt & mã kiểm toán | Gắn `auditLogId`, usage, citations |
-| 🚨 Cần thông báo SOC? | Rẽ nhánh thông báo cho sự cố critical/high |
-| 📱 Gửi Telegram trực ban | Gửi bản tóm tắt qua Telegram |
-| 📧 Gửi Gmail báo cáo | Gửi email báo cáo qua SMTP |
-| 🔔 Tạo thông báo trong ứng dụng | Tạo thông báo trong SOC console |
-| 🏁 Ghi nhận hoàn tất (API) | Finalize execution với node count, metrics, provider/fallback |
-| 📤 Trả lời bản tóm tắt (JSON) | Trả JSON tóm tắt đầy đủ cho caller |
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | 📥 Cảnh báo gian lận đơn hàng | Webhook kích hoạt | Trigger |
+| 2 | 🔍 Kiểm tra dữ liệu | Xử lý logic (Code) | — |
+| 3 | 🗄️ Tải đơn hàng | HTTP Request | Retry |
+| 4 | 🧮 Chấm điểm & Soạn cảnh báo | Xử lý logic (Code) | — |
+| 5 | 🤖 Đánh giá AI Groq | AI Agent | Retry |
+| 6 | Mô hình Groq — Gian lận | Mô hình Groq | — |
+| 7 | 🧩 Hợp nhất AI & Chuẩn bị cảnh báo | Xử lý logic (Code) | — |
+| 8 | ⚠️ Rủi ro cao? | Rẽ nhánh điều kiện | — |
+| 9 | 🔒 Tạm giữ đơn hàng | HTTP Request | Retry |
+| 10 | ✅ Đơn trong ngưỡng | Điểm nối | — |
+| 11 | 🛡️ Tự động chặn IP | HTTP Request | Retry |
+| 12 | 📱 Telegram sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 13 | 📱 Gửi Telegram | Telegram | — |
+| 14 | 📧 Gmail sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 15 | 📧 Gửi Gmail (SMTP) | Gmail (SMTP) | — |
+| 16 | 📝 Ghi nhận phản hồi | HTTP Request | Retry |
+| 17 | 🏁 Kết thúc phiên chạy | HTTP Request | — |
+| 18 | Ghi chú — Tổng quan | Ghi chú sticky | Sticky note màu xanh dương |
+| 19 | Ghi chú — Đánh giá | Ghi chú sticky | Sticky note màu vàng |
+| 20 | Ghi chú — Phản hồi | Ghi chú sticky | Sticky note màu xanh lá |
+| 21 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 22 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 23 | 🗄️ Ghi log lỗi (activity_logs) | PostgreSQL | Retry |
+| 24 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 25 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 26 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 27 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 28 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
 
-Setup, credential overrides, environment variables và verification commands are documented in [`n8n/README.md`](n8n/README.md).
+### 6. Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại — `live-attack-monitor` (28 node thực thi · 5 sticky note · tổng 33)
+
+**Kích hoạt:** `POST /webhook/mg-attack-monitor` + cron `mỗi 5 phút`
+
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | Webhook — Nhịp giám sát | Webhook kích hoạt | Trigger |
+| 2 | ⏰ Lịch mỗi 5 phút | Lịch chạy tự động | Trigger |
+| 3 | 🧭 Chuẩn hóa dữ liệu | Xử lý logic (Code) | — |
+| 4 | 🗄️ Tải tấn công gần đây | HTTP Request | Retry |
+| 5 | ✉️ Soạn tin cảnh báo | Xử lý logic (Code) | — |
+| 6 | ❓ Có tấn công mới? | Rẽ nhánh điều kiện | — |
+| 7 | 🛡️ Tự động chặn IP | HTTP Request | Retry |
+| 8 | 🤖 Phân tích AI Groq | AI Agent | Retry |
+| 9 | Mô hình Groq — Giám sát | Mô hình Groq | — |
+| 10 | 🧩 Hợp nhất AI & Bản tin | Xử lý logic (Code) | — |
+| 11 | 👥 Tải người nhận | HTTP Request | Retry |
+| 12 | 📱 Telegram sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 13 | 📧 Gmail sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 14 | 📱 Gửi Telegram | Telegram | — |
+| 15 | 📧 Gửi Gmail (SMTP) | Gmail (SMTP) | — |
+| 16 | 🔔 Thông báo trong ứng dụng | HTTP Request | Retry |
+| 17 | 🧾 Kiểm tra Telegram đã gửi | Xử lý logic (Code) | — |
+| 18 | ✅ Telegram đã gửi? | Rẽ nhánh điều kiện | — |
+| 19 | 📝 Đánh dấu đã gửi | HTTP Request | Retry |
+| 20 | 📈 Tổng hợp số liệu | Xử lý logic (Code) | — |
+| 21 | 🏁 Kết thúc phiên chạy | HTTP Request | — |
+| 22 | 😴 Không có tấn công mới | Điểm nối | — |
+| 23 | Ghi chú — Tổng quan | Ghi chú sticky | Sticky note màu xanh dương |
+| 24 | Ghi chú — Quét & Tổng hợp | Ghi chú sticky | Sticky note màu vàng |
+| 25 | Ghi chú — Cảnh báo & Ghi nhận | Ghi chú sticky | Sticky note màu xanh lá |
+| 26 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 27 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 28 | 🗄️ Ghi log lỗi (activity_logs) | PostgreSQL | Retry |
+| 29 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 30 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 31 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 32 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 33 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
+
+### 7. Chat AI phân tích SOC — `ai-chat-analyst` (29 node thực thi · 5 sticky note · tổng 34)
+
+**Kích hoạt:** `POST /webhook/mg-ai-chat`
+
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | 💬 Webhook Chat AI | Webhook kích hoạt | Trigger |
+| 2 | 🔍 Kiểm tra câu hỏi | Xử lý logic (Code) | — |
+| 3 | 🛡️ Kiểm tra an toàn (Guardrails) | Xử lý logic (Code) | — |
+| 4 | ⛔ Prompt bị chặn? | Rẽ nhánh điều kiện | — |
+| 5 | 🚫 Trả lời từ chối | n8n-nodes-base.respondToWebhook | — |
+| 6 | 🗄️ Tải ngữ cảnh SOC (PostgreSQL) | PostgreSQL | Retry |
+| 7 | 🧩 Chuẩn hóa ngữ cảnh & Ý định | Xử lý logic (Code) | — |
+| 8 | 📝 Dựng Prompt hệ thống | Xử lý logic (Code) | — |
+| 9 | 🔑 Groq sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 10 | 🤖 Chuyên gia AI Groq | AI Agent | Retry |
+| 11 | 🧠 Mô hình Groq (gpt-oss-120b) | Mô hình Groq | — |
+| 12 | 🔑 OpenAI sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 13 | 🌐 Gọi OpenAI API | HTTP Request | Retry |
+| 14 | 🔑 Gemini sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 15 | 🌐 Gọi Gemini API | HTTP Request | Retry |
+| 16 | 🧮 Tổng hợp dự phòng từ Database | Xử lý logic (Code) | — |
+| 17 | 🧩 Hợp nhất & Kiểm duyệt phản hồi | Xử lý logic (Code) | — |
+| 18 | 📨 Ghi ai_audit_logs (PostgreSQL) | PostgreSQL | Retry |
+| 19 | 📎 Chốt phản hồi & mã kiểm toán | Xử lý logic (Code) | — |
+| 20 | 🚨 Ý định nguy hiểm? | Rẽ nhánh điều kiện | — |
+| 21 | 📱 Thông báo Telegram trực ban | Telegram | — |
+| 22 | 🏁 Ghi nhận hoàn tất (API) | HTTP Request | — |
+| 23 | 📤 Trả lời Chat (JSON) | n8n-nodes-base.respondToWebhook | — |
+| 24 | Ghi chú — Tổng quan Chat AI | Ghi chú sticky | Sticky note màu xanh dương |
+| 25 | Ghi chú — Kiểm soát & Ngữ cảnh | Ghi chú sticky | Sticky note màu vàng |
+| 26 | Ghi chú — LLM & Kiểm toán | Ghi chú sticky | Sticky note màu xanh lá |
+| 27 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 28 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 29 | 🗄️ Ghi log lỗi (activity_logs) | PostgreSQL | Retry |
+| 30 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 31 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 32 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 33 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 34 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
+
+### 8. AI Incident Summarizer — `ai-incident-summarizer` (28 node thực thi · 5 sticky note · tổng 33)
+
+**Kích hoạt:** `POST /webhook/mg-ai-summarizer`
+
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | 📥 Webhook Tóm tắt Sự cố | Webhook kích hoạt | Trigger |
+| 2 | 🔍 Kiểm tra dữ liệu | Xử lý logic (Code) | — |
+| 3 | 🗄️ Tải sự cố & bằng chứng (PostgreSQL) | PostgreSQL | Retry |
+| 4 | 🧠 Phân tích ngữ cảnh sự cố | Xử lý logic (Code) | — |
+| 5 | 📝 Dựng Prompt tóm tắt sự cố | Xử lý logic (Code) | — |
+| 6 | 🔑 Groq sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 7 | 🤖 Groq AI — Tóm tắt sự cố | AI Agent | Retry |
+| 8 | 🧠 Mô hình Groq — Sự cố | Mô hình Groq | — |
+| 9 | 🔑 OpenAI sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 10 | 🌐 Gọi OpenAI — Tóm tắt | HTTP Request | Retry |
+| 11 | 🔑 Gemini sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 12 | 🌐 Gọi Gemini — Tóm tắt | HTTP Request | Retry |
+| 13 | 🧮 Tóm tắt dự phòng từ Database | Xử lý logic (Code) | — |
+| 14 | 🧩 Hợp nhất & Kiểm duyệt bản tóm tắt | Xử lý logic (Code) | — |
+| 15 | 📨 Ghi ai_audit_logs (PostgreSQL) | PostgreSQL | Retry |
+| 16 | 📎 Chốt bản tóm tắt & mã kiểm toán | Xử lý logic (Code) | — |
+| 17 | 🚨 Cần thông báo SOC? | Rẽ nhánh điều kiện | — |
+| 18 | 📱 Gửi Telegram trực ban | Telegram | — |
+| 19 | 📧 Gửi Gmail báo cáo | Gmail (SMTP) | — |
+| 20 | 🔔 Tạo thông báo trong ứng dụng | HTTP Request | Retry |
+| 21 | 🏁 Ghi nhận hoàn tất (API) | HTTP Request | — |
+| 22 | 📤 Trả lời bản tóm tắt (JSON) | n8n-nodes-base.respondToWebhook | — |
+| 23 | Ghi chú — Tổng quan Incident Summarizer | Ghi chú sticky | Sticky note màu xanh dương |
+| 24 | Ghi chú — Ngữ cảnh & Tóm tắt | Ghi chú sticky | Sticky note màu vàng |
+| 25 | Ghi chú — LLM & Thông báo | Ghi chú sticky | Sticky note màu xanh lá |
+| 26 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 27 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 28 | 🗄️ Ghi log lỗi (activity_logs) | PostgreSQL | Retry |
+| 29 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 30 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 31 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 32 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 33 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
+
+### 9. Phát hiện tấn công danh tính — `identity-attack` (29 node thực thi · 5 sticky note · tổng 34)
+
+**Kích hoạt:** `POST /webhook/mg-identity-attack`
+
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | 01 · Tiếp nhận sự kiện | Webhook kích hoạt | Trigger |
+| 2 | 02 · Kiểm tra dữ liệu | Xử lý logic (Code) | — |
+| 3 | 03 · Chuẩn hóa sự kiện | Xử lý logic (Code) | — |
+| 4 | 04 · API MedicareGuard — Lịch sử đăng nhập | HTTP Request | Retry |
+| 5 | 05 · Lọc đăng nhập thất bại | Xử lý logic (Code) | — |
+| 6 | 06 · Phát hiện dò mật khẩu | Xử lý logic (Code) | — |
+| 7 | 07 · Phát hiện đăng nhập bất thường | Xử lý logic (Code) | — |
+| 8 | 08 · Phát hiện truy cập vượt quyền | Xử lý logic (Code) | — |
+| 9 | 09 · Tính điểm rủi ro | Xử lý logic (Code) | — |
+| 10 | 10 · Kiểm tra ngưỡng rủi ro | Rẽ nhánh điều kiện | — |
+| 11 | 11 · Groq AI — Phân tích danh tính | AI Agent | Retry |
+| 12 | Mô hình Groq | Mô hình Groq | — |
+| 13 | 12 · Ánh xạ MITRE ATT&CK | Xử lý logic (Code) | — |
+| 14 | 13 · API MedicareGuard — Lưu bằng chứng | HTTP Request | Retry |
+| 15 | 14 · API MedicareGuard — Tạo cảnh báo SOC | HTTP Request | Retry |
+| 16 | Telegram đã cấu hình? | Rẽ nhánh điều kiện | — |
+| 17 | 15 · Gửi thông báo Telegram | Telegram | — |
+| 18 | Ghi nhận yêu cầu duyệt | HTTP Request | Retry |
+| 19 | 16 · Chờ quản trị viên duyệt | n8n-nodes-base.wait | — |
+| 20 | Kiểm tra quyết định duyệt | HTTP Request | Retry |
+| 21 | Chưa có quyết định? | Rẽ nhánh điều kiện | — |
+| 22 | 17 · API MedicareGuard — Ghi nhật ký kiểm toán | HTTP Request | — |
+| 23 | 18 · Hoàn tất thực thi | HTTP Request | — |
+| 24 | Ghi chú — Phát hiện tấn công danh tính | Ghi chú sticky | Sticky note màu xanh dương |
+| 25 | Ghi chú — Phát hiện & Chấm điểm | Ghi chú sticky | Sticky note màu vàng |
+| 26 | Ghi chú — AI, Cảnh báo & Duyệt | Ghi chú sticky | Sticky note màu xanh lá |
+| 27 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 28 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 29 | 🗄️ Ghi log lỗi (activity_logs) | HTTP Request | Retry |
+| 30 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 31 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 32 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 33 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 34 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
+
+### 10. Phát hiện Di chuyển Bất khả thi — `impossible-travel` (31 node thực thi · 5 sticky note · tổng 36)
+
+**Kích hoạt:** `POST /webhook/mg-impossible-travel`
+
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | 01 · Webhook đăng nhập thành công | Webhook kích hoạt | Trigger |
+| 2 | 02 · Kiểm tra dữ liệu đăng nhập | Xử lý logic (Code) | — |
+| 3 | 03 · Chuẩn hóa sự kiện đăng nhập | Xử lý logic (Code) | — |
+| 4 | 04 · Xác minh yêu cầu nội bộ | Rẽ nhánh điều kiện | — |
+| 5 | 05 · Tải phiên đăng nhập gần đây | HTTP Request | Retry |
+| 6 | 06 · Có lịch sử phiên? | Rẽ nhánh điều kiện | — |
+| 7 | 07 · Chọn chế độ GeoIP | Rẽ nhánh điều kiện | — |
+| 8 | 08 · Tạo vị trí giả lập | Xử lý logic (Code) | — |
+| 9 | 09 · Tra cứu vị trí IP trực tiếp | HTTP Request | Retry |
+| 10 | 10 · Chuẩn hóa kết quả GeoIP | Xử lý logic (Code) | — |
+| 11 | 11 · So sánh vị trí đăng nhập | Xử lý logic (Code) | — |
+| 12 | 12 · Tính khoảng cách di chuyển | Xử lý logic (Code) | — |
+| 13 | 13 · Tính vận tốc di chuyển | Xử lý logic (Code) | — |
+| 14 | 14 · Phát hiện di chuyển bất khả thi? | Rẽ nhánh điều kiện | — |
+| 15 | 15 · Phân tích dấu vân tay thiết bị | Xử lý logic (Code) | — |
+| 16 | 16 · Kiểm tra uy tín IP | HTTP Request | Retry |
+| 17 | 17 · Tổng hợp tín hiệu rủi ro | Xử lý logic (Code) | — |
+| 18 | 18 · Chấm điểm nguy cơ tài khoản | Xử lý logic (Code) | — |
+| 19 | 19 · Chuyên gia AI phân tích danh tính | AI Agent | Retry |
+| 20 | 20 · Mô hình chat Groq | Mô hình Groq | — |
+| 21 | 21 · Lưu cảnh báo lên MedicareGuard | HTTP Request | Retry |
+| 22 | 21 · Gửi cảnh báo Telegram | Telegram | — |
+| 23 | 22 · Chờ quản trị viên duyệt | n8n-nodes-base.wait | — |
+| 24 | 22 · Yêu cầu thu hồi phiên đáng ngờ | HTTP Request | Retry |
+| 25 | 23 · Hoàn tất thực thi (API) | HTTP Request | — |
+| 26 | Ghi chú — Tổng quan | Ghi chú sticky | Sticky note màu xanh dương |
+| 27 | Ghi chú — Phân tích đăng nhập | Ghi chú sticky | Sticky note màu vàng |
+| 28 | Ghi chú — Cảnh báo & phê duyệt | Ghi chú sticky | Sticky note màu xanh lá |
+| 29 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 30 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 31 | 🗄️ Ghi log lỗi (activity_logs) | HTTP Request | Retry |
+| 32 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 33 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 34 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 35 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 36 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
+
+### 11. Xác nhận Gian lận & Chặn IP — `fraud-confirmed-response` (20 node thực thi · 5 sticky note · tổng 25)
+
+**Kích hoạt:** `POST /webhook/mg-fraud-confirmed`
+
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | 📥 Admin xác nhận gian lận | Webhook kích hoạt | Trigger |
+| 2 | 🔍 Kiểm tra dữ liệu | Xử lý logic (Code) | — |
+| 3 | 🗄️ Tải đơn hàng | HTTP Request | Retry |
+| 4 | ✉️ Soạn tin xác nhận | Xử lý logic (Code) | — |
+| 5 | 🤖 Đánh giá AI Groq | AI Agent | Retry |
+| 6 | Mô hình Groq — Xác nhận gian lận | Mô hình Groq | — |
+| 7 | 🧩 Hợp nhất AI & Tin xác nhận | Xử lý logic (Code) | — |
+| 8 | 🚫 Chặn IP an toàn | HTTP Request | Retry |
+| 9 | 📱 Telegram sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 10 | 📱 Gửi Telegram | Telegram | — |
+| 11 | 📧 Gmail sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 12 | 📧 Gửi Gmail (SMTP) | Gmail (SMTP) | — |
+| 13 | 📝 Ghi nhận phản hồi | HTTP Request | Retry |
+| 14 | 🏁 Kết thúc phiên chạy | HTTP Request | — |
+| 15 | Ghi chú — Tổng quan | Ghi chú sticky | Sticky note màu xanh dương |
+| 16 | Ghi chú — Đánh giá & Chặn IP | Ghi chú sticky | Sticky note màu vàng |
+| 17 | Ghi chú — Thông báo & Ghi nhận | Ghi chú sticky | Sticky note màu xanh lá |
+| 18 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 19 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 20 | 🗄️ Ghi log lỗi (activity_logs) | PostgreSQL | Retry |
+| 21 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 22 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 23 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 24 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 25 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
+
+### 12. Thông báo Chặn IP Tự động — `mg-block-ip` (20 node thực thi · 5 sticky note · tổng 25)
+
+**Kích hoạt:** `POST /webhook/mg-block-ip`
+
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | 📥 IP bị chặn | Webhook kích hoạt | Trigger |
+| 2 | 🔍 Kiểm tra dữ liệu | Xử lý logic (Code) | — |
+| 3 | 🗄️ Tra cứu lịch sử IP (PostgreSQL) | PostgreSQL | Retry |
+| 4 | 🧮 Phân tích bối cảnh IP | Xử lý logic (Code) | — |
+| 5 | 🤖 Phân tích AI Groq | AI Agent | Retry |
+| 6 | Mô hình Groq — Chặn IP | Mô hình Groq | — |
+| 7 | 🧩 Hợp nhất AI & Soạn thông báo | Xử lý logic (Code) | — |
+| 8 | 📱 Telegram sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 9 | 📱 Gửi Telegram | Telegram | — |
+| 10 | 📧 Gmail sẵn sàng? | Rẽ nhánh điều kiện | — |
+| 11 | 📧 Gửi Gmail (SMTP) | Gmail (SMTP) | — |
+| 12 | 🔔 Thông báo trong ứng dụng | HTTP Request | Retry |
+| 13 | 🧾 Ghi kiểm toán chặn IP | HTTP Request | — |
+| 14 | 🏁 Kết thúc phiên chạy | HTTP Request | — |
+| 15 | Ghi chú — Tổng quan | Ghi chú sticky | Sticky note màu xanh dương |
+| 16 | Ghi chú — Phân tích & Thông báo | Ghi chú sticky | Sticky note màu vàng |
+| 17 | Ghi chú — Thông báo & Hoàn tất | Ghi chú sticky | Sticky note màu xanh lá |
+| 18 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 19 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 20 | 🗄️ Ghi log lỗi (activity_logs) | PostgreSQL | Retry |
+| 21 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 22 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 23 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 24 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 25 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
+
+### 13. AI Agent Phân loại Sự cố — `incident-triage-agent` (27 node thực thi · 5 sticky note · tổng 32)
+
+**Kích hoạt:** `POST /webhook/mg-incident-triage`
+
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | 📥 Sự cố cần phân loại | Webhook kích hoạt | Trigger |
+| 2 | 🔍 Kiểm tra dữ liệu | Xử lý logic (Code) | — |
+| 3 | 🗄️ Tải sự cố (PostgreSQL) | PostgreSQL | Retry |
+| 4 | 🚨 Tải cảnh báo liên quan | PostgreSQL | Retry |
+| 5 | 🏥 Tải tài sản & chủ sở hữu | PostgreSQL | Retry |
+| 6 | 🧠 Tải threat intel & MITRE | PostgreSQL | Retry |
+| 7 | 🧮 Tổng hợp ngữ cảnh & chỉ số rủi ro | Xử lý logic (Code) | — |
+| 8 | 🤖 AI Agent Phân loại Sự cố | AI Agent | Retry |
+| 9 | Mô hình Groq — Triage | Mô hình Groq | — |
+| 10 | 🛠️ Công cụ MITRE ATT&CK | Công cụ HTTP cho AI Agent | Retry |
+| 11 | 🛠️ Công cụ Rủi ro Tài sản | Công cụ HTTP cho AI Agent | Retry |
+| 12 | 🧩 Hợp nhất Phân loại AI & Fallback | Xử lý logic (Code) | — |
+| 13 | 🚨 P1/P2 ưu tiên xử lý? | Rẽ nhánh điều kiện | — |
+| 14 | 📝 Cập nhật sự cố (ưu tiên) | HTTP Request | Retry |
+| 15 | 🎫 Tạo ticket khẩn cấp | HTTP Request | Retry |
+| 16 | 🎫 Tạo ticket theo dõi | HTTP Request | Retry |
+| 17 | 🚀 Điều phối workflow chuyên biệt | HTTP Request | Retry |
+| 18 | 🧾 Ghi kiểm toán & activity log | HTTP Request | — |
+| 19 | 📱 Gửi Telegram trực ban | Telegram | — |
+| 20 | 📧 Gửi Gmail (SMTP) | Gmail (SMTP) | — |
+| 21 | 🏁 Hoàn tất thực thi (API) | HTTP Request | — |
+| 22 | Ghi chú — Tổng quan | Ghi chú sticky | Sticky note màu xanh dương |
+| 23 | Ghi chú — Phân loại | Ghi chú sticky | Sticky note màu vàng |
+| 24 | Ghi chú — Điều phối | Ghi chú sticky | Sticky note màu xanh lá |
+| 25 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 26 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 27 | 🗄️ Ghi log lỗi (activity_logs) | PostgreSQL | Retry |
+| 28 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 29 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 30 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 31 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 32 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
+
+### 14. AI Agent Săn tìm Mối đe dọa — `threat-hunt-agent` (26 node thực thi · 5 sticky note · tổng 31)
+
+**Kích hoạt:** `POST /webhook/mg-threat-hunt` + cron `0 * * * *`
+
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | 📥 Yêu cầu săn tìm | Webhook kích hoạt | Trigger |
+| 2 | ⏰ Lịch săn tìm mỗi giờ | Lịch chạy tự động | Trigger |
+| 3 | 🔍 Kiểm tra dữ liệu | Xử lý logic (Code) | — |
+| 4 | 🧭 Tải IOC & mối đe dọa mới | PostgreSQL | Retry |
+| 5 | 🚨 Tải cảnh báo liên quan | PostgreSQL | Retry |
+| 6 | 🧮 Tổng hợp giả thuyết Hunt | Xử lý logic (Code) | — |
+| 7 | 🤖 AI Agent Săn tìm Mối đe dọa | AI Agent | Retry |
+| 8 | Mô hình Groq — Threat Hunt | Mô hình Groq | — |
+| 9 | 🛠️ Công cụ MITRE ATT&CK | Công cụ HTTP cho AI Agent | Retry |
+| 10 | 🧩 Hợp nhất Giả thuyết AI & Fallback | Xử lý logic (Code) | — |
+| 11 | 🔎 Chạy truy vấn Hunt (PostgreSQL) | PostgreSQL | Retry |
+| 12 | 📊 Phân tích Kết quả Hunt | Xử lý logic (Code) | — |
+| 13 | 🚨 Có dấu hiệu bất thường? | Rẽ nhánh điều kiện | — |
+| 14 | 📣 Tạo cảnh báo SOC | HTTP Request | Retry |
+| 15 | 🗂️ Tạo sự cố săn tìm | HTTP Request | Retry |
+| 16 | ✅ Không phát hiện bất thường | Điểm nối | — |
+| 17 | 🧾 Ghi kiểm toán hunt | HTTP Request | — |
+| 18 | 📱 Gửi digest Telegram | Telegram | — |
+| 19 | 📧 Gửi digest Gmail (SMTP) | Gmail (SMTP) | — |
+| 20 | 🏁 Hoàn tất thực thi (API) | HTTP Request | — |
+| 21 | Ghi chú — Tổng quan | Ghi chú sticky | Sticky note màu xanh dương |
+| 22 | Ghi chú — Giả thuyết & Truy vấn | Ghi chú sticky | Sticky note màu vàng |
+| 23 | Ghi chú — Phát hiện & Digest | Ghi chú sticky | Sticky note màu xanh lá |
+| 24 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 25 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 26 | 🗄️ Ghi log lỗi (activity_logs) | PostgreSQL | Retry |
+| 27 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 28 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 29 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 30 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 31 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
+
+### 15. AI Agent Kiểm toán Tuân thủ — `compliance-ai-audit` (25 node thực thi · 5 sticky note · tổng 30)
+
+**Kích hoạt:** `POST /webhook/mg-compliance-audit` + cron `0 1 * * *`
+
+| # | Node | Loại | Ghi chú |
+| --- | --- | --- | --- |
+| 1 | 📥 Kiểm toán tuân thủ | Webhook kích hoạt | Trigger |
+| 2 | ⏰ Lịch kiểm toán hằng đêm | Lịch chạy tự động | Trigger |
+| 3 | 🔍 Kiểm tra dữ liệu | Xử lý logic (Code) | — |
+| 4 | 🗄️ Tải kiểm soát HIPAA/NIST/ISO | PostgreSQL | Retry |
+| 5 | 📎 Tải bằng chứng & sự kiện | PostgreSQL | Retry |
+| 6 | 📜 Tải nhật ký hoạt động | PostgreSQL | Retry |
+| 7 | 🧮 Phân tích khoảng trống & điểm | Xử lý logic (Code) | — |
+| 8 | 🤖 AI Agent Kiểm toán Tuân thủ | AI Agent | Retry |
+| 9 | Mô hình Groq — Compliance Audit | Mô hình Groq | — |
+| 10 | 🛠️ Công cụ Tra cứu Kiểm soát | Công cụ HTTP cho AI Agent | Retry |
+| 11 | 🧩 Hợp nhất Đánh giá AI & Fallback | Xử lý logic (Code) | — |
+| 12 | ⚠️ Có khoảng trống ưu tiên? | Rẽ nhánh điều kiện | — |
+| 13 | 📊 Cập nhật điểm kiểm soát (PostgreSQL) | PostgreSQL | Retry |
+| 14 | 🎫 Tạo ticket khắc phục | HTTP Request | Retry |
+| 15 | ✅ Không có khoảng trống mới | Điểm nối | — |
+| 16 | 📄 Ghi báo cáo kiểm toán | HTTP Request | — |
+| 17 | 📱 Gửi Telegram GRC | Telegram | — |
+| 18 | 📧 Gửi Gmail báo cáo (SMTP) | Gmail (SMTP) | — |
+| 19 | 🏁 Hoàn tất thực thi (API) | HTTP Request | — |
+| 20 | Ghi chú — Tổng quan | Ghi chú sticky | Sticky note màu xanh dương |
+| 21 | Ghi chú — Đánh giá khoảng trống | Ghi chú sticky | Sticky note màu vàng |
+| 22 | Ghi chú — Cập nhật & Báo cáo | Ghi chú sticky | Sticky note màu xanh lá |
+| 23 | 🛑 Bắt lỗi thực thi | Bắt lỗi thực thi | Trigger |
+| 24 | 🧾 Chuẩn hóa lỗi | Xử lý logic (Code) | — |
+| 25 | 🗄️ Ghi log lỗi (activity_logs) | PostgreSQL | Retry |
+| 26 | 📱 Gửi Telegram lỗi | Telegram | — |
+| 27 | 📧 Gửi Gmail lỗi | Gmail (SMTP) | — |
+| 28 | ✅ Hoàn tất lỗi (callback) | HTTP Request | — |
+| 29 | Ghi chú — Xử lý lỗi | Ghi chú sticky | Sticky note màu đỏ |
+| 30 | Ghi chú — Kiểm toán & giám sát | Ghi chú sticky | Sticky note màu xám |
+
 
 ## Database
 
@@ -704,18 +1130,18 @@ Views power the dashboard, severity mix, attack geography, top attackers and fir
 ```
 .
 ├── backend/               Express API, services, middleware and scripts
-│   ├── scripts/           migrate, seed, service-token, 82-check smoke and 21-check security suites
+│   ├── scripts/           migrate, seed, service-token, 94-check smoke, 21-check security, AI eval suites
 │   └── src/
 │       ├── config/        env, database, resource and automation registries
 │       ├── middleware/    JWT authentication, RBAC and error handling
 │       ├── routes/        auth, alerts, threats, assets, incidents, reports, AI, automation
 │       └── services/      AI analyst, automation runtime and audit logging
 ├── database/schema.sql    54 tables, 5 views, indexes and triggers
-├── frontend/              Next.js 15 App Router console
+├── frontend/              Next.js 15 App Router console (Sáng/Tối theme, 33 routes)
 │   ├── app/(app)/         dashboard and all operational modules
 │   ├── components/        shell, tables, charts, threat map, command palette
 │   └── lib/               API client, auth, navigation and formatting
-├── n8n/                   12 importable Vietnamese workflows + setup guide
+├── n8n/                   15 importable Vietnamese workflows + manifest + setup guide
 ├── nginx/                 reverse proxy for console, API and n8n
 ├── docs/screenshots/      Playwright captures of every module
 ├── docker-compose.yml     PostgreSQL, Mailpit, backend, frontend, n8n and nginx
@@ -740,18 +1166,22 @@ cd backend && npm test
 ```
 
 ```
-Endpoints discovered: 602
-Checks: 82/82 passed
+Endpoints discovered: 609
+Checks: 94/94 passed
 ```
 
-Store security suite:
+Store security suite and AI tests:
 
 ```bash
 cd backend && npm run test:security
+cd backend && npm run test:ai
+cd backend && npm run ai:eval
 ```
 
 ```
 21/21 security checks passed.
+19/19 AI unit tests passed.
+AI eval: 20/20 passed (intent groundedness + citations + audit log)
 ```
 
 Frontend:
@@ -769,6 +1199,37 @@ npm install
 npx playwright install chromium
 make screenshots
 ```
+
+## Defense Demo, Database Transparency & 15-Workflow PDF
+
+- **Vietnamese 15-Workflow PDF (20 pages A4):** [docs/MedicareGuard-SOC-15-Workflows.pdf](docs/MedicareGuard-SOC-15-Workflows.pdf) — regenerate with `node scripts/generate-workflow-pdf.mjs`.
+- **5–10 Minute Demo Script:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) — pairs with the in-app **Demo Tour** button on the header bar.
+- **Vietnam Timezone (UTC+7):** All UI timestamps and the console clock route through [`frontend/lib/time.ts`](frontend/lib/time.ts) locked to `Asia/Ho_Chi_Minh`.
+
+### Database Storage Location (Live Proof)
+
+| Component | Value |
+|---|---|
+| Engine | PostgreSQL 17 (`postgres:17-alpine`) |
+| Container | `mg-postgres` (volume `pgdata`) |
+| Host Binding | `127.0.0.1:5433` → container `5432` |
+| Database | `medicareguard` |
+| Schemas | `public` (SOC & Store tables), `n8n` (15 workflows / executions), `schema_migrations` |
+| UI Proof Panel | `/settings` (**DB & API Proof** tab) and `/automation` |
+
+Verify directly from terminal:
+
+```bash
+docker compose exec -T postgres psql -U medicare -d medicareguard -c "\dt public.*" -c "SELECT name, active FROM n8n.workflow_entity ORDER BY name;"
+```
+
+### Transparency & Core Endpoints
+
+- `GET /api/health/db` — PostgreSQL connection & latency
+- `GET /api/system/storage` — live database metadata, row counts, table sizes & n8n execution stats
+- `GET /api/system/endpoints` — core endpoints list & total discovered Express routes
+- `GET /api/automation/workflows/:id/database` — per-workflow DB read/write tables & backend API calls
+- Swagger UI: `https://cham164.id.vn/api/docs`
 
 ## Roadmap
 
