@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { runAutomationWorkflow } from "@/lib/api";
+import { formatDurationMs, formatVNTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui";
 
@@ -29,6 +30,7 @@ type TourStep = {
   links: { label: string; href: string }[];
   workflows: { id: string; label: string }[];
   runnable?: string;
+  runLabel?: string;
 };
 
 const STEPS: TourStep[] = [
@@ -36,7 +38,7 @@ const STEPS: TourStep[] = [
     title: "Tổng quan & Hàng đợi cảnh báo",
     badge: "Bước 1 · Dashboard → Alerts",
     description:
-      "Mở Trung tâm chỉ huy để theo dõi tư thế an ninh, bản đồ tấn công trực tiếp và đồng hồ SLA. Sau đó chuyển sang Hàng đợi cảnh báo để chọn cảnh báo ưu tiên cao nhất.",
+      "Mở Trung tâm chỉ huy để theo dõi tư thế an ninh, bản đồ tấn công trực tiếp và đồng hồ SLA (giờ VN UTC+7). Sau đó chuyển sang Hàng đợi cảnh báo để chọn cảnh báo ưu tiên cao nhất.",
     links: [
       { label: "Mở Dashboard", href: "/dashboard" },
       { label: "Mở Hàng đợi cảnh báo", href: "/alerts" },
@@ -45,6 +47,8 @@ const STEPS: TourStep[] = [
       { id: "live-attack-monitor", label: "Giám sát tấn công trực tiếp" },
       { id: "ai-incident-summarizer", label: "AI Incident Summarizer" },
     ],
+    runnable: "live-attack-monitor",
+    runLabel: "Chạy Live Attack Monitor",
   },
   {
     title: "Chạy playbook Ransomware Containment",
@@ -57,6 +61,7 @@ const STEPS: TourStep[] = [
     ],
     workflows: [{ id: "ransomware-containment", label: "Cô lập & Phục hồi Ransomware" }],
     runnable: "ransomware-containment",
+    runLabel: "Chạy Ransomware Containment",
   },
   {
     title: "Kiểm chứng cảnh báo & sự cố",
@@ -71,6 +76,8 @@ const STEPS: TourStep[] = [
       { id: "incident-triage-agent", label: "AI Agent Phân loại Sự cố" },
       { id: "ransomware-containment", label: "Cô lập & Phục hồi Ransomware" },
     ],
+    runnable: "incident-triage-agent",
+    runLabel: "Chạy Incident Triage Agent",
   },
   {
     title: "Hỏi Chuyên viên AI",
@@ -82,6 +89,8 @@ const STEPS: TourStep[] = [
       { label: "Workflow ai-chat-analyst", href: "/automation/ai-chat-analyst" },
     ],
     workflows: [{ id: "ai-chat-analyst", label: "Chat AI phân tích SOC" }],
+    runnable: "ai-chat-analyst",
+    runLabel: "Chạy AI Chat Analyst",
   },
   {
     title: "Đơn gian lận & chặn IP",
@@ -97,6 +106,8 @@ const STEPS: TourStep[] = [
       { id: "fraud-confirmed-response", label: "Xác nhận Gian lận & Chặn IP" },
       { id: "mg-block-ip", label: "Thông báo Chặn IP" },
     ],
+    runnable: "ecommerce-fraud-response",
+    runLabel: "Chạy E-commerce Fraud Response",
   },
 ];
 
@@ -218,7 +229,7 @@ export function DemoTour({ open, onClose }: { open: boolean; onClose: () => void
                   <p className="text-[11px] font-semibold text-white">Chạy thử ngay trong tour</p>
                   <p className="mt-0.5 text-[10px] text-slate-400">Gửi webhook thật tới n8n và ghi execution vào cơ sở dữ liệu SOC.</p>
                 </div>
-                <Button variant="primary" size="sm" icon={Play} loading={running} onClick={runWorkflow}>Chạy Ransomware Containment</Button>
+                <Button variant="primary" size="sm" icon={Play} loading={running} onClick={runWorkflow}>{current.runLabel || `Chạy ${current.runnable}`}</Button>
               </div>
               {runResult && (
                 <div className={cn("mt-3 rounded-xl border p-3 text-[10px]", runResult.error ? "border-red-400/25 bg-red-500/10 text-red-200" : "border-emerald-400/25 bg-emerald-500/10 text-emerald-200")}>
@@ -226,8 +237,8 @@ export function DemoTour({ open, onClose }: { open: boolean; onClose: () => void
                     <p>{runResult.error}</p>
                   ) : (
                     <div className="space-y-1">
-                      <p className="flex items-center gap-1.5 font-semibold"><CheckCircle2 className="h-3 w-3" /> Đã gửi tới n8n · trạng thái {runResult.status}</p>
-                      <p className="font-mono text-[9px] text-slate-300">executionId: {runResult.executionId}</p>
+                      <p className="flex items-center gap-1.5 font-semibold"><CheckCircle2 className="h-3 w-3" /> Đã gửi tới n8n · trạng thái {runResult.status} · {formatDurationMs(runResult.durationMs)}</p>
+                      <p className="font-mono text-[9px] text-slate-300">executionId: {runResult.executionId} · {formatVNTime(runResult.startedAt || new Date())} UTC+7</p>
                       <div className="flex flex-wrap gap-2 pt-1">
                         <Link href={`/automation/${runResult.workflowId}`} onClick={onClose} className="underline decoration-dotted">Xem lịch sử execution</Link>
                         <a href={runResult.n8nUrl || `${N8N}/workflow/${runResult.workflowId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline decoration-dotted">Mở n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
