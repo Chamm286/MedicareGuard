@@ -24,11 +24,17 @@ import { api, useApi } from "@/lib/api";
 import { useState } from "react";
 import { getUser } from "@/lib/auth";
 import { normalizeRole, ROLE_META } from "@/lib/access";
-import { cn, countryName, formatNumber, relativeTime, riskBar, severityDot, titleCase } from "@/lib/utils";
+import { cn, countryName, formatNumber, relativeTime, riskBar, severityDot, timeUntil, titleCase } from "@/lib/utils";
 import { AttackAreaChart, SeverityDonut, SeverityLegend, TopAttackersBar } from "@/components/charts";
 import { ThreatMap } from "@/components/ThreatMap";
 import { Button, Card, ErrorState, Modal, PageHeader, ProgressBar, SeverityBadge, Skeleton, StatCard, StatusBadge } from "@/components/ui";
 import { useToast } from "@/components/toast";
+
+const Clock3Icon = () => (
+  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+  </svg>
+);
 
 const ROLE_ACTIONS: Record<string, { label: string; href: string }[]> = {
   admin: [
@@ -82,6 +88,7 @@ export default function DashboardPage() {
   const role = normalizeRole(user?.role);
   const { data, loading, error, refetch, refreshing } = useApi<any>("/dashboard/summary", { refreshInterval: 30000 });
   const runtime = useApi<any>("/automation/runtime", { refreshInterval: 30000 });
+  const slaQueue = useApi<any>("/incidents?limit=20", { refreshInterval: 30000 });
   const { success, error: toastError } = useToast();
   const [simulating, setSimulating] = useState(false);
   const [selectedAlert, setSelectedAlert] = useState<any>(null);
@@ -142,6 +149,24 @@ export default function DashboardPage() {
     { label: "Sự cố mở", value: formatNumber(overview?.open_incidents), tone: "text-cyan-300" },
     { label: "Tuân thủ", value: `${complianceAverage}%`, tone: "text-emerald-300" },
   ];
+  const severityOrder = ["critical", "high", "medium", "low"] as const;
+  const severityMix = severityOrder.map((severity) => {
+    const total = (summary?.severity || []).find((item: any) => String(item.severity || "").toLowerCase() === severity)?.total || 0;
+    return { severity, total };
+  });
+  const severityTotal = Math.max(1, severityMix.reduce((sum, item) => sum + Number(item.total), 0));
+  const severityTone: Record<string, { tile: string; bar: string; label: string }> = {
+    critical: { tile: "border-rose-400/20 bg-rose-500/[0.06]", bar: "from-rose-500 to-red-400", label: "Nghiêm trọng" },
+    high: { tile: "border-orange-400/20 bg-orange-500/[0.06]", bar: "from-orange-500 to-amber-400", label: "Cao" },
+    medium: { tile: "border-amber-400/20 bg-amber-500/[0.05]", bar: "from-amber-400 to-yellow-300", label: "Trung bình" },
+    low: { tile: "border-emerald-400/20 bg-emerald-500/[0.05]", bar: "from-emerald-500 to-teal-400", label: "Thấp" },
+  };
+  const openSlaIncidents = (slaQueue.data?.data || [])
+    .filter((item: any) => item?.sla_due_at && !["resolved", "closed"].includes(String(item.status || "").toLowerCase()))
+    .sort((a: any, b: any) => new Date(a.sla_due_at).getTime() - new Date(b.sla_due_at).getTime());
+  const nextSla = openSlaIncidents[0] || null;
+  const nextSlaMs = nextSla ? new Date(nextSla.sla_due_at).getTime() - Date.now() : 0;
+  const slaOverdue = nextSlaMs < 0;
   const adminLinks = [
     { label: "Quản trị cửa hàng", href: "/store/admin", icon: Store },
     { label: "Người dùng", href: "/users", icon: Users },
@@ -208,29 +233,43 @@ export default function DashboardPage() {
         <div className="space-y-4">
           <div className="grid gap-4 overflow-hidden rounded-2xl border border-white/[0.07] bg-gradient-to-br from-brand-500/[0.13] via-surface-850 to-cyan-500/[0.07] p-5 lg:grid-cols-[auto_1fr_auto] lg:items-center">
             <div className="flex items-center gap-4">
-              <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
-                <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
-                  <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(148,163,184,0.1)" strokeWidth="8" />
+              <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
+                <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-label={`Điểm tư thế an ninh ${healthScore} trên 100`}>
+                  <defs>
+                    <linearGradient id="postureRadialGradient" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor={healthScore >= 80 ? "#34d399" : healthScore >= 60 ? "#fbbf24" : "#fb7185"} />
+                      <stop offset="100%" stopColor={healthScore >= 80 ? "#22d3ee" : healthScore >= 60 ? "#f97316" : "#f43f5e"} />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" className="mg-gauge-track text-slate-500/20" strokeWidth="1.5" strokeDasharray="1 4.6" />
+                  <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(148,163,184,0.13)" strokeWidth="9" />
                   <circle
                     cx="50"
                     cy="50"
-                    r="44"
+                    r="38"
                     fill="none"
-                    stroke={health.ring}
-                    strokeWidth="8"
+                    stroke="url(#postureRadialGradient)"
+                    strokeWidth="9"
                     strokeLinecap="round"
-                    strokeDasharray={`${(healthScore / 100) * 276.5} 276.5`}
+                    strokeDasharray={`${(healthScore / 100) * 238.76} 238.76`}
+                    className="transition-all duration-700"
                   />
+                  <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(148,163,184,0.12)" strokeWidth="1" />
                 </svg>
                 <div className="text-center">
-                  <p className={cn("font-display text-2xl font-bold", health.tone)}>{healthScore}</p>
-                  <p className="text-[8px] uppercase tracking-[0.18em] text-slate-500">/ 100</p>
+                  <p className={cn("font-display text-[30px] font-bold leading-none", health.tone)}>{healthScore}</p>
+                  <p className="mt-1 text-[8px] uppercase tracking-[0.2em] text-slate-500">/ 100</p>
                 </div>
               </div>
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-300">Tư thế an ninh</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-300">Tư thế an ninh quốc gia</p>
                 <h2 className={cn("mt-1 font-display text-lg font-semibold", health.tone)}>{health.label}</h2>
                 <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-slate-500">{health.hint}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="rounded-full border border-emerald-400/20 bg-emerald-500/[0.07] px-2 py-0.5 text-[8px] font-semibold text-emerald-300">24/7 SOC</span>
+                  <span className="rounded-full border border-cyan-400/20 bg-cyan-500/[0.07] px-2 py-0.5 text-[8px] font-semibold text-cyan-300">n8n SOAR</span>
+                  <span className="rounded-full border border-brand-400/20 bg-brand-500/[0.07] px-2 py-0.5 text-[8px] font-semibold text-brand-200">AI Analyst</span>
+                </div>
               </div>
             </div>
 
@@ -298,6 +337,28 @@ export default function DashboardPage() {
               tone="success"
               spark={timelineSpark.map((value: number) => value + 1)}
             />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {severityMix.map((item) => {
+              const tone = severityTone[item.severity];
+              const pct = Math.round((Number(item.total) / severityTotal) * 100);
+              return (
+                <div key={item.severity} className={cn("group relative overflow-hidden rounded-2xl border p-4 transition duration-300 hover:-translate-y-0.5 hover:shadow-lg", tone.tile)}>
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                      <span className={cn("h-2 w-2 rounded-full bg-gradient-to-r", tone.bar)} /> {tone.label}
+                    </span>
+                    <span className="font-mono text-[9px] text-slate-600">{pct}%</span>
+                  </div>
+                  <p className="mt-2 font-display text-3xl font-bold leading-none text-white">{formatNumber(item.total)}</p>
+                  <p className="mt-1 text-[10px] text-slate-500">cảnh báo · {item.severity.toUpperCase()}</p>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+                    <div className={cn("h-full rounded-full bg-gradient-to-r transition-all duration-500", tone.bar)} style={{ width: `${Math.max(4, pct)}%` }} />
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           <div className="grid gap-4 xl:grid-cols-3">
@@ -433,6 +494,19 @@ export default function DashboardPage() {
                   Tất cả <ArrowRight className="h-3 w-3" />
                 </Link>
               </div>
+              {nextSla && (
+                <div className={cn("mx-4 mt-3 rounded-xl border px-3 py-2.5", slaOverdue ? "border-rose-400/25 bg-rose-500/[0.07]" : nextSlaMs < 2 * 3600000 ? "border-amber-400/25 bg-amber-500/[0.06]" : "border-cyan-400/20 bg-cyan-500/[0.04]")}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500"><Clock3Icon /> SLA gần nhất</span>
+                    <Link href={`/incidents/${nextSla.id}`} className="text-[9px] text-brand-300 hover:underline">Chi tiết →</Link>
+                  </div>
+                  <p className={cn("mt-1 font-display text-lg font-semibold", slaOverdue ? "text-rose-300" : "text-white")}>{nextSla.resolved_at ? "Đạt SLA" : timeUntil(nextSla.sla_due_at)}</p>
+                  <p className="mt-0.5 truncate text-[10px] text-slate-500">{nextSla.incident_key} · {nextSla.title}</p>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+                    <div className={cn("h-full rounded-full bg-gradient-to-r", slaOverdue ? "from-rose-500 to-red-400" : nextSlaMs < 2 * 3600000 ? "from-amber-400 to-orange-400" : "from-cyan-400 to-brand-500")} style={{ width: `${Math.max(5, Math.min(100, nextSlaMs < 0 ? 100 : 100 - Math.min(100, nextSlaMs / 3600000)))}%` }} />
+                  </div>
+                </div>
+              )}
               <div className="divide-y divide-white/[0.03]">
                 {(summary?.openIncidents || []).map((incident: any) => (
                   <Link key={incident.id} href={`/incidents/${incident.id}`} className="group block px-4 py-3 transition hover:bg-white/[0.025]">

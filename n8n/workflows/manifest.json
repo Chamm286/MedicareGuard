@@ -1,101 +1,125 @@
 {
-  "nodeCount": 239,
+  "nodeCount": 394,
   "workflows": [
     {
       "id": "ransomware-containment",
       "name": "Cô lập & Phục hồi Ransomware",
-      "executable": 20,
-      "stickyNotes": 3,
-      "connections": 19,
+      "executable": 26,
+      "stickyNotes": 5,
+      "connections": 24,
       "file": "n8n/workflows/ransomware-containment.json"
     },
     {
       "id": "phishing-triage",
       "name": "Phân tích & Xử lý Phishing",
-      "executable": 20,
-      "stickyNotes": 3,
-      "connections": 19,
+      "executable": 26,
+      "stickyNotes": 5,
+      "connections": 24,
       "file": "n8n/workflows/phishing-triage.json"
     },
     {
       "id": "vulnerability-sla",
       "name": "Leo thang SLA Lỗ hổng",
-      "executable": 22,
-      "stickyNotes": 3,
-      "connections": 21,
+      "executable": 28,
+      "stickyNotes": 5,
+      "connections": 26,
       "file": "n8n/workflows/vulnerability-sla.json"
     },
     {
       "id": "compliance-evidence",
       "name": "Bằng chứng Tuân thủ Liên tục",
-      "executable": 22,
-      "stickyNotes": 3,
-      "connections": 21,
+      "executable": 28,
+      "stickyNotes": 5,
+      "connections": 26,
       "file": "n8n/workflows/compliance-evidence.json"
     },
     {
       "id": "ecommerce-fraud-response",
       "name": "Phản hồi Gian lận Thương mại điện tử",
-      "executable": 17,
-      "stickyNotes": 3,
-      "connections": 16,
+      "executable": 23,
+      "stickyNotes": 5,
+      "connections": 21,
       "file": "n8n/workflows/ecommerce-fraud-response.json"
     },
     {
       "id": "live-attack-monitor",
       "name": "Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại",
-      "executable": 22,
-      "stickyNotes": 3,
-      "connections": 21,
+      "executable": 28,
+      "stickyNotes": 5,
+      "connections": 26,
       "file": "n8n/workflows/live-attack-monitor.json"
     },
     {
       "id": "ai-chat-analyst",
       "name": "Chat AI phân tích SOC",
-      "executable": 22,
-      "stickyNotes": 3,
-      "connections": 20,
+      "executable": 29,
+      "stickyNotes": 5,
+      "connections": 26,
       "file": "n8n/workflows/ai-chat-analyst.json"
     },
     {
       "id": "ai-incident-summarizer",
       "name": "AI Incident Summarizer",
-      "executable": 22,
-      "stickyNotes": 3,
-      "connections": 21,
+      "executable": 28,
+      "stickyNotes": 5,
+      "connections": 26,
       "file": "n8n/workflows/ai-incident-summarizer.json"
     },
     {
       "id": "identity-attack",
       "name": "Phát hiện tấn công danh tính",
-      "executable": 23,
-      "stickyNotes": 3,
-      "connections": 22,
+      "executable": 29,
+      "stickyNotes": 5,
+      "connections": 27,
       "file": "n8n/workflows/identity-attack.json"
     },
     {
       "id": "impossible-travel",
       "name": "Phát hiện Di chuyển Bất khả thi",
-      "executable": 24,
-      "stickyNotes": 3,
-      "connections": 23,
+      "executable": 31,
+      "stickyNotes": 5,
+      "connections": 29,
       "file": "n8n/workflows/impossible-travel.json"
     },
     {
       "id": "fraud-confirmed-response",
       "name": "Xác nhận Gian lận & Chặn IP",
-      "executable": 14,
-      "stickyNotes": 3,
-      "connections": 13,
+      "executable": 20,
+      "stickyNotes": 5,
+      "connections": 18,
       "file": "n8n/workflows/fraud-confirmed-response.json"
     },
     {
       "id": "mg-block-ip",
       "name": "Thông báo Chặn IP Tự động",
-      "executable": 11,
-      "stickyNotes": 2,
-      "connections": 10,
+      "executable": 20,
+      "stickyNotes": 5,
+      "connections": 18,
       "file": "n8n/workflows/mg-block-ip.json"
+    },
+    {
+      "id": "incident-triage-agent",
+      "name": "AI Agent Phân loại Sự cố",
+      "executable": 27,
+      "stickyNotes": 5,
+      "connections": 25,
+      "file": "n8n/workflows/incident-triage-agent.json"
+    },
+    {
+      "id": "threat-hunt-agent",
+      "name": "AI Agent Săn tìm Mối đe dọa",
+      "executable": 26,
+      "stickyNotes": 5,
+      "connections": 24,
+      "file": "n8n/workflows/threat-hunt-agent.json"
+    },
+    {
+      "id": "compliance-ai-audit",
+      "name": "AI Agent Kiểm toán Tuân thủ",
+      "executable": 25,
+      "stickyNotes": 5,
+      "connections": 23,
+      "file": "n8n/workflows/compliance-ai-audit.json"
     }
   ]
 }

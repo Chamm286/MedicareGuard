@@ -411,7 +411,10 @@
           "name": "MedicareGuard PostgreSQL"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
     },
     {
       "name": "📎 Chốt phản hồi & mã kiểm toán",
@@ -488,6 +491,41 @@
       "onError": "continueRegularOutput"
     },
     {
+      "name": "🏁 Ghi nhận hoàn tất (API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/automation/executions/' + $('🔍 Kiểm tra câu hỏi').first().json.executionId + '/complete' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.MG_API_TOKEN || '' }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowId: 'ai-chat-analyst', status: 'success', durationMs: Math.max(1, Date.now() - new Date($('🔍 Kiểm tra câu hỏi').first().json.startedAt).getTime()), nodeCount: 29, metrics: { intent: $('📎 Chốt phản hồi & mã kiểm toán').first().json.intent, provider: $('📎 Chốt phản hồi & mã kiểm toán').first().json.provider, model: $('📎 Chốt phản hồi & mã kiểm toán').first().json.model, latency_ms: $('📎 Chốt phản hồi & mã kiểm toán').first().json.latencyMs, citations: $('📎 Chốt phản hồi & mã kiểm toán').first().json.citations.length, fallback: $('📎 Chốt phản hồi & mã kiểm toán').first().json.fallback, audit_log_id: $('📎 Chốt phản hồi & mã kiểm toán').first().json.auditLogId, conversation_id: $('📎 Chốt phản hồi & mã kiểm toán').first().json.conversationId }, message: 'Chat AI đã trả lời bằng ' + $('📎 Chốt phản hồi & mã kiểm toán').first().json.provider }) }}"
+      },
+      "position": [
+        3300,
+        260
+      ],
+      "id": "9619fd28-6e68-531d-b47e-189e21536dd8",
+      "onError": "continueRegularOutput"
+    },
+    {
       "name": "📤 Trả lời Chat (JSON)",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -497,26 +535,26 @@
         "options": {}
       },
       "position": [
-        3300,
+        3520,
         80
       ],
-      "id": "9619fd28-6e68-531d-b47e-189e21536dd8"
+      "id": "339234ac-71d5-511e-83c2-88fad6ee218a"
     },
     {
       "name": "Ghi chú — Tổng quan Chat AI",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
-        "content": "# Chat AI phân tích SOC\n22 node thực thi · Webhook `mg-ai-chat` · đọc trực tiếp PostgreSQL (cảnh báo, sự cố, mối đe dọa, tài sản, lỗ hổng, tường lửa, tuân thủ, nhật ký, cửa hàng) · guardrail chống prompt injection · Groq/OpenAI/Gemini + fallback database · ghi `ai_audit_logs` · báo động Telegram khi ý định nguy hiểm.\n\nTrả JSON đầy đủ reply, intent, provider, model, latencyMs, citations, usage, suggestions cho backend/AI Analyst.",
+        "content": "# Chat AI phân tích SOC\n29 node thực thi · Webhook `mg-ai-chat` · đọc trực tiếp PostgreSQL (cảnh báo, sự cố, mối đe dọa, tài sản, lỗ hổng, tường lửa, tuân thủ, nhật ký, cửa hàng) · guardrail chống prompt injection · Groq/OpenAI/Gemini + fallback database · ghi `ai_audit_logs` · báo động Telegram khi ý định nguy hiểm.\n\nTrả JSON đầy đủ reply, intent, provider, model, latencyMs, citations, usage, suggestions cho backend/AI Analyst.",
         "height": 190,
         "width": 2100,
-        "color": 4
+        "color": 5
       },
       "position": [
         0,
         -460
       ],
-      "id": "339234ac-71d5-511e-83c2-88fad6ee218a"
+      "id": "6c533bf0-10da-58fb-86f9-d94477a54e71"
     },
     {
       "name": "Ghi chú — Kiểm soát & Ngữ cảnh",
@@ -532,7 +570,7 @@
         0,
         -210
       ],
-      "id": "6c533bf0-10da-58fb-86f9-d94477a54e71"
+      "id": "18c51e09-99e6-5650-9b5f-ee096c36b192"
     },
     {
       "name": "Ghi chú — LLM & Kiểm toán",
@@ -542,13 +580,183 @@
         "content": "## ② LLM có dự phòng\nThử Groq AI trước; nếu không có khóa hoặc lỗi sẽ chuyển OpenAI → Gemini → tổng hợp xác định từ PostgreSQL (ghi rõ nguồn fallback). Hợp nhất phản hồi, ghi `ai_audit_logs`, báo Telegram nếu ý định khẩn cấp rồi trả JSON.",
         "height": 170,
         "width": 1700,
-        "color": 3
+        "color": 4
       },
       "position": [
         1760,
         -440
       ],
-      "id": "18c51e09-99e6-5650-9b5f-ee096c36b192"
+      "id": "92523c5e-ab9b-5d29-99c9-21f08691dd39"
+    },
+    {
+      "name": "🛑 Bắt lỗi thực thi",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        560
+      ],
+      "id": "5f4c81bf-41ab-5b20-8cd7-f040c8678841"
+    },
+    {
+      "name": "🧾 Chuẩn hóa lỗi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const payload = $json || {};\nconst execution = payload.execution || {};\nconst error = execution.error || payload.error || {};\nconst executionId = String(execution.id || payload.executionId || ('err-' + Date.now()));\nconst workflowId = 'ai-chat-analyst';\nconst workflowName = 'Chat AI phân tích SOC'.replace(/'/g, \"\\\\'\");\nconst message = String(error.message || payload.message || 'Workflow execution failed').slice(0, 800);\nconst lastNode = String(execution.lastNodeExecuted || payload.node || 'unknown').slice(0, 160);\nconst sqlEscape = (value) => String(value == null ? '' : value).replace(/'/g, \"''\");\nconst metadata = JSON.stringify({ workflowId, workflowName, executionId, lastNode, message, error: error.description || error.message || null, workflowError: true });\nconst sqlMessage = sqlEscape('Lỗi workflow ' + workflowName + ' tại node ' + lastNode + ': ' + message);\nconst sqlErrorInsert = \"INSERT INTO activity_logs (level, event_type, actor_email, resource, resource_id, action, message, metadata) VALUES ('error', 'workflow_error', 'n8n@medicareguard.io', 'automation_workflow', '\" + sqlEscape(workflowId) + \"', 'execution_failed', '\" + sqlMessage + \"', '\" + sqlEscape(metadata) + \"'::jsonb) RETURNING id;\";\nconst esc = (value) => String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst telegramError = '<b>LỖI WORKFLOW</b>\\n' + esc(workflowName) + '\\nExecution: <code>' + esc(executionId) + '</code>\\nNode: ' + esc(lastNode) + '\\n' + esc(message);\nconst emailHtml = '<div style=\"background:#fef2f2;padding:24px;font-family:Arial,Helvetica,sans-serif;color:#0f172a\"><div style=\"max-width:620px;margin:0 auto;background:#fff;border:1px solid #fecaca;border-radius:14px;overflow:hidden\"><div style=\"background:#7f1d1d;padding:20px 24px;color:#fff\"><div style=\"font-size:11px;letter-spacing:2px;color:#fecaca;font-weight:700\">MEDICAREGUARD · WORKFLOW ERROR</div><div style=\"font-size:20px;font-weight:700;margin-top:6px\">' + esc(workflowName) + '</div></div><div style=\"padding:22px\"><p><b>Execution:</b> <code>' + esc(executionId) + '</code></p><p><b>Node lỗi:</b> ' + esc(lastNode) + '</p><p style=\"color:#991b1b;line-height:1.6\">' + esc(message) + '</p></div></div></div>';\nconst emailText = telegramError.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"');\nreturn [{ json: { executionId, workflowId, workflowName, lastNode, message, metadataJson: metadata, sqlErrorInsert, telegramError, emailHtml, emailText } }];"
+      },
+      "position": [
+        220,
+        560
+      ],
+      "id": "d1410ad6-2a1d-5614-8209-6bafe8c7455d"
+    },
+    {
+      "name": "🗄️ Ghi log lỗi (activity_logs)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sqlErrorInsert }}",
+        "options": {}
+      },
+      "position": [
+        440,
+        560
+      ],
+      "id": "0ba3ea8e-1504-5aa4-84eb-b4e078c84eff",
+      "credentials": {
+        "postgres": {
+          "id": "mg-postgres-credential",
+          "name": "MedicareGuard PostgreSQL"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "name": "📱 Gửi Telegram lỗi",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID || '' }}",
+        "text": "={{ $('🧾 Chuẩn hóa lỗi').first().json.telegramError }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true,
+          "appendAttribution": false
+        }
+      },
+      "position": [
+        660,
+        560
+      ],
+      "id": "b132885a-bc6a-5bba-b8af-04a3519e0626",
+      "credentials": {
+        "telegramApi": {
+          "id": "mg-telegram-credential",
+          "name": "MedicareGuard Telegram"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "📧 Gửi Gmail lỗi",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "parameters": {
+        "fromEmail": "={{ $env.MG_SMTP_FROM || $env.MG_SMTP_USER || 'alerts@medicareguard.io' }}",
+        "toEmail": "={{ $env.MG_ALERT_EMAIL || 'soc@medicareguard.io' }}",
+        "subject": "=🚨 Lỗi workflow Chat AI phân tích SOC — MedicareGuard",
+        "emailFormat": "html",
+        "html": "={{ $('🧾 Chuẩn hóa lỗi').first().json.emailHtml }}",
+        "text": "={{ $('🧾 Chuẩn hóa lỗi').first().json.emailText }}",
+        "options": {}
+      },
+      "position": [
+        880,
+        560
+      ],
+      "id": "0bd66cc9-5a5f-5ce8-86cc-376c6520ccaf",
+      "credentials": {
+        "smtp": {
+          "id": "mg-smtp-credential",
+          "name": "MedicareGuard SMTP"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "✅ Hoàn tất lỗi (callback)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/automation/executions/' + $('🧾 Chuẩn hóa lỗi').first().json.executionId + '/complete' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.MG_API_TOKEN || '' }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowId: 'ai-chat-analyst', status: 'failed', durationMs: 1, nodeCount: 29, metrics: { error: true, lastNode: $('🧾 Chuẩn hóa lỗi').first().json.lastNode, message: $('🧾 Chuẩn hóa lỗi').first().json.message }, message: 'Workflow lỗi tại ' + $('🧾 Chuẩn hóa lỗi').first().json.lastNode + ': ' + $('🧾 Chuẩn hóa lỗi').first().json.message }) }}"
+      },
+      "position": [
+        1100,
+        560
+      ],
+      "id": "c1993f64-47a6-5d93-b4c5-208cf86d2631",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Ghi chú — Xử lý lỗi",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## 🛑 Nhánh xử lý lỗi\nError Trigger bắt mọi lỗi thực thi → chuẩn hóa → ghi `activity_logs` mức **error** trực tiếp bằng PostgreSQL → gửi Telegram + Gmail → gọi callback `/automation/executions/:id/complete` với trạng thái `failed`.\n\n**Luồng:** Chat AI phân tích SOC · **Node thực thi:** 29",
+        "height": 140,
+        "width": 1300,
+        "color": 3
+      },
+      "position": [
+        0,
+        430
+      ],
+      "id": "2059055e-7f01-5f98-9b6e-da0cd5ba1b0b"
+    },
+    {
+      "name": "Ghi chú — Kiểm toán & giám sát",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## 🧾 Kiểm toán & giám sát\nMọi lần chạy đều ghi `activity_logs` qua callback complete; nhánh lỗi ghi mức error để điều tra. Sticky xanh dương = tổng quan, vàng = quyết định, xanh lá = happy path, đỏ = lỗi/cô lập, xám = kiểm toán.",
+        "height": 140,
+        "width": 1300,
+        "color": 7
+      },
+      "position": [
+        1320,
+        430
+      ],
+      "id": "c42d4cc0-4e40-56dc-abe2-662650a64f05"
     }
   ],
   "connections": {
@@ -789,7 +997,7 @@
         ],
         [
           {
-            "node": "📤 Trả lời Chat (JSON)",
+            "node": "🏁 Ghi nhận hoàn tất (API)",
             "type": "main",
             "index": 0
           }
@@ -800,7 +1008,73 @@
       "main": [
         [
           {
+            "node": "🏁 Ghi nhận hoàn tất (API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🏁 Ghi nhận hoàn tất (API)": {
+      "main": [
+        [
+          {
             "node": "📤 Trả lời Chat (JSON)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🛑 Bắt lỗi thực thi": {
+      "main": [
+        [
+          {
+            "node": "🧾 Chuẩn hóa lỗi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧾 Chuẩn hóa lỗi": {
+      "main": [
+        [
+          {
+            "node": "🗄️ Ghi log lỗi (activity_logs)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🗄️ Ghi log lỗi (activity_logs)": {
+      "main": [
+        [
+          {
+            "node": "📱 Gửi Telegram lỗi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📱 Gửi Telegram lỗi": {
+      "main": [
+        [
+          {
+            "node": "📧 Gửi Gmail lỗi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📧 Gửi Gmail lỗi": {
+      "main": [
+        [
+          {
+            "node": "✅ Hoàn tất lỗi (callback)",
             "type": "main",
             "index": 0
           }
@@ -818,7 +1092,17 @@
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": true,
-    "workflowDescription": "Webhook · guardrail chống prompt injection · PostgreSQL trực tiếp · Groq/OpenAI/Gemini + fallback · trích dẫn nguồn · ghi ai_audit_logs · báo Telegram khi khẩn cấp"
+    "workflowDescription": "Webhook · guardrail chống prompt injection · PostgreSQL trực tiếp · Groq/OpenAI/Gemini + fallback · trích dẫn nguồn · ghi ai_audit_logs · báo Telegram khi khẩn cấp",
+    "workflowId": "ai-chat-analyst",
+    "webhookPath": "/webhook/mg-ai-chat",
+    "errorWorkflowBranch": true,
+    "stickyNoteColors": {
+      "header": 5,
+      "decision": 1,
+      "happyPath": 4,
+      "error": 3,
+      "audit": 7
+    }
   },
   "tags": [
     {

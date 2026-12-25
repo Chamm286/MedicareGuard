@@ -109,7 +109,10 @@
         0
       ],
       "id": "1d86e6be-62a1-5f5f-8b98-d174a635f897",
-      "onError": "stopWorkflow"
+      "onError": "stopWorkflow",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
     },
     {
       "name": "06 · Có lịch sử phiên?",
@@ -210,7 +213,10 @@
         130
       ],
       "id": "41b52431-8f3f-542c-92b8-f69d5301a22f",
-      "onError": "stopWorkflow"
+      "onError": "stopWorkflow",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
     },
     {
       "name": "10 · Chuẩn hóa kết quả GeoIP",
@@ -327,7 +333,10 @@
         0
       ],
       "id": "c7c3bc73-d523-5143-8032-5ce983461790",
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
     },
     {
       "name": "17 · Tổng hợp tín hiệu rủi ro",
@@ -431,7 +440,10 @@
         0
       ],
       "id": "0062a290-9257-5f47-a261-2ed2cbde8693",
-      "onError": "stopWorkflow"
+      "onError": "stopWorkflow",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
     },
     {
       "name": "21 · Gửi cảnh báo Telegram",
@@ -511,7 +523,45 @@
         0
       ],
       "id": "339234ac-71d5-511e-83c2-88fad6ee218a",
-      "onError": "stopWorkflow"
+      "onError": "stopWorkflow",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "name": "23 · Hoàn tất thực thi (API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/automation/executions/' + $('02 · Kiểm tra dữ liệu đăng nhập').first().json.executionId + '/complete' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + ($env.MG_API_TOKEN || '') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowId: 'impossible-travel', status: 'success', durationMs: Math.max(1, Date.now() - new Date($('02 · Kiểm tra dữ liệu đăng nhập').first().json.receivedAt).getTime()), nodeCount: 31, metrics: { risk_score: $('18 · Chấm điểm nguy cơ tài khoản').first().json.riskScore, severity: $('18 · Chấm điểm nguy cơ tài khoản').first().json.severity, distance_km: $('18 · Chấm điểm nguy cơ tài khoản').first().json.distanceKm, speed_kmh: $('18 · Chấm điểm nguy cơ tài khoản').first().json.speedKmh, revoked: $('22 · Yêu cầu thu hồi phiên đáng ngờ').first().json.data ? $('22 · Yêu cầu thu hồi phiên đáng ngờ').first().json.data.revoked : false, decision: $('22 · Yêu cầu thu hồi phiên đáng ngờ').first().json.data ? $('22 · Yêu cầu thu hồi phiên đáng ngờ').first().json.data.decision : 'unknown' }, message: 'Hoàn tất phân tích di chuyển bất khả thi cho ' + $('18 · Chấm điểm nguy cơ tài khoản').first().json.userEmail }) }}"
+      },
+      "position": [
+        5280,
+        0
+      ],
+      "id": "6c533bf0-10da-58fb-86f9-d94477a54e71",
+      "onError": "continueRegularOutput"
     },
     {
       "name": "Ghi chú — Tổng quan",
@@ -521,13 +571,13 @@
         "content": "# Phát hiện Di chuyển Bất khả thi\n24 node chức năng · 0 node SQL · webhook chỉ chấp nhận request có MG_API_TOKEN.\n\nWebhook: `POST /webhook/mg-impossible-travel` · Chế độ demo mô phỏng vị trí; chế độ trực tiếp gửi IP tới dịch vụ GeoIP cấu hình.",
         "height": 170,
         "width": 1900,
-        "color": 4
+        "color": 5
       },
       "position": [
         0,
         -420
       ],
-      "id": "6c533bf0-10da-58fb-86f9-d94477a54e71"
+      "id": "18c51e09-99e6-5650-9b5f-ee096c36b192"
     },
     {
       "name": "Ghi chú — Phân tích đăng nhập",
@@ -543,7 +593,7 @@
         0,
         -220
       ],
-      "id": "18c51e09-99e6-5650-9b5f-ee096c36b192"
+      "id": "92523c5e-ab9b-5d29-99c9-21f08691dd39"
     },
     {
       "name": "Ghi chú — Cảnh báo & phê duyệt",
@@ -553,13 +603,196 @@
         "content": "## ② Phản hồi có kiểm soát\nTổng hợp fingerprint, VPN/proxy/hosting và điểm rủi ro; Groq AI phân tích bằng chứng. Cảnh báo hiện trong hàng đợi phê duyệt của SOC. Sau 70 giây, backend chỉ thu hồi đúng phiên nếu quản trị viên đã duyệt; từ chối hoặc hết hạn sẽ không thu hồi.",
         "height": 140,
         "width": 1550,
-        "color": 3
+        "color": 4
       },
       "position": [
         1500,
         -220
       ],
-      "id": "92523c5e-ab9b-5d29-99c9-21f08691dd39"
+      "id": "0ba3ea8e-1504-5aa4-84eb-b4e078c84eff"
+    },
+    {
+      "name": "🛑 Bắt lỗi thực thi",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        560
+      ],
+      "id": "5321cfac-4bba-5b69-940d-0043b7a0d2fb"
+    },
+    {
+      "name": "🧾 Chuẩn hóa lỗi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const payload = $json || {};\nconst execution = payload.execution || {};\nconst error = execution.error || payload.error || {};\nconst executionId = String(execution.id || payload.executionId || ('err-' + Date.now()));\nconst workflowId = 'impossible-travel';\nconst workflowName = 'Phát hiện Di chuyển Bất khả thi'.replace(/'/g, \"\\\\'\");\nconst message = String(error.message || payload.message || 'Workflow execution failed').slice(0, 800);\nconst lastNode = String(execution.lastNodeExecuted || payload.node || 'unknown').slice(0, 160);\nconst sqlEscape = (value) => String(value == null ? '' : value).replace(/'/g, \"''\");\nconst metadata = JSON.stringify({ workflowId, workflowName, executionId, lastNode, message, error: error.description || error.message || null, workflowError: true });\nconst sqlMessage = sqlEscape('Lỗi workflow ' + workflowName + ' tại node ' + lastNode + ': ' + message);\nconst sqlErrorInsert = \"INSERT INTO activity_logs (level, event_type, actor_email, resource, resource_id, action, message, metadata) VALUES ('error', 'workflow_error', 'n8n@medicareguard.io', 'automation_workflow', '\" + sqlEscape(workflowId) + \"', 'execution_failed', '\" + sqlMessage + \"', '\" + sqlEscape(metadata) + \"'::jsonb) RETURNING id;\";\nconst esc = (value) => String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst telegramError = '<b>LỖI WORKFLOW</b>\\n' + esc(workflowName) + '\\nExecution: <code>' + esc(executionId) + '</code>\\nNode: ' + esc(lastNode) + '\\n' + esc(message);\nconst emailHtml = '<div style=\"background:#fef2f2;padding:24px;font-family:Arial,Helvetica,sans-serif;color:#0f172a\"><div style=\"max-width:620px;margin:0 auto;background:#fff;border:1px solid #fecaca;border-radius:14px;overflow:hidden\"><div style=\"background:#7f1d1d;padding:20px 24px;color:#fff\"><div style=\"font-size:11px;letter-spacing:2px;color:#fecaca;font-weight:700\">MEDICAREGUARD · WORKFLOW ERROR</div><div style=\"font-size:20px;font-weight:700;margin-top:6px\">' + esc(workflowName) + '</div></div><div style=\"padding:22px\"><p><b>Execution:</b> <code>' + esc(executionId) + '</code></p><p><b>Node lỗi:</b> ' + esc(lastNode) + '</p><p style=\"color:#991b1b;line-height:1.6\">' + esc(message) + '</p></div></div></div>';\nconst emailText = telegramError.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"');\nreturn [{ json: { executionId, workflowId, workflowName, lastNode, message, metadataJson: metadata, sqlErrorInsert, telegramError, emailHtml, emailText } }];"
+      },
+      "position": [
+        220,
+        560
+      ],
+      "id": "b132885a-bc6a-5bba-b8af-04a3519e0626"
+    },
+    {
+      "name": "🗄️ Ghi log lỗi (activity_logs)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/automation/audit' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.MG_API_TOKEN || '' }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowId: 'impossible-travel', executionId: $('🧾 Chuẩn hóa lỗi').first().json.executionId, status: 'failed', level: 'error', action: 'workflow_error', message: $('🧾 Chuẩn hóa lỗi').first().json.message, metadata: { workflowName: $('🧾 Chuẩn hóa lỗi').first().json.workflowName, lastNode: $('🧾 Chuẩn hóa lỗi').first().json.lastNode, workflowError: true } }) }}"
+      },
+      "position": [
+        440,
+        560
+      ],
+      "id": "5f4c81bf-41ab-5b20-8cd7-f040c8678841",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "name": "📱 Gửi Telegram lỗi",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID || '' }}",
+        "text": "={{ $('🧾 Chuẩn hóa lỗi').first().json.telegramError }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true,
+          "appendAttribution": false
+        }
+      },
+      "position": [
+        660,
+        560
+      ],
+      "id": "0bd66cc9-5a5f-5ce8-86cc-376c6520ccaf",
+      "credentials": {
+        "telegramApi": {
+          "id": "mg-telegram-credential",
+          "name": "MedicareGuard Telegram"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "📧 Gửi Gmail lỗi",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "parameters": {
+        "fromEmail": "={{ $env.MG_SMTP_FROM || $env.MG_SMTP_USER || 'alerts@medicareguard.io' }}",
+        "toEmail": "={{ $env.MG_ALERT_EMAIL || 'soc@medicareguard.io' }}",
+        "subject": "=🚨 Lỗi workflow Phát hiện Di chuyển Bất khả thi — MedicareGuard",
+        "emailFormat": "html",
+        "html": "={{ $('🧾 Chuẩn hóa lỗi').first().json.emailHtml }}",
+        "text": "={{ $('🧾 Chuẩn hóa lỗi').first().json.emailText }}",
+        "options": {}
+      },
+      "position": [
+        880,
+        560
+      ],
+      "id": "c1993f64-47a6-5d93-b4c5-208cf86d2631",
+      "credentials": {
+        "smtp": {
+          "id": "mg-smtp-credential",
+          "name": "MedicareGuard SMTP"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "✅ Hoàn tất lỗi (callback)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/automation/executions/' + $('🧾 Chuẩn hóa lỗi').first().json.executionId + '/complete' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.MG_API_TOKEN || '' }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowId: 'impossible-travel', status: 'failed', durationMs: 1, nodeCount: 31, metrics: { error: true, lastNode: $('🧾 Chuẩn hóa lỗi').first().json.lastNode, message: $('🧾 Chuẩn hóa lỗi').first().json.message }, message: 'Workflow lỗi tại ' + $('🧾 Chuẩn hóa lỗi').first().json.lastNode + ': ' + $('🧾 Chuẩn hóa lỗi').first().json.message }) }}"
+      },
+      "position": [
+        1100,
+        560
+      ],
+      "id": "2059055e-7f01-5f98-9b6e-da0cd5ba1b0b",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Ghi chú — Xử lý lỗi",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## 🛑 Nhánh xử lý lỗi\nError Trigger bắt mọi lỗi thực thi → chuẩn hóa → ghi `activity_logs` mức **error** qua API backend (`/automation/audit`) → gửi Telegram + Gmail → gọi callback `/automation/executions/:id/complete` với trạng thái `failed`.\n\n**Luồng:** Phát hiện Di chuyển Bất khả thi · **Node thực thi:** 31",
+        "height": 140,
+        "width": 1300,
+        "color": 3
+      },
+      "position": [
+        0,
+        430
+      ],
+      "id": "c42d4cc0-4e40-56dc-abe2-662650a64f05"
+    },
+    {
+      "name": "Ghi chú — Kiểm toán & giám sát",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## 🧾 Kiểm toán & giám sát\nMọi lần chạy đều ghi `activity_logs` qua callback complete; nhánh lỗi ghi mức error để điều tra. Sticky xanh dương = tổng quan, vàng = quyết định, xanh lá = happy path, đỏ = lỗi/cô lập, xám = kiểm toán.",
+        "height": 140,
+        "width": 1300,
+        "color": 7
+      },
+      "position": [
+        1320,
+        430
+      ],
+      "id": "5604e906-caa3-5c72-b749-c81d67feb3de"
     }
   ],
   "connections": {
@@ -825,6 +1058,72 @@
           }
         ]
       ]
+    },
+    "22 · Yêu cầu thu hồi phiên đáng ngờ": {
+      "main": [
+        [
+          {
+            "node": "23 · Hoàn tất thực thi (API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🛑 Bắt lỗi thực thi": {
+      "main": [
+        [
+          {
+            "node": "🧾 Chuẩn hóa lỗi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧾 Chuẩn hóa lỗi": {
+      "main": [
+        [
+          {
+            "node": "🗄️ Ghi log lỗi (activity_logs)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🗄️ Ghi log lỗi (activity_logs)": {
+      "main": [
+        [
+          {
+            "node": "📱 Gửi Telegram lỗi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📱 Gửi Telegram lỗi": {
+      "main": [
+        [
+          {
+            "node": "📧 Gửi Gmail lỗi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📧 Gửi Gmail lỗi": {
+      "main": [
+        [
+          {
+            "node": "✅ Hoàn tất lỗi (callback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -837,7 +1136,17 @@
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": true,
-    "workflowDescription": "Phân tích vị trí đăng nhập · phát hiện di chuyển bất khả thi · Groq AI · cảnh báo SOC · duyệt thu hồi phiên"
+    "workflowDescription": "Phân tích vị trí đăng nhập · phát hiện di chuyển bất khả thi · Groq AI · cảnh báo SOC · duyệt thu hồi phiên",
+    "workflowId": "impossible-travel",
+    "webhookPath": "/webhook/mg-impossible-travel",
+    "errorWorkflowBranch": true,
+    "stickyNoteColors": {
+      "header": 5,
+      "decision": 1,
+      "happyPath": 4,
+      "error": 3,
+      "audit": 7
+    }
   },
   "tags": [
     {

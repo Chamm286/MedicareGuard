@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Download, Flame, FlaskConical, Plus, RefreshCw, ShieldCheck, Zap } from "lucide-react";
+import Link from "next/link";
+import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Download, ExternalLink, Flame, FlaskConical, Play, Plus, RefreshCw, ShieldCheck, Workflow, Zap } from "lucide-react";
 import { api, apiDownload, buildQuery, useApi, useDebounced } from "@/lib/api";
 import { cn, formatNumber, relativeTime, titleCase } from "@/lib/utils";
 import { DataTable, type Column } from "@/components/DataTable";
@@ -36,6 +37,9 @@ export default function FirewallPage() {
   const [protocol, setProtocol] = useState("");
   const [enabled, setEnabled] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const [blockIp, setBlockIp] = useState("");
+  const [runningBlock, setRunningBlock] = useState(false);
+  const [blockResult, setBlockResult] = useState<any>(null);
   const [simulateOpen, setSimulateOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -93,6 +97,22 @@ export default function FirewallPage() {
       toastError("Xuất thất bại", err instanceof Error ? err.message : "Không thể xuất quy tắc");
     } finally {
       setExporting(false);
+    }
+  };
+
+  const runBlockWorkflow = async (event: FormEvent) => {
+    event.preventDefault();
+    const ip = blockIp.trim();
+    if (!ip) return;
+    setRunningBlock(true);
+    try {
+      const response = await api<any>("/automation/workflows/mg-block-ip/run", { method: "POST", body: { entityId: ip } });
+      setBlockResult(response.data);
+      success("Đã khởi chạy workflow chặn IP", `${ip} đang được xử lý bởi mg-block-ip.`);
+    } catch (err) {
+      toastError("Không thể chạy workflow chặn IP", err instanceof Error ? err.message : "Lỗi không xác định");
+    } finally {
+      setRunningBlock(false);
     }
   };
 
@@ -184,6 +204,49 @@ export default function FirewallPage() {
           </>
         }
       />
+
+      <Card className="mb-4 overflow-hidden border-brand-400/20">
+        <div className="relative p-4">
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-brand-500/[0.07] via-transparent to-cyan-500/[0.05]" />
+          <div className="relative flex flex-wrap items-start justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand-400/25 bg-brand-500/15 text-brand-200"><Workflow className="h-4.5 w-4.5" /></span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-sm font-semibold text-slate-100">Block IP Workflow</h2>
+                  <Badge tone="low" dot>Published</Badge>
+                  <Badge tone="info">20 nút · 1 AI Agent · 5 sticky</Badge>
+                </div>
+                <p className="mt-1 max-w-xl text-[10.5px] leading-relaxed text-slate-500">
+                  Chạy playbook <code className="font-mono text-cyan-200/80">mg-block-ip</code> để chặn IP theo chính sách deny, lan truyền tới điểm thực thi, ghi kiểm toán và gửi cảnh báo Telegram/Gmail.
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-[9px]">
+                  <code className="rounded-md border border-white/[0.06] bg-black/20 px-2 py-1 font-mono text-[8.5px] text-cyan-200/70">/webhook/mg-block-ip</code>
+                  <Link href="/automation/mg-block-ip" className="font-medium text-brand-200 hover:underline">Chi tiết workflow →</Link>
+                  <a href="https://n8n.cham164.id.vn/workflow/mg-block-ip" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-cyan-300/80 hover:text-cyan-200">n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
+                </div>
+              </div>
+            </div>
+            <form onSubmit={runBlockWorkflow} className="flex w-full flex-wrap items-end gap-2 sm:w-auto">
+              <Field label="Địa chỉ IP cần chặn" className="min-w-[220px] flex-1 sm:flex-none">
+                <Input value={blockIp} onChange={(event) => setBlockIp(event.target.value)} placeholder="203.0.113.66" className="w-full font-mono sm:w-56" required aria-label="IP cần chặn" />
+              </Field>
+              <Button type="submit" variant="primary" icon={Play} loading={runningBlock} disabled={!blockIp.trim() || runningBlock}>Chạy chặn IP</Button>
+            </form>
+          </div>
+          {blockResult && (
+            <div className="relative mt-3 rounded-xl border border-emerald-400/25 bg-emerald-500/[0.06] p-3 text-[10px]">
+              <p className="flex flex-wrap items-center gap-2 font-semibold text-emerald-200"><CheckCircle2 className="h-3.5 w-3.5" /> mg-block-ip: {blockResult.dispatched ? "đã gửi tới n8n" : "đã xếp hàng"} · IP {blockIp.trim()}</p>
+              <p className="mt-1 truncate font-mono text-[8.5px] text-emerald-100/70">executionId: {blockResult.executionId}</p>
+              <div className="mt-1.5 flex flex-wrap gap-3 text-[9.5px]">
+                <Link href="/automation/mg-block-ip" className="underline decoration-dotted hover:text-white">Theo dõi execution trong MedicareGuard →</Link>
+                <a href={`https://n8n.cham164.id.vn/workflow/mg-block-ip/executions/${blockResult.executionId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline decoration-dotted hover:text-white">Xem execution trong n8n <ExternalLink className="h-2.5 w-2.5" /></a>
+                <button type="button" onClick={() => setBlockResult(null)} className="ml-auto text-slate-500 hover:text-slate-200">Đóng</button>
+              </div>
+            </div>
+          )}
+        </div>
+      </Card>
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.loading && !stats.data ? (

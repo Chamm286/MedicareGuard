@@ -138,6 +138,11 @@ export function ThreatMap({ data, className }: { data: Origin[]; className?: str
           );
         })}
 
+        <g transform={`translate(${hq[0]} ${hq[1]})`} className="mg-reticle-ring" aria-hidden="true">
+          <circle r="15" fill="none" stroke="#22d3ee" strokeWidth="0.7" strokeDasharray="2 3" opacity="0.75" />
+          <path d="M-23 0H-17M17 0H23M0-23V-17M0 17V23" stroke="#67e8f9" strokeWidth="1" strokeLinecap="round" opacity="0.85" />
+          <path d="M-20-20l4 4M20-20l-4 4M-20 20l4-4M20 20l-4-4" stroke="#22d3ee" strokeWidth="0.9" strokeLinecap="round" opacity="0.65" />
+        </g>
         <circle cx={hq[0]} cy={hq[1]} r="22" fill="url(#hqGlow)" opacity="0.7" />
         <circle cx={hq[0]} cy={hq[1]} r="3.2" fill="#22d3ee" />
         <circle cx={hq[0]} cy={hq[1]} r="3.2" fill="none" stroke="#22d3ee" strokeWidth="1">

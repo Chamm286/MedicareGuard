@@ -75,7 +75,10 @@
         0
       ],
       "id": "df485150-dd72-5b71-b8cd-36e8ca879f72",
-      "onError": "stopWorkflow"
+      "onError": "stopWorkflow",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
     },
     {
       "name": "05 · Lọc đăng nhập thất bại",
@@ -264,7 +267,10 @@
         0
       ],
       "id": "986c2f2d-8863-5f11-a17f-8764545f9631",
-      "onError": "stopWorkflow"
+      "onError": "stopWorkflow",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
     },
     {
       "name": "14 · API MedicareGuard — Tạo cảnh báo SOC",
@@ -299,7 +305,10 @@
         0
       ],
       "id": "67a12c54-1978-5da1-b77d-4b27d5c2e262",
-      "onError": "stopWorkflow"
+      "onError": "stopWorkflow",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
     },
     {
       "name": "Telegram đã cấu hình?",
@@ -393,7 +402,10 @@
         0
       ],
       "id": "c7c3bc73-d523-5143-8032-5ce983461790",
-      "onError": "stopWorkflow"
+      "onError": "stopWorkflow",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
     },
     {
       "name": "16 · Chờ quản trị viên duyệt",
@@ -440,7 +452,10 @@
         0
       ],
       "id": "d47f48eb-2b2e-5156-8d51-7dcdfbc71fb3",
-      "onError": "stopWorkflow"
+      "onError": "stopWorkflow",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
     },
     {
       "name": "Chưa có quyết định?",
@@ -533,7 +548,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ workflowId: 'identity-attack', status: 'success', durationMs: Math.max(1, Date.now() - new Date($('02 · Kiểm tra dữ liệu').first().json.receivedAt).getTime()), nodeCount: 23, metrics: { risk_score: $('09 · Tính điểm rủi ro').first().json.riskScore, detections: $('09 · Tính điểm rủi ro').first().json.detections, alert_created: true, approval_required: $('09 · Tính điểm rủi ro').first().json.riskScore >= 70, admin_decision: $('09 · Tính điểm rủi ro').first().json.riskScore >= 70 ? $('Kiểm tra quyết định duyệt').first().json.data.decision : 'not_required' }, message: 'Identity detection completed for ' + $('02 · Kiểm tra dữ liệu').first().json.userEmail }) }}",
+        "jsonBody": "={{ JSON.stringify({ workflowId: 'identity-attack', status: 'success', durationMs: Math.max(1, Date.now() - new Date($('02 · Kiểm tra dữ liệu').first().json.receivedAt).getTime()), nodeCount: 29, metrics: { risk_score: $('09 · Tính điểm rủi ro').first().json.riskScore, detections: $('09 · Tính điểm rủi ro').first().json.detections, alert_created: true, approval_required: $('09 · Tính điểm rủi ro').first().json.riskScore >= 70, admin_decision: $('09 · Tính điểm rủi ro').first().json.riskScore >= 70 ? $('Kiểm tra quyết định duyệt').first().json.data.decision : 'not_required' }, message: 'Identity detection completed for ' + $('02 · Kiểm tra dữ liệu').first().json.userEmail }) }}",
         "options": {
           "timeout": 15000
         }
@@ -550,10 +565,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
-        "content": "# Phát hiện tấn công danh tính\n18 giai đoạn phân tích chuỗi đăng nhập và leo thang quyền · 23 node thực thi qua API MedicareGuard, dùng Groq AI · không tự động khóa tài khoản.\n\nWebhook: `POST /webhook/mg-identity-attack` · Dữ liệu demo dùng IP TEST-NET không thể định tuyến.",
+        "content": "# Phát hiện tấn công danh tính\n18 giai đoạn phân tích chuỗi đăng nhập và leo thang quyền · 29 node thực thi qua API MedicareGuard, dùng Groq AI · không tự động khóa tài khoản.\n\nWebhook: `POST /webhook/mg-identity-attack` · Dữ liệu demo dùng IP TEST-NET không thể định tuyến.",
         "height": 170,
         "width": 1900,
-        "color": 4
+        "color": 5
       },
       "position": [
         0,
@@ -585,13 +600,196 @@
         "content": "## ② Phân tích & Quyết định có kiểm soát\nAI phân tích bằng chứng, gắn MITRE ATT&CK, gọi API MedicareGuard để lưu alert/evidence và audit, gửi Telegram. Rủi ro cao chờ quyết định Duyệt/Từ chối trên frontend; n8n kiểm tra quyết định định kỳ.",
         "height": 145,
         "width": 1550,
-        "color": 3
+        "color": 4
       },
       "position": [
         1500,
         -220
       ],
       "id": "6c533bf0-10da-58fb-86f9-d94477a54e71"
+    },
+    {
+      "name": "🛑 Bắt lỗi thực thi",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        560
+      ],
+      "id": "92523c5e-ab9b-5d29-99c9-21f08691dd39"
+    },
+    {
+      "name": "🧾 Chuẩn hóa lỗi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const payload = $json || {};\nconst execution = payload.execution || {};\nconst error = execution.error || payload.error || {};\nconst executionId = String(execution.id || payload.executionId || ('err-' + Date.now()));\nconst workflowId = 'identity-attack';\nconst workflowName = 'Phát hiện tấn công danh tính'.replace(/'/g, \"\\\\'\");\nconst message = String(error.message || payload.message || 'Workflow execution failed').slice(0, 800);\nconst lastNode = String(execution.lastNodeExecuted || payload.node || 'unknown').slice(0, 160);\nconst sqlEscape = (value) => String(value == null ? '' : value).replace(/'/g, \"''\");\nconst metadata = JSON.stringify({ workflowId, workflowName, executionId, lastNode, message, error: error.description || error.message || null, workflowError: true });\nconst sqlMessage = sqlEscape('Lỗi workflow ' + workflowName + ' tại node ' + lastNode + ': ' + message);\nconst sqlErrorInsert = \"INSERT INTO activity_logs (level, event_type, actor_email, resource, resource_id, action, message, metadata) VALUES ('error', 'workflow_error', 'n8n@medicareguard.io', 'automation_workflow', '\" + sqlEscape(workflowId) + \"', 'execution_failed', '\" + sqlMessage + \"', '\" + sqlEscape(metadata) + \"'::jsonb) RETURNING id;\";\nconst esc = (value) => String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst telegramError = '<b>LỖI WORKFLOW</b>\\n' + esc(workflowName) + '\\nExecution: <code>' + esc(executionId) + '</code>\\nNode: ' + esc(lastNode) + '\\n' + esc(message);\nconst emailHtml = '<div style=\"background:#fef2f2;padding:24px;font-family:Arial,Helvetica,sans-serif;color:#0f172a\"><div style=\"max-width:620px;margin:0 auto;background:#fff;border:1px solid #fecaca;border-radius:14px;overflow:hidden\"><div style=\"background:#7f1d1d;padding:20px 24px;color:#fff\"><div style=\"font-size:11px;letter-spacing:2px;color:#fecaca;font-weight:700\">MEDICAREGUARD · WORKFLOW ERROR</div><div style=\"font-size:20px;font-weight:700;margin-top:6px\">' + esc(workflowName) + '</div></div><div style=\"padding:22px\"><p><b>Execution:</b> <code>' + esc(executionId) + '</code></p><p><b>Node lỗi:</b> ' + esc(lastNode) + '</p><p style=\"color:#991b1b;line-height:1.6\">' + esc(message) + '</p></div></div></div>';\nconst emailText = telegramError.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"');\nreturn [{ json: { executionId, workflowId, workflowName, lastNode, message, metadataJson: metadata, sqlErrorInsert, telegramError, emailHtml, emailText } }];"
+      },
+      "position": [
+        220,
+        560
+      ],
+      "id": "5f4c81bf-41ab-5b20-8cd7-f040c8678841"
+    },
+    {
+      "name": "🗄️ Ghi log lỗi (activity_logs)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/automation/audit' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.MG_API_TOKEN || '' }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowId: 'identity-attack', executionId: $('🧾 Chuẩn hóa lỗi').first().json.executionId, status: 'failed', level: 'error', action: 'workflow_error', message: $('🧾 Chuẩn hóa lỗi').first().json.message, metadata: { workflowName: $('🧾 Chuẩn hóa lỗi').first().json.workflowName, lastNode: $('🧾 Chuẩn hóa lỗi').first().json.lastNode, workflowError: true } }) }}"
+      },
+      "position": [
+        440,
+        560
+      ],
+      "id": "18c51e09-99e6-5650-9b5f-ee096c36b192",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "name": "📱 Gửi Telegram lỗi",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID || '' }}",
+        "text": "={{ $('🧾 Chuẩn hóa lỗi').first().json.telegramError }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true,
+          "appendAttribution": false
+        }
+      },
+      "position": [
+        660,
+        560
+      ],
+      "id": "5321cfac-4bba-5b69-940d-0043b7a0d2fb",
+      "credentials": {
+        "telegramApi": {
+          "id": "mg-telegram-credential",
+          "name": "MedicareGuard Telegram"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "📧 Gửi Gmail lỗi",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "parameters": {
+        "fromEmail": "={{ $env.MG_SMTP_FROM || $env.MG_SMTP_USER || 'alerts@medicareguard.io' }}",
+        "toEmail": "={{ $env.MG_ALERT_EMAIL || 'soc@medicareguard.io' }}",
+        "subject": "=🚨 Lỗi workflow Phát hiện tấn công danh tính — MedicareGuard",
+        "emailFormat": "html",
+        "html": "={{ $('🧾 Chuẩn hóa lỗi').first().json.emailHtml }}",
+        "text": "={{ $('🧾 Chuẩn hóa lỗi').first().json.emailText }}",
+        "options": {}
+      },
+      "position": [
+        880,
+        560
+      ],
+      "id": "d1410ad6-2a1d-5614-8209-6bafe8c7455d",
+      "credentials": {
+        "smtp": {
+          "id": "mg-smtp-credential",
+          "name": "MedicareGuard SMTP"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "✅ Hoàn tất lỗi (callback)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/automation/executions/' + $('🧾 Chuẩn hóa lỗi').first().json.executionId + '/complete' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.MG_API_TOKEN || '' }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowId: 'identity-attack', status: 'failed', durationMs: 1, nodeCount: 29, metrics: { error: true, lastNode: $('🧾 Chuẩn hóa lỗi').first().json.lastNode, message: $('🧾 Chuẩn hóa lỗi').first().json.message }, message: 'Workflow lỗi tại ' + $('🧾 Chuẩn hóa lỗi').first().json.lastNode + ': ' + $('🧾 Chuẩn hóa lỗi').first().json.message }) }}"
+      },
+      "position": [
+        1100,
+        560
+      ],
+      "id": "b132885a-bc6a-5bba-b8af-04a3519e0626",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Ghi chú — Xử lý lỗi",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## 🛑 Nhánh xử lý lỗi\nError Trigger bắt mọi lỗi thực thi → chuẩn hóa → ghi `activity_logs` mức **error** qua API backend (`/automation/audit`) → gửi Telegram + Gmail → gọi callback `/automation/executions/:id/complete` với trạng thái `failed`.\n\n**Luồng:** Phát hiện tấn công danh tính · **Node thực thi:** 29",
+        "height": 140,
+        "width": 1300,
+        "color": 3
+      },
+      "position": [
+        0,
+        430
+      ],
+      "id": "0bd66cc9-5a5f-5ce8-86cc-376c6520ccaf"
+    },
+    {
+      "name": "Ghi chú — Kiểm toán & giám sát",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## 🧾 Kiểm toán & giám sát\nMọi lần chạy đều ghi `activity_logs` qua callback complete; nhánh lỗi ghi mức error để điều tra. Sticky xanh dương = tổng quan, vàng = quyết định, xanh lá = happy path, đỏ = lỗi/cô lập, xám = kiểm toán.",
+        "height": 140,
+        "width": 1300,
+        "color": 7
+      },
+      "position": [
+        1320,
+        430
+      ],
+      "id": "c1993f64-47a6-5d93-b4c5-208cf86d2631"
     }
   ],
   "connections": {
@@ -857,6 +1055,61 @@
           }
         ]
       ]
+    },
+    "🛑 Bắt lỗi thực thi": {
+      "main": [
+        [
+          {
+            "node": "🧾 Chuẩn hóa lỗi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧾 Chuẩn hóa lỗi": {
+      "main": [
+        [
+          {
+            "node": "🗄️ Ghi log lỗi (activity_logs)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🗄️ Ghi log lỗi (activity_logs)": {
+      "main": [
+        [
+          {
+            "node": "📱 Gửi Telegram lỗi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📱 Gửi Telegram lỗi": {
+      "main": [
+        [
+          {
+            "node": "📧 Gửi Gmail lỗi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📧 Gửi Gmail lỗi": {
+      "main": [
+        [
+          {
+            "node": "✅ Hoàn tất lỗi (callback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -869,7 +1122,17 @@
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": true,
-    "workflowDescription": "Phát hiện dò mật khẩu · đăng nhập IP lạ · truy cập vượt quyền · Groq AI + MITRE ATT&CK · duyệt SOC"
+    "workflowDescription": "Phát hiện dò mật khẩu · đăng nhập IP lạ · truy cập vượt quyền · Groq AI + MITRE ATT&CK · duyệt SOC",
+    "workflowId": "identity-attack",
+    "webhookPath": "/webhook/mg-identity-attack",
+    "errorWorkflowBranch": true,
+    "stickyNoteColors": {
+      "header": 5,
+      "decision": 1,
+      "happyPath": 4,
+      "error": 3,
+      "audit": 7
+    }
   },
   "tags": [
     {

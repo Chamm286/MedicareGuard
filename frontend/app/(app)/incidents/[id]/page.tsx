@@ -10,13 +10,17 @@ import {
   CheckCircle2,
   ChevronUp,
   Clock,
+  ExternalLink,
   Flame,
   MessageSquare,
+  Play,
   Send,
   ShieldAlert,
   Siren,
+  Sparkles,
   UserRound,
   Users,
+  Workflow,
 } from "lucide-react";
 import { api, useApi } from "@/lib/api";
 import { getUser } from "@/lib/auth";
@@ -60,6 +64,8 @@ export default function IncidentDetailPage() {
   const [rootCause, setRootCause] = useState("");
   const [resolution, setResolution] = useState("");
   const [escalationReason, setEscalationReason] = useState("");
+  const [runningAgent, setRunningAgent] = useState<string | null>(null);
+  const [agentRun, setAgentRun] = useState<any>(null);
 
   const incident = data?.data;
   const currentUser = getUser();
@@ -79,6 +85,21 @@ export default function IncidentDetailPage() {
     const pct = Math.min(100, Math.max(0, ((Date.now() - start) / Math.max(end - start, 1)) * 100));
     return { pct, due: timeUntil(incident.sla_due_at), breached: pct >= 100 && !incident.resolved_at };
   }, [incident?.sla_due_at, incident?.detected_at, incident?.resolved_at]);
+
+  const runAgentWorkflow = async (workflow: { id: string; name: string }) => {
+    setRunningAgent(workflow.id);
+    try {
+      const response = await api<any>(`/automation/workflows/${workflow.id}/run`, { method: "POST", body: { entityId: id } });
+      setAgentRun({ ...response.data, workflowName: workflow.name });
+      success("Đã khởi chạy workflow", `${workflow.name} đang xử lý sự cố ${incident?.incident_key || ""}.`);
+      refetch();
+      timeline.refetch();
+    } catch (err) {
+      toastError("Không thể chạy workflow", err instanceof Error ? err.message : "Lỗi không xác định");
+    } finally {
+      setRunningAgent(null);
+    }
+  };
 
   const updateStatus = async (status: string) => {
     setUpdating(true);
@@ -316,6 +337,62 @@ export default function IncidentDetailPage() {
               <span>Phát hiện {formatDate(incident.detected_at, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
               <span>Hạn {formatDate(incident.sla_due_at, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
             </div>
+          </Card>
+
+          <Card className="overflow-hidden p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200"><Sparkles className="h-4 w-4 text-violet-300" /> Trợ lý AI cho sự cố</h2>
+                <p className="mt-0.5 text-[10.5px] text-slate-600">Hai workflow n8n chuyên biệt cho sự cố này</p>
+              </div>
+              <Badge tone="info" dot>AI Agent</Badge>
+            </div>
+            <div className="mt-3 space-y-2">
+              {[
+                {
+                  id: "ai-incident-summarizer",
+                  name: "AI Summarizer",
+                  title: "AI Incident Summarizer",
+                  description: "Tóm tắt sự cố, cảnh báo tương quan, tài sản bị ảnh hưởng và bước ứng phó tiếp theo bằng Groq AI (có fallback xác định).",
+                  tone: "border-cyan-400/20 bg-cyan-500/[0.05]",
+                  badge: "Tóm tắt",
+                },
+                {
+                  id: "incident-triage-agent",
+                  name: "Incident Triage Agent",
+                  title: "AI Agent Phân loại Sự cố",
+                  description: "Phân loại P1–P4 theo MITRE ATT&CK và rủi ro tài sản, đề xuất playbook, tạo ticket, điều phối workflow và ghi kiểm toán.",
+                  tone: "border-violet-400/20 bg-violet-500/[0.05]",
+                  badge: "Phân loại P1–P4",
+                },
+              ].map((agent) => (
+                <div key={agent.id} className={cn("rounded-xl border p-3", agent.tone)}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-[11px] font-semibold text-slate-100">{agent.name}</p>
+                      <p className="font-mono text-[8px] text-slate-500">{agent.id}</p>
+                    </div>
+                    <Badge tone="info" className="text-[8px]">{agent.badge}</Badge>
+                  </div>
+                  <p className="mt-1.5 text-[9.5px] leading-relaxed text-slate-500">{agent.description}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <Button size="sm" variant="primary" icon={Play} loading={runningAgent === agent.id} disabled={Boolean(runningAgent) || !canWrite} onClick={() => runAgentWorkflow(agent)}>{agent.name === "AI Summarizer" ? "Tóm tắt ngay" : "Chạy phân loại"}</Button>
+                    <Link href={`/automation/${agent.id}`} className="rounded-lg border border-white/[0.08] px-2 py-1.5 text-[9px] font-medium text-slate-400 transition hover:border-brand-400/30 hover:text-brand-200">Workflow</Link>
+                    <a href={`https://n8n.cham164.id.vn/workflow/${agent.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/20 px-2 py-1.5 text-[9px] font-medium text-cyan-300/80 transition hover:bg-cyan-500/10">n8n <ExternalLink className="h-2.5 w-2.5" /></a>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {agentRun && (
+              <div className="mt-3 rounded-xl border border-emerald-400/25 bg-emerald-500/[0.06] p-2.5 text-[9.5px]">
+                <p className="flex items-center gap-1.5 font-semibold text-emerald-200"><CheckCircle2 className="h-3 w-3" /> {agentRun.workflowName}: {agentRun.dispatched ? "đã gửi tới n8n" : "đã xếp hàng"}</p>
+                <p className="mt-1 truncate font-mono text-[8.5px] text-emerald-100/70">executionId: {agentRun.executionId}</p>
+                <div className="mt-1.5 flex flex-wrap gap-2">
+                  <Link href={`/automation/${agentRun.workflowId}`} className="underline decoration-dotted hover:text-white">Theo dõi execution →</Link>
+                  <a href={`https://n8n.cham164.id.vn/workflow/${agentRun.workflowId}/executions/${agentRun.executionId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline decoration-dotted hover:text-white">Xem execution trong n8n <ExternalLink className="h-2.5 w-2.5" /></a>
+                </div>
+              </div>
+            )}
           </Card>
 
           <Card className="p-4">

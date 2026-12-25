@@ -1,5 +1,7 @@
 const crypto = require("node:crypto");
 const base = process.env.API_URL || "http://localhost:4000/api";
+const manifest = require("../../n8n/workflows/manifest.json");
+const expectedNodes = Object.fromEntries(manifest.workflows.map((workflow) => [workflow.id, workflow.executable]));
 
 const request = async (path, options = {}) => {
   const response = await fetch(`${base}${path}`, options);
@@ -70,6 +72,11 @@ const run = async () => {
     ["GET", "/ai/conversations"],
     ["GET", "/_meta/resources"],
     ["GET", "/automation/workflows"],
+    ["GET", "/automation/workflows/ai-chat-analyst"],
+    ["GET", "/automation/workflows/ai-chat-analyst/executions"],
+    ["GET", "/automation/tools/mitre?q=T1486"],
+    ["GET", "/automation/tools/asset-risk"],
+    ["GET", "/automation/tools/compliance"],
     ["GET", "/automation/runtime"],
     ["GET", "/automation/executions"],
     ["GET", "/reports/schedules"],
@@ -220,25 +227,11 @@ const run = async () => {
   const suite = suiteResponse.body?.data || [];
   const suiteSummary = suiteResponse.body?.summary || {};
   const enabledWorkflowCount = suite.filter((workflow) => workflow.enabled).length;
-  const expectedNodes = {
-    "ransomware-containment": 20,
-    "phishing-triage": 20,
-    "vulnerability-sla": 22,
-    "compliance-evidence": 22,
-    "ecommerce-fraud-response": 17,
-    "live-attack-monitor": 22,
-    "ai-chat-analyst": 22,
-    "ai-incident-summarizer": 22,
-    "identity-attack": 23,
-    "impossible-travel": 24,
-    "fraud-confirmed-response": 14,
-    "mg-block-ip": 11,
-  };
   const actualNodes = Object.fromEntries(suite.map((workflow) => [workflow.id, workflow.nodeCount]));
   results.push({
-    name: "automation suite exposes 12 workflows",
+    name: "automation suite exposes 15 workflows",
     status: suiteResponse.status,
-    ok: suiteResponse.ok && suite.length === 12 && suiteSummary.active === enabledWorkflowCount,
+    ok: suiteResponse.ok && suite.length === 15 && suiteSummary.active === enabledWorkflowCount,
   });
   const identityWorkflow = suite.find((workflow) => workflow.id === "identity-attack");
   results.push({
@@ -247,20 +240,26 @@ const run = async () => {
     ok: Boolean(identityWorkflow && identityWorkflow.name === "Phát hiện tấn công danh tính" && identityWorkflow.integrations.includes("Groq AI")),
   });
   results.push({
-    name: "automation suite totals 239 nodes",
+    name: `automation suite totals ${manifest.nodeCount} nodes from manifest`,
     status: suiteResponse.status,
-    ok: suiteResponse.ok && suiteSummary.nodes === 239,
+    ok: suiteResponse.ok && suiteSummary.nodes === manifest.nodeCount,
   });
   results.push({
-    name: "automation node counts match the compact design",
+    name: "automation node counts match generated manifest",
     status: suiteResponse.status,
-    ok: suiteResponse.ok && Object.entries(expectedNodes).every(([id, count]) => actualNodes[id] === count),
+    ok: suiteResponse.ok && Object.entries(expectedNodes).every(([id, count]) => actualNodes[id] === count) && Object.keys(actualNodes).length === 15,
   });
   results.push({
-    name: "all 12 workflows use Groq AI analysis nodes",
+    name: "automation metadata exposes description/category/stickyNotes/aiAgentCount/n8nUrl/published",
+    status: suiteResponse.status,
+    ok: suiteResponse.ok && suite.every((workflow) => workflow.description && workflow.category && workflow.stickyNotes >= 5
+      && workflow.aiAgentCount >= 1 && workflow.webhook && workflow.n8nUrl && workflow.published === true),
+  });
+  results.push({
+    name: "all 15 workflows use Groq AI analysis nodes",
     status: suiteResponse.status,
     ok: suiteResponse.ok
-      && suite.length === 12
+      && suite.length === 15
       && suite.every((workflow) => Array.isArray(workflow.integrations) && workflow.integrations.includes("Groq AI")),
   });
   results.push({
@@ -280,13 +279,64 @@ const run = async () => {
   const travelDefinition = require("../../n8n/workflows/impossible-travel.json");
   const travelExecutableNodes = travelDefinition.nodes.filter((node) => node.type !== "n8n-nodes-base.stickyNote");
   results.push({
-    name: "impossible-travel workflow has 24 executable nodes and no SQL nodes",
+    name: "impossible-travel workflow has 31 executable nodes and no SQL nodes",
     status: suiteResponse.status,
-    ok: Boolean(travelWorkflow && travelWorkflow.nodeCount === 24)
-      && travelExecutableNodes.length === 24
+    ok: Boolean(travelWorkflow && travelWorkflow.nodeCount === 31)
+      && travelExecutableNodes.length === 31
       && travelExecutableNodes.every((node) => node.type !== "n8n-nodes-base.postgres")
       && travelDefinition.connections["20 · Mô hình chat Groq"]?.ai_languageModel?.[0]?.[0]?.node === "19 · Chuyên gia AI phân tích danh tính",
   });
+
+  const newAgentChecks = [
+    ["incident-triage-agent", 2],
+    ["threat-hunt-agent", 1],
+    ["compliance-ai-audit", 1],
+  ];
+  for (const [workflowId, expectedTools] of newAgentChecks) {
+    const definition = manifest.workflows.some((workflow) => workflow.id === workflowId)
+      ? require(`../../n8n/workflows/${workflowId}.json`)
+      : null;
+    const executable = definition ? definition.nodes.filter((node) => node.type !== "n8n-nodes-base.stickyNote") : [];
+    const stickyColors = new Set((definition?.nodes || []).filter((node) => node.type === "n8n-nodes-base.stickyNote").map((node) => node.parameters?.color));
+    const tools = executable.filter((node) => node.type === "n8n-nodes-base.httpRequestTool");
+    results.push({
+      name: `${workflowId} has real AI Agent, ${expectedTools} HTTP tool(s), error branch and 5 sticky colors`,
+      status: suiteResponse.status,
+      ok: Boolean(definition)
+        && executable.filter((node) => node.type === "@n8n/n8n-nodes-langchain.agent").length === 1
+        && executable.filter((node) => node.type === "@n8n/n8n-nodes-langchain.lmChatGroq").length === 1
+        && tools.length === expectedTools
+        && executable.filter((node) => node.type === "n8n-nodes-base.errorTrigger").length === 1
+        && [1, 3, 4, 5, 7].every((color) => stickyColors.has(color)),
+    });
+  }
+
+  const workflowDetail = await request("/automation/workflows/incident-triage-agent", { headers });
+  results.push({
+    name: "workflow detail returns node list and n8n URL",
+    status: workflowDetail.status,
+    ok: workflowDetail.ok
+      && Array.isArray(workflowDetail.body?.data?.nodes)
+      && workflowDetail.body.data.nodes.length >= 27
+      && String(workflowDetail.body?.data?.n8nUrl || "").includes("/workflow/incident-triage-agent"),
+  });
+  const workflowExecutions = await request("/automation/workflows/incident-triage-agent/executions", { headers });
+  results.push({
+    name: "workflow execution history endpoint responds",
+    status: workflowExecutions.status,
+    ok: workflowExecutions.ok && Array.isArray(workflowExecutions.body?.data),
+  });
+  const firstAlert = await request("/alerts?limit=1", { headers });
+  const firstAlertId = firstAlert.body?.data?.[0]?.id;
+  if (firstAlertId) {
+    const alertWorkflows = await request(`/alerts/${firstAlertId}/workflows`, { headers });
+    results.push({
+      name: "alert workflow suggestions endpoint responds",
+      status: alertWorkflows.status,
+      ok: alertWorkflows.ok && Array.isArray(alertWorkflows.body?.data) && alertWorkflows.body.data.length > 0
+        && Boolean(alertWorkflows.body.data[0].n8nUrl),
+    });
+  }
 
   const skippedAutoBlock = await request("/automation/auto-block-attacks", {
     method: "POST",

@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "MedicareGuard SOC — Trung tâm vận hành an ninh",
+    default: "Hệ thống An ninh Y tế Quốc gia — MedicareGuard SOC",
     template: "%s · MedicareGuard SOC",
   },
   description:
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#05070d",
+  themeColor: "#020617",
   width: "device-width",
   initialScale: 1,
 };
@@ -29,6 +29,13 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="vi" className="dark" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('mg_theme')||'dark';var r=document.documentElement;r.classList.toggle('dark',t!=='light');r.classList.toggle('theme-light',t==='light');r.style.colorScheme=t==='light'?'light':'dark';}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="font-sans antialiased">
         <div className="relative z-10 min-h-screen">{children}</div>
       </body>
