@@ -25,6 +25,7 @@ import { useState } from "react";
 import { getUser } from "@/lib/auth";
 import { normalizeRole, ROLE_META } from "@/lib/access";
 import { cn, countryName, formatNumber, relativeTime, riskBar, severityDot, timeUntil, titleCase } from "@/lib/utils";
+import { formatVNDateTime } from "@/lib/time";
 import { AttackAreaChart, SeverityDonut, SeverityLegend, TopAttackersBar } from "@/components/charts";
 import { ThreatMap } from "@/components/ThreatMap";
 import { Button, Card, ErrorState, Modal, PageHeader, ProgressBar, SeverityBadge, Skeleton, StatCard, StatusBadge } from "@/components/ui";
@@ -664,7 +665,7 @@ export default function DashboardPage() {
         </div>
       )}
       {selectedAlert && (
-        <Modal open={!!selectedAlert} onClose={() => setSelectedAlert(null)} title={selectedAlert.title} description={`Phát hiện lúc ${new Date(selectedAlert.detected_at).toLocaleString("vi-VN")}`}>
+        <Modal open={!!selectedAlert} onClose={() => setSelectedAlert(null)} title={selectedAlert.title} description={`Phát hiện lúc ${formatVNDateTime(selectedAlert.detected_at)} (giờ VN)`}>
           <div className="space-y-3 text-xs">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-lg border border-white/[0.05] bg-white/[0.02] p-3">

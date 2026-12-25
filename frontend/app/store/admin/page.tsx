@@ -39,6 +39,7 @@ import { canAccessRoles, roleHome } from "@/lib/access";
 import { useToast } from "@/components/toast";
 import { cn } from "@/lib/utils";
 import { formatStoreDate, formatVnd, orderStatusLabel } from "@/lib/store";
+import { formatVN } from "@/lib/time";
 
 type Stats = {
   products: number;
@@ -483,7 +484,7 @@ export default function StoreAdminPage() {
       date.setDate(date.getDate() - (6 - index));
       return {
         key: date.toISOString().slice(0, 10),
-        label: date.toLocaleDateString("vi-VN", { weekday: "short" }),
+        label: formatVN(date, { weekday: "short" }),
         total: 0,
       };
     });

@@ -30,6 +30,7 @@ import { clearSession, getToken, getUser, setSession, type SessionUser } from "@
 import { ROLE_META, allowedRolesForPath, canAccessPath, canAccessRoles, normalizeRole, roleHome } from "@/lib/access";
 import { navGroups, pageTitles } from "@/lib/nav";
 import { cn, firstName, relativeTime, titleCase } from "@/lib/utils";
+import { formatVNTime } from "@/lib/time";
 import { Avatar, Button } from "./ui";
 import { CommandPalette } from "./CommandPalette";
 import { DemoTour, DemoTourButton } from "./DemoTour";
@@ -219,10 +220,9 @@ function ShellInner({ children }: { children: ReactNode }) {
   }, [router]);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setClock(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC" }));
-    }, 1000);
-    setClock(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC" }));
+    const tick = () => setClock(formatVNTime(new Date(), true));
+    const timer = setInterval(tick, 1000);
+    tick();
     return () => clearInterval(timer);
   }, []);
 
@@ -437,7 +437,7 @@ function ShellInner({ children }: { children: ReactNode }) {
             </span>
             <div className="hidden items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.02] px-2.5 py-1 text-[9px] text-slate-500 sm:flex mg-header-compact-hide">
               <Radio className="h-3 w-3 text-low" />
-              <span className="font-mono">{clock || "00:00:00"} UTC</span>
+              <span className="font-mono">{clock || "00:00:00"} UTC+7</span>
             </div>
             <DemoTourButton onClick={() => setTourOpen(true)} />
             <ThemeToggle compact />
