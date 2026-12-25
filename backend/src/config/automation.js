@@ -873,6 +873,193 @@ const workflows = [
   }
 ];
 
+/**
+ * Static transparency map describing which PostgreSQL tables and backend API
+ * endpoints each n8n workflow reads from or writes to. Used by
+ * GET /api/automation/workflows/:id/database and the UI ProofPanel/WorkflowPanel.
+ */
+const workflowStorageMap = {
+  "ransomware-containment": {
+    reads: ["alerts", "assets", "threats", "users"],
+    writes: ["incidents", "tickets", "activity_logs"],
+    endpoints: [
+      { method: "GET", path: "/api/alerts/:id", purpose: "Tải thông tin cảnh báo ransomware" },
+      { method: "POST", path: "/api/automation/simulate/edr-telemetry", purpose: "Thu thập telemetry máy trạm qua EDR" },
+      { method: "POST", path: "/api/automation/simulate/edr-isolate", purpose: "Cô lập máy trạm nghi nhiễm" },
+      { method: "POST", path: "/api/automation/simulate/network-contain", purpose: "Chặn hạ tầng C2 trên mạng" },
+      { method: "POST", path: "/api/automation/simulate/edr-verify", purpose: "Xác minh trạng thái cô lập" },
+      { method: "POST", path: "/api/incidents", purpose: "Mở sự cố P1 tự động" },
+      { method: "POST", path: "/api/tickets", purpose: "Giao nhiệm vụ phục hồi" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất & ghi audit" },
+    ],
+  },
+  "phishing-triage": {
+    reads: ["alerts", "threats", "users"],
+    writes: ["incidents", "tickets", "activity_logs"],
+    endpoints: [
+      { method: "GET", path: "/api/alerts/:id", purpose: "Tải cảnh báo email phishing" },
+      { method: "POST", path: "/api/automation/simulate/sandbox-detonate", purpose: "Phân tích URL/tệp trong sandbox" },
+      { method: "POST", path: "/api/automation/simulate/email-quarantine", purpose: "Cách ly thư độc hại" },
+      { method: "POST", path: "/api/automation/simulate/identity-revoke", purpose: "Thu hồi phiên đăng nhập" },
+      { method: "POST", path: "/api/automation/simulate/identity-verify", purpose: "Xác minh bảo toàn tài khoản" },
+      { method: "POST", path: "/api/incidents", purpose: "Tạo sự cố điều tra" },
+      { method: "POST", path: "/api/tickets", purpose: "Giao ticket đặt lại mật khẩu" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất & ghi audit" },
+    ],
+  },
+  "vulnerability-sla": {
+    reads: ["vulnerabilities", "assets"],
+    writes: ["incidents", "tickets", "activity_logs"],
+    endpoints: [
+      { method: "GET", path: "/api/vulnerabilities?status=open&sort=cvss_score&order=desc&limit=1", purpose: "Lấy CVE nghiêm trọng nhất" },
+      { method: "GET", path: "/api/vulnerabilities/:id", purpose: "Tải chi tiết lỗ hổng" },
+      { method: "POST", path: "/api/automation/simulate/vuln-intel", purpose: "Làm giàu threat intel CVE" },
+      { method: "POST", path: "/api/automation/simulate/change-request", purpose: "Tạo yêu cầu thay đổi vá lỗi" },
+      { method: "POST", path: "/api/automation/simulate/patch-orchestrate", purpose: "Điều phối triển khai bản vá" },
+      { method: "POST", path: "/api/automation/simulate/patch-verify", purpose: "Xác minh bản vá" },
+      { method: "POST", path: "/api/incidents", purpose: "Leo thang sự cố SLA quá hạn" },
+      { method: "POST", path: "/api/tickets", purpose: "Giao ticket vá lỗi cho chủ tài sản" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất & ghi audit" },
+    ],
+  },
+  "compliance-evidence": {
+    reads: ["compliance_controls", "activity_logs", "firewall_rules", "users"],
+    writes: ["incidents", "tickets", "activity_logs"],
+    endpoints: [
+      { method: "GET", path: "/api/compliance-controls?sort=score&order=asc&limit=1", purpose: "Lấy kiểm soát điểm thấp nhất" },
+      { method: "GET", path: "/api/compliance-controls/:id", purpose: "Tải chi tiết kiểm soát" },
+      { method: "POST", path: "/api/automation/simulate/evidence-identity", purpose: "Thu thập bằng chứng IAM" },
+      { method: "POST", path: "/api/automation/simulate/evidence-pack", purpose: "Đóng gói bằng chứng kiểm toán" },
+      { method: "POST", path: "/api/automation/simulate/evidence-verify", purpose: "Kiểm tra tính toàn vẹn hash" },
+      { method: "POST", path: "/api/automation/simulate/evidence-persist", purpose: "Lưu trữ bằng chứng bất biến" },
+      { method: "POST", path: "/api/incidents", purpose: "Tạo cảnh báo vi phạm tuân thủ" },
+      { method: "POST", path: "/api/tickets", purpose: "Giao ticket khắc phục" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất & ghi audit" },
+    ],
+  },
+  "ecommerce-fraud-response": {
+    reads: ["store_orders", "store_security_events", "firewall_rules"],
+    writes: ["store_orders", "store_security_events", "firewall_rules", "alerts", "activity_logs"],
+    endpoints: [
+      { method: "GET", path: "/api/store/admin/orders/:id", purpose: "Tải chi tiết đơn hàng & cờ gian lận" },
+      { method: "POST", path: "/api/store/admin/orders/:id/record-fraud-response", purpose: "Cập nhật trạng thái on_hold / rủi ro" },
+      { method: "POST", path: "/api/automation/auto-block-attacks", purpose: "Tự động chặn IP tấn công an toàn" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất & ghi audit" },
+    ],
+  },
+  "live-attack-monitor": {
+    reads: ["alerts", "users", "firewall_rules"],
+    writes: ["alerts", "firewall_rules", "activity_logs"],
+    endpoints: [
+      { method: "GET", path: "/api/alerts/monitor/unnotified", purpose: "Quét cảnh báo mới chưa thông báo" },
+      { method: "GET", path: "/api/users/recipients", purpose: "Lấy danh sách trực ban SOC" },
+      { method: "POST", path: "/api/automation/auto-block-attacks", purpose: "Tự động chặn IP công khai rủi ro cao" },
+      { method: "POST", path: "/api/alerts/monitor/mark-notified", purpose: "Đánh dấu cảnh báo đã gửi thông báo" },
+      { method: "POST", path: "/api/automation/simulate/notify", purpose: "Ghi nhận thông báo Telegram/Gmail" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất & ghi audit" },
+    ],
+  },
+  "ai-chat-analyst": {
+    reads: ["alerts", "incidents", "threats", "assets", "vulnerabilities", "firewall_rules", "compliance_controls", "store_orders"],
+    writes: ["ai_conversations", "ai_messages", "ai_audit_logs", "activity_logs"],
+    endpoints: [
+      { method: "POST", path: "/webhook/mg-ai-chat", purpose: "Nhận câu hỏi + context RAG từ Backend" },
+      { method: "POST", path: "/api/ai/chat", purpose: "Endpoint hội thoại chính cho giao diện /ai" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback kết quả & ghi audit" },
+    ],
+  },
+  "ai-incident-summarizer": {
+    reads: ["incidents", "alerts", "assets"],
+    writes: ["activity_logs"],
+    endpoints: [
+      { method: "POST", path: "/webhook/mg-ai-incident", purpose: "Nhận sự cố cần tóm tắt bằng AI" },
+      { method: "POST", path: "/api/automation/simulate/notify", purpose: "Gửi tóm tắt sự cố qua kênh trực ban" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất & ghi audit" },
+    ],
+  },
+  "identity-attack": {
+    reads: ["users", "alerts", "activity_logs"],
+    writes: ["alerts", "activity_logs"],
+    endpoints: [
+      { method: "GET", path: "/api/automation/identity/context?userEmail=", purpose: "Lấy ngữ cảnh tài khoản mục tiêu" },
+      { method: "POST", path: "/api/automation/identity/evidence", purpose: "Lưu bằng chứng tấn công danh tính" },
+      { method: "POST", path: "/api/automation/identity/alerts", purpose: "Tạo cảnh báo tấn công danh tính" },
+      { method: "POST", path: "/api/automation/identity/audit", purpose: "Ghi audit bảo mật danh tính" },
+      { method: "POST", path: "/api/automation/identity/execution/:id/approval-request", purpose: "Tạo yêu cầu phê duyệt trên UI" },
+      { method: "GET", path: "/api/automation/identity/execution/:id/approval", purpose: "Poll quyết định duyệt của Admin" },
+      { method: "POST", path: "/api/automation/audit", purpose: "Ghi audit tổng hợp" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất" },
+    ],
+  },
+  "impossible-travel": {
+    reads: ["users", "activity_logs", "alerts"],
+    writes: ["alerts", "activity_logs"],
+    endpoints: [
+      { method: "GET", path: "/api/automation/identity/sessions?userEmail=", purpose: "Tải lịch sử phiên đăng nhập gần nhất" },
+      { method: "POST", path: "/api/automation/impossible-travel/alerts", purpose: "Tạo cảnh báo di chuyển bất khả thi" },
+      { method: "POST", path: "/api/automation/impossible-travel/sessions/:id/revoke", purpose: "Thu hồi phiên khi được duyệt" },
+      { method: "POST", path: "/api/automation/audit", purpose: "Ghi audit điều tra" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất" },
+    ],
+  },
+  "fraud-confirmed-response": {
+    reads: ["store_orders", "store_security_events", "firewall_rules"],
+    writes: ["store_orders", "store_security_events", "firewall_rules", "alerts", "activity_logs"],
+    endpoints: [
+      { method: "GET", path: "/api/store/admin/orders/:id", purpose: "Tải thông tin đơn gian lận đã xác nhận" },
+      { method: "POST", path: "/api/store/admin/orders/:id/fraud-confirmed", purpose: "Đánh dấu đơn fraud confirmed" },
+      { method: "POST", path: "/api/automation/block-ip", purpose: "Thêm rule chặn IP vào firewall" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất & ghi audit" },
+    ],
+  },
+  "mg-block-ip": {
+    reads: ["alerts", "firewall_rules"],
+    writes: ["firewall_rules", "activity_logs"],
+    endpoints: [
+      { method: "POST", path: "/webhook/mg-block-ip", purpose: "Nhận yêu cầu chặn IP từ SOC/Store" },
+      { method: "POST", path: "/api/automation/simulate/notify", purpose: "Thông báo Telegram/Gmail khi chặn IP" },
+      { method: "POST", path: "/api/automation/audit", purpose: "Ghi audit quy tắc tường lửa" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất" },
+    ],
+  },
+  "incident-triage-agent": {
+    reads: ["incidents", "assets", "threats", "alerts"],
+    writes: ["incidents", "tickets", "activity_logs"],
+    endpoints: [
+      { method: "GET", path: "/api/incidents/:id", purpose: "Tải thông tin sự cố cần phân loại" },
+      { method: "GET", path: "/api/automation/tools/asset-risk?assetId=", purpose: "Tool AI Agent: tra rủi ro tài sản" },
+      { method: "GET", path: "/api/automation/tools/mitre?q=", purpose: "Tool AI Agent: tra kỹ thuật MITRE ATT&CK" },
+      { method: "PATCH", path: "/api/incidents/:id", purpose: "Cập nhật mức độ ưu tiên & tóm tắt AI" },
+      { method: "POST", path: "/api/tickets", purpose: "Tạo ticket ứng phó" },
+      { method: "POST", path: "/api/automation/audit", purpose: "Ghi audit phân loại" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất" },
+    ],
+  },
+  "threat-hunt-agent": {
+    reads: ["alerts", "threats", "threat_intel", "assets"],
+    writes: ["incidents", "activity_logs"],
+    endpoints: [
+      { method: "GET", path: "/api/alerts", purpose: "Quét cảnh báo & mẫu IOC bất thường" },
+      { method: "GET", path: "/api/automation/tools/mitre?q=", purpose: "Tool AI Agent: đối chiếu MITRE ATT&CK" },
+      { method: "POST", path: "/api/incidents", purpose: "Mở sự cố săn tìm nếu phát hiện chuỗi tấn công" },
+      { method: "POST", path: "/api/automation/audit", purpose: "Ghi audit kết quả săn tìm" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất" },
+    ],
+  },
+  "compliance-ai-audit": {
+    reads: ["compliance_controls", "activity_logs", "firewall_rules"],
+    writes: ["tickets", "activity_logs"],
+    endpoints: [
+      { method: "GET", path: "/api/automation/tools/compliance?framework=", purpose: "Tool AI Agent: tra kiểm soát theo khung" },
+      { method: "POST", path: "/api/tickets", purpose: "Tạo ticket khắc phục khoảng trống tuân thủ" },
+      { method: "POST", path: "/api/automation/audit", purpose: "Ghi audit kiểm toán AI" },
+      { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất" },
+    ],
+  },
+};
+
+const getWorkflowStorage = (id) => workflowStorageMap[id] || { reads: ["activity_logs"], writes: ["activity_logs"], endpoints: [] };
+
 const byId = (id) => workflows.find((workflow) => workflow.id === id);
 
-module.exports = { workflows, byId };
+module.exports = { workflows, byId, workflowStorageMap, getWorkflowStorage };

@@ -4,7 +4,7 @@ const { query, withTransaction } = require("../config/db");
 const { asyncHandler, HttpError } = require("../utils/http");
 const { authorize, requirePermission } = require("../middleware/auth");
 const { recordActivity, recordAudit } = require("../services/audit");
-const { workflows, byId } = require("../config/automation");
+const { workflows, byId, getWorkflowStorage } = require("../config/automation");
 const workflowNodeCatalog = require("../config/workflow-nodes.json");
 const { n8nBaseUrl, probeN8n, simulateAction, finalizeExecution } = require("../services/automationRuntime");
 const { blockIpRule, autoBlockAttacks } = require("../services/ipBlocking");
@@ -265,6 +265,45 @@ router.get(
         ...enrichWorkflow(workflow, enabled, stat),
         nodes: catalog.nodes || [],
         executions: recent.rows.map(mapExecutionRow),
+      },
+    });
+  }),
+);
+
+router.get(
+  "/workflows/:id/database",
+  asyncHandler(async (req, res) => {
+    const workflow = byId(req.params.id);
+    if (!workflow) throw new HttpError(404, "Không tìm thấy quy trình");
+    const storage = getWorkflowStorage(workflow.id);
+    const tableNames = [...new Set([...(storage.reads || []), ...(storage.writes || [])])];
+    const counts = {};
+    await Promise.all(
+      tableNames.map(async (table) => {
+        if (!/^[a-z_][a-z0-9_]*$/.test(table)) return;
+        try {
+          const result = await query(`SELECT count(*)::int AS total FROM public.${table}`);
+          counts[table] = result.rows[0].total;
+        } catch (_err) {
+          counts[table] = null;
+        }
+      }),
+    );
+    res.json({
+      data: {
+        workflowId: workflow.id,
+        workflowName: workflow.name,
+        webhook: workflow.webhook || null,
+        database: {
+          engine: "PostgreSQL 17",
+          container: "mg-postgres",
+          dbName: process.env.POSTGRES_DB || "medicareguard",
+          schema: "public",
+        },
+        reads: (storage.reads || []).map((name) => ({ name, count: counts[name] ?? null })),
+        writes: (storage.writes || []).map((name) => ({ name, count: counts[name] ?? null })),
+        endpoints: storage.endpoints || [],
+        polledAt: new Date().toISOString(),
       },
     });
   }),
