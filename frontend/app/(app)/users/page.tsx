@@ -6,6 +6,7 @@ import { api, buildQuery, useApi, useDebounced } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { cn, formatDate, relativeTime, titleCase } from "@/lib/utils";
 import { DataTable, type Column } from "@/components/DataTable";
+import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { useToast } from "@/components/toast";
 import { Avatar, Badge, Button, Card, ConfirmDialog, ErrorState, Field, Input, Modal, PageHeader, Pagination, SearchInput, Select, Skeleton, StatCard, StatusBadge, Tabs, Toggle } from "@/components/ui";
 
@@ -305,6 +306,14 @@ export default function UsersPage() {
         loading={confirmLoading}
         danger
       />
+
+      <div className="mt-6">
+        <WorkflowPanel
+          workflowId="identity-attack"
+          title="Phát hiện Tấn công Danh tính"
+          badgeLabel="Identity Attack"
+        />
+      </div>
     </div>
   );
 }
