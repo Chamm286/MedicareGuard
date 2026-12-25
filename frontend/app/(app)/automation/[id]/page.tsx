@@ -36,6 +36,7 @@ import {
   type AutomationRunResponse,
   type AutomationWorkflowDetailResponse,
   type AutomationWorkflowExecutionsResponse,
+  type WorkflowDatabaseResponse,
   type WorkflowExecution,
   type WorkflowNode,
 } from "@/lib/api";
@@ -96,6 +97,8 @@ export default function AutomationWorkflowDetailPage() {
   const { success, error: toastError } = useToast();
   const detail = useApi<AutomationWorkflowDetailResponse>(`/automation/workflows/${workflowId}`, { refreshInterval: 15000 });
   const history = useApi<AutomationWorkflowExecutionsResponse>(`/automation/workflows/${workflowId}/executions?limit=25`, { refreshInterval: 10000 });
+  const storage = useApi<WorkflowDatabaseResponse>(`/automation/workflows/${workflowId}/database`, { refreshInterval: 30000 });
+  const dbInfo = storage.data?.data;
   const [running, setRunning] = useState(false);
   const [lastRun, setLastRun] = useState<AutomationRunResponse["data"] | null>(null);
   const [nodeFilter, setNodeFilter] = useState<"all" | "executable" | "sticky" | "error">("all");
@@ -334,6 +337,71 @@ export default function AutomationWorkflowDetailPage() {
                 </div>
               )}
             </div>
+          </Card>
+
+          <Card className="p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Database className="h-4 w-4 text-cyan-300" />
+                <div>
+                  <h2 className="font-display text-sm font-semibold text-slate-100">Database &amp; Endpoint liên quan</h2>
+                  <p className="text-[10px] text-slate-500">
+                    {dbInfo ? `${dbInfo.database.engine} · container ${dbInfo.database.container} · schema ${dbInfo.database.schema}` : "Minh bạch bảng dữ liệu đọc/ghi và API endpoint workflow gọi"}
+                  </p>
+                </div>
+              </div>
+              <Badge tone="info">{dbInfo?.endpoints?.length ?? 0} endpoint</Badge>
+            </div>
+            {dbInfo ? (
+              <div className="mt-3 space-y-3">
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  <div className="rounded-xl border border-cyan-400/15 bg-cyan-500/[0.04] p-3">
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-cyan-300">Bảng đọc (READ)</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {dbInfo.reads.map((t) => (
+                        <span key={`r-${t.name}`} className="rounded-md border border-cyan-400/20 bg-black/20 px-2 py-0.5 font-mono text-[9.5px] text-cyan-200">
+                          {t.name}{t.count !== null ? ` · ${t.count} dòng` : ""}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-emerald-400/15 bg-emerald-500/[0.04] p-3">
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-emerald-300">Bảng ghi (WRITE)</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {dbInfo.writes.map((t) => (
+                        <span key={`w-${t.name}`} className="rounded-md border border-emerald-400/20 bg-black/20 px-2 py-0.5 font-mono text-[9.5px] text-emerald-200">
+                          {t.name}{t.count !== null ? ` · ${t.count} dòng` : ""}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                {dbInfo.endpoints.length > 0 && (
+                  <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
+                    <table className="w-full text-left text-[10.5px]">
+                      <thead className="bg-white/[0.02] text-[9px] uppercase tracking-[0.14em] text-slate-500">
+                        <tr className="border-b border-white/[0.06]">
+                          <th className="px-3 py-2">Method</th>
+                          <th className="px-3 py-2">Endpoint</th>
+                          <th className="px-3 py-2">Mục đích</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.04]">
+                        {dbInfo.endpoints.map((ep) => (
+                          <tr key={`${ep.method}-${ep.path}`}>
+                            <td className="px-3 py-2 font-mono text-[9px] font-semibold text-cyan-300">{ep.method}</td>
+                            <td className="px-3 py-2 font-mono text-[9.5px] text-slate-200">{ep.path}</td>
+                            <td className="px-3 py-2 text-slate-400">{ep.purpose}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="mt-3"><Skeleton className="h-24 rounded-xl" /></div>
+            )}
           </Card>
         </div>
 
