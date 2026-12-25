@@ -45,7 +45,7 @@
 - Chỉ các trích dẫn (`citations`) trỏ về bảng PostgreSQL thật và panel **Workflow đang phục vụ** (`ai-chat-analyst`).
 
 ### Bước 5 — Gian lận TMĐT, Chặn IP & Bằng chứng Database thật (2 phút)
-- Mở `/store/admin`: xem đơn hàng `on_hold`, risk meter, panel **E-commerce Fraud Response** và **Fraud Confirmed**.
+- Mở `/store/admin`: xem đơn rủi ro cao (ban đầu `on_hold` khi checkout, sau đó n8n SOAR tự động chuyển `cancelled` kèm ghi chú), risk meter, panel **E-commerce Fraud Response** và **Fraud Confirmed**.
 - Mở `/firewall`: chạy form **Block IP Workflow** (`mg-block-ip`) cho một IP public kiểm thử (giải thích IP private bị tự động bỏ qua để tránh tự khóa mạng nội bộ).
 - Mở `/settings` → tab **DB & API Proof**:
   - Chỉ số dòng thật của 14 bảng chính (`alerts`, `incidents`, `firewall_rules`, `store_orders`, `ai_audit_logs`, ...).

@@ -246,7 +246,7 @@ const workflows = [
   {
     "id": "ecommerce-fraud-response",
     "name": "Phản hồi Gian lận Thương mại điện tử",
-    "description": "Nhận cảnh báo gian lận từ Medicare Store, xác minh IP/quốc gia, chấm điểm rủi ro, để Groq AI đánh giá, tạm giữ đơn đáng ngờ, tự động chặn IP nguồn qua API an toàn và gửi cảnh báo SOC qua Telegram/Gmail.",
+    "description": "Nhận cảnh báo gian lận từ Medicare Store, xác minh IP/quốc gia, chấm điểm rủi ro, để Groq AI đánh giá; đơn rủi ro ≥50 bị tự động hủy bởi n8n SOAR kèm ghi chú và chặn IP nguồn qua API an toàn, đơn dưới ngưỡng được xác nhận; gửi kết quả qua Telegram/Gmail.",
     "category": "An ninh Thương mại",
     "trigger": "Webhook · cảnh báo gian lận đơn hàng",
     "webhook": "/webhook/mg-ecommerce-fraud",
@@ -286,12 +286,12 @@ const workflows = [
         "detail": "Tổng hợp điểm rủi ro và dấu hiệu gian lận"
       },
       {
-        "name": "Tạm giữ",
-        "detail": "Giữ đơn rủi ro cao để SOC kiểm tra"
+        "name": "Tạm giữ & Hủy",
+        "detail": "Rủi ro ≥50: tự động hủy đơn kèm ghi chú SOAR; dưới ngưỡng: xác nhận đơn"
       },
       {
         "name": "Cảnh báo",
-        "detail": "Gửi Telegram và Gmail cho trực ban"
+        "detail": "Gửi kết quả Telegram và cảnh báo Gmail cho trực ban"
       },
       {
         "name": "Ghi nhận",
@@ -942,7 +942,8 @@ const workflowStorageMap = {
     writes: ["store_orders", "store_security_events", "firewall_rules", "alerts", "activity_logs"],
     endpoints: [
       { method: "GET", path: "/api/store/admin/orders/:id", purpose: "Tải chi tiết đơn hàng & cờ gian lận" },
-      { method: "POST", path: "/api/store/admin/orders/:id/record-fraud-response", purpose: "Cập nhật trạng thái on_hold / rủi ro" },
+      { method: "PATCH", path: "/api/store/admin/orders/:id", purpose: "Hủy đơn rủi ro ≥50 kèm ghi chú SOAR hoặc xác nhận đơn <50" },
+      { method: "POST", path: "/api/store/admin/orders/:id/record-fraud-response", purpose: "Cập nhật trạng thái xử lý gian lận / rủi ro" },
       { method: "POST", path: "/api/automation/auto-block-attacks", purpose: "Tự động chặn IP tấn công an toàn" },
       { method: "POST", path: "/api/automation/executions/:id/complete", purpose: "Callback hoàn tất & ghi audit" },
     ],

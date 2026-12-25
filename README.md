@@ -496,13 +496,15 @@ A successful webhook sets `store_orders.payment_status = 'paid'`, moves the orde
 | `GET` | `/api/store/admin/stats` | admin, analyst | Doanh thu, đơn mở, khách hàng, top sản phẩm, sự kiện gian lận |
 | `GET` | `/api/store/admin/orders` | admin, analyst | Danh sách đơn có tìm kiếm, lọc trạng thái và phân trang |
 | `GET` | `/api/store/admin/orders/:id` | admin, analyst | Chi tiết đơn, item, payment và security event |
-| `PATCH` | `/api/store/admin/orders/:id` | admin, analyst | Phê duyệt, tạm giữ hoặc hủy đơn |
+| `PATCH` | `/api/store/admin/orders/:id` | admin, analyst | Phê duyệt, tạm giữ hoặc hủy đơn (nhận ghi chú `note` lưu vào metadata) |
 | `GET` | `/api/store/admin/products` | admin, analyst | Toàn bộ sản phẩm (kể cả nháp/lưu trữ), lọc `q`, `status`, phân trang |
 | `POST` | `/api/store/admin/products` | admin | Tạo sản phẩm mới |
 | `PATCH` | `/api/store/admin/products/:id` | admin | Sửa giá, tồn kho, ảnh, trạng thái, mô tả |
 | `DELETE` | `/api/store/admin/products/:id` | admin | Lưu trữ mềm sản phẩm (`status = 'archived'`) |
 | `POST` | `/api/store/admin/orders/:id/record-fraud-response` | admin, analyst | Ghi nhận kết quả phản hồi gian lận từ n8n |
 | `POST` | `/api/store/admin/orders/:id/fraud-confirmed` | admin, analyst | Xác nhận gian lận, hủy đơn và gửi IP sang n8n để chặn |
+
+Checkout fraud scoring uses the threshold `FRAUD_RISK_THRESHOLD` (default `50`): orders with `risk_score >= 50` start as `on_hold`, create a SOC alert and trigger n8n `mg-ecommerce-fraud`. The workflow `ecommerce-fraud-response` then auto-cancels those orders (`cancelled`) with the note `Tự động hủy bởi n8n SOAR (risk_score >= 50)`, auto-blocks the source IP, and sends the Telegram result; orders below 50 are confirmed. Keep the backend threshold in sync with the n8n IF condition.
 
 The Store Admin UI (`/store/admin`) has three tabs: **Tổng quan** (doanh thu 7 ngày, top sản phẩm, sự kiện gian lận), **Đơn hàng** (lọc rủi ro, chi tiết, phê duyệt/hủy/chặn IP) and **Sản phẩm** (tạo/sửa/lưu trữ, tồn kho). Product mutation buttons are only rendered for `admin`; the API also enforces `authorize("admin")`.
 
@@ -514,7 +516,7 @@ The Store Admin UI (`/store/admin`) has three tabs: **Tổng quan** (doanh thu 7
 | Phân tích & Xử lý Phishing | `/webhook/mg-phishing` | Detonate URL, thu hồi phiên, đặt lại MFA, báo SOC |
 | Leo thang SLA Lỗ hổng | `/webhook/mg-vulnerability` | Làm giàu CVE, giao chủ sở hữu, tạo yêu cầu thay đổi, leo thang SLA |
 | Bằng chứng Tuân thủ Liên tục | `/webhook/mg-compliance` | Thu thập bằng chứng HIPAA/NIST/ISO và ghi nhật ký kiểm toán |
-| Phản hồi Gian lận Thương mại điện tử | `/webhook/mg-ecommerce-fraud` | Xác minh IP/quốc gia, Groq AI đánh giá, tạm giữ đơn rủi ro, tự động chặn IP và cảnh báo SOC |
+| Phản hồi Gian lận Thương mại điện tử | `/webhook/mg-ecommerce-fraud` | Xác minh IP/quốc gia, Groq AI đánh giá; rủi ro ≥50 tự động hủy đơn kèm ghi chú và chặn IP, dưới ngưỡng xác nhận đơn, cảnh báo SOC |
 | Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại | `/webhook/mg-attack-monitor` | Quét cảnh báo critical/high mỗi 5 phút, tự động chặn IP, Groq AI phân tích và đẩy Telegram + Gmail |
 | Phát hiện Tấn công Danh tính | `/webhook/mg-identity-attack` | Phân tích hành vi đăng nhập bất thường, MFA fatigue và leo thang đặc quyền bằng Groq AI |
 | Phát hiện Di chuyển Bất khả thi | `/webhook/mg-impossible-travel` | So khớp vị trí/thiết bị, Groq AI chấm điểm impossible travel và yêu cầu phê duyệt |
@@ -706,8 +708,8 @@ Bảng dưới đây được sinh trực tiếp từ [`backend/src/config/workf
 | 6 | Mô hình Groq — Gian lận | Mô hình Groq | — |
 | 7 | 🧩 Hợp nhất AI & Chuẩn bị cảnh báo | Xử lý logic (Code) | — |
 | 8 | ⚠️ Rủi ro cao? | Rẽ nhánh điều kiện | — |
-| 9 | 🔒 Tạm giữ đơn hàng | HTTP Request | Retry |
-| 10 | ✅ Đơn trong ngưỡng | Điểm nối | — |
+| 9 | 🚫 Tự động hủy đơn hàng | HTTP Request | Retry |
+| 10 | ✅ Xác nhận đơn hàng | HTTP Request | Retry |
 | 11 | 🛡️ Tự động chặn IP | HTTP Request | Retry |
 | 12 | 📱 Telegram sẵn sàng? | Rẽ nhánh điều kiện | — |
 | 13 | 📱 Gửi Telegram | Telegram | — |

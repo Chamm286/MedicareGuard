@@ -235,7 +235,7 @@ const cartPayload = async (client, cartId) => {
   };
 };
 
-const FRAUD_RISK_THRESHOLD = 50;
+const FRAUD_RISK_THRESHOLD = config.fraudRiskThreshold;
 const NEW_ACCOUNT_WINDOW_MS = 10 * 60 * 1000;
 const ORDER_VELOCITY_WINDOW = "1 minute";
 const ORDER_VELOCITY_LIMIT = 4;
@@ -280,19 +280,19 @@ const evaluateRisk = ({
     flags.push("unknown_ip_country");
   }
   if (total >= 10_000_000) {
-    score += 30;
+    score += 50;
     flags.push("high_value_order");
   } else if (total >= 5_000_000) {
-    score += 15;
+    score += 30;
     flags.push("elevated_value_order");
   }
   if (paymentMethod === "card" && total >= 3_000_000) {
-    score += 15;
+    score += 20;
     flags.push("card_high_value");
   }
   const quantity = items.reduce((sum, item) => sum + Number(item.quantity), 0);
   if (quantity >= 20) {
-    score += 30;
+    score += 50;
     flags.push("bulk_quantity");
   }
   if (recentOrderCount >= ORDER_VELOCITY_LIMIT) {
@@ -1015,6 +1015,7 @@ router.patch(
   asyncHandler(async (req, res) => {
     const status = req.body?.status ? String(req.body.status) : null;
     const paymentStatus = req.body?.paymentStatus ? String(req.body.paymentStatus) : null;
+    const note = sanitizeText(req.body?.note ?? req.body?.statusNote ?? req.body?.reason, 500) || null;
     if (status && !ORDER_STATUSES.has(status)) throw new HttpError(400, "Trạng thái đơn hàng không hợp lệ");
     if (paymentStatus && !PAYMENT_STATUSES.has(paymentStatus)) throw new HttpError(400, "Trạng thái thanh toán không hợp lệ");
     if (!status && !paymentStatus) throw new HttpError(400, "Không có thay đổi nào");
@@ -1022,7 +1023,9 @@ router.patch(
     if (!existing.rows[0]) throw new HttpError(404, "Không tìm thấy đơn hàng");
     const alreadyConfirmed = existing.rows[0].status === "cancelled" && Boolean(existing.rows[0].metadata?.fraudConfirmed);
 
-    const metadata = req.body?.metadata && typeof req.body.metadata === "object" ? req.body.metadata : null;
+    const metadataPatch = req.body?.metadata && typeof req.body.metadata === "object" ? { ...req.body.metadata } : {};
+    if (note) metadataPatch.note = note;
+    const metadata = Object.keys(metadataPatch).length ? metadataPatch : null;
     const result = await query(
       `UPDATE store_orders SET status = COALESCE($2, status), payment_status = COALESCE($3, payment_status),
          metadata = CASE WHEN $4::jsonb IS NULL THEN metadata ELSE metadata || $4::jsonb END,
@@ -1034,34 +1037,50 @@ router.patch(
     if (paymentStatus) {
       await query("UPDATE store_payments SET status = $2, updated_at = now() WHERE order_id = $1", [result.rows[0].id, paymentStatus === "paid" ? "captured" : paymentStatus]);
     }
-    await recordAudit({ req, action: "update", resource: "store_orders", resourceId: result.rows[0].id, details: { status, paymentStatus } });
+    await recordAudit({ req, action: "update", resource: "store_orders", resourceId: result.rows[0].id, details: { status, paymentStatus, note } });
 
     let fraudConfirmation = null;
     if (status === "cancelled" && !alreadyConfirmed) {
-      const executionId = crypto.randomUUID();
-      fraudConfirmation = await dispatchFraudConfirmedWorkflow({
-        entityId: result.rows[0].id,
-        alertId: result.rows[0].id,
-        orderId: result.rows[0].id,
-        orderNumber: result.rows[0].order_number,
-        ip: result.rows[0].ip_address,
-        countryCode: result.rows[0].ip_country_code,
-        country: result.rows[0].ip_country,
-        adminId: req.user.id,
-        adminEmail: req.user.email,
-        reason: "Admin confirmed fraud",
-        executionId,
-      });
-      await query("UPDATE store_orders SET metadata = metadata || $2::jsonb, updated_at = now() WHERE id = $1", [result.rows[0].id, JSON.stringify({ fraudConfirmed: true, fraudConfirmedAt: new Date().toISOString(), fraudExecutionId: executionId })]);
-      await recordActivity({
-        eventType: "store_fraud_confirmed",
-        req,
-        resource: "store_orders",
-        resourceId: result.rows[0].id,
-        action: "cancel_fraud",
-        message: `Admin đã xác nhận đơn ${result.rows[0].order_number} là gian lận và hủy đơn. IP ${result.rows[0].ip_address} đã được gửi sang n8n để chặn.`,
-        metadata: { executionId, dispatch: fraudConfirmation },
-      });
+      const automated = metadataPatch.soarDecision === "auto_cancel" || Boolean(note && /n8n|soar/i.test(note));
+      if (automated) {
+        fraudConfirmation = { dispatched: false, status: "automated-soar" };
+        await query("UPDATE store_orders SET metadata = metadata || $2::jsonb, updated_at = now() WHERE id = $1", [result.rows[0].id, JSON.stringify({ fraudConfirmed: true, fraudConfirmedAt: new Date().toISOString(), fraudExecutionId: metadataPatch.fraudWorkflowExecution || null })]);
+        await recordActivity({
+          eventType: "store_fraud_confirmed",
+          req,
+          resource: "store_orders",
+          resourceId: result.rows[0].id,
+          action: "auto_cancel_fraud",
+          message: `n8n SOAR đã tự động hủy đơn ${result.rows[0].order_number} là gian lận (${note}). IP ${result.rows[0].ip_address} được workflow ecommerce-fraud-response xử lý chặn.`,
+          metadata: { note, automated: true, executionId: metadataPatch.fraudWorkflowExecution || null },
+        });
+      } else {
+        const executionId = crypto.randomUUID();
+        fraudConfirmation = await dispatchFraudConfirmedWorkflow({
+          entityId: result.rows[0].id,
+          alertId: result.rows[0].id,
+          orderId: result.rows[0].id,
+          orderNumber: result.rows[0].order_number,
+          ip: result.rows[0].ip_address,
+          countryCode: result.rows[0].ip_country_code,
+          country: result.rows[0].ip_country,
+          adminId: req.user.id,
+          adminEmail: req.user.email,
+          reason: "Admin confirmed fraud",
+          automated: false,
+          executionId,
+        });
+        await query("UPDATE store_orders SET metadata = metadata || $2::jsonb, updated_at = now() WHERE id = $1", [result.rows[0].id, JSON.stringify({ fraudConfirmed: true, fraudConfirmedAt: new Date().toISOString(), fraudExecutionId: executionId })]);
+        await recordActivity({
+          eventType: "store_fraud_confirmed",
+          req,
+          resource: "store_orders",
+          resourceId: result.rows[0].id,
+          action: "cancel_fraud",
+          message: `Admin đã xác nhận đơn ${result.rows[0].order_number} là gian lận và hủy đơn. IP ${result.rows[0].ip_address} đã được gửi sang n8n để chặn.`,
+          metadata: { executionId, dispatch: fraudConfirmation },
+        });
+      }
     } else if (status === "cancelled" && alreadyConfirmed) {
       fraudConfirmation = { dispatched: false, status: "already-confirmed" };
     }

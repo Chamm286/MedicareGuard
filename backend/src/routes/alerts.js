@@ -162,7 +162,7 @@ router.get(
     if (/identity|login|auth|brute|credential|password|privilege|leo thang|đăng nhập/.test(haystack)) add("identity-attack", "Dấu hiệu tấn công danh tính — tương quan đăng nhập và chờ duyệt", 85);
     if (/impossible|travel|geo|vpn|phiên|session/.test(haystack)) add("impossible-travel", "Dấu hiệu di chuyển bất khả thi — kiểm tra phiên đăng nhập", 80);
     if (/order|store|fraud|payment|checkout|chargeback|đơn hàng|gian lận/.test(haystack)) {
-      add("ecommerce-fraud-response", "Liên quan đơn hàng/gian lận thương mại điện tử — tạm giữ và chấm điểm", 90);
+      add("ecommerce-fraud-response", "Liên quan đơn hàng/gian lận thương mại điện tử — tự động hủy đơn rủi ro ≥50 và chấm điểm", 90);
       add("fraud-confirmed-response", "Đã xác nhận gian lận — chặn IP và thông báo", 75);
     }
     if (/compliance|hipaa|nist|iso|audit|tuân thủ/.test(haystack)) add("compliance-evidence", "Liên quan bằng chứng tuân thủ — thu thập và đánh giá", 70);

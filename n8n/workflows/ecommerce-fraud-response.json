@@ -170,7 +170,7 @@
       "id": "593ad56b-b5cd-5910-9485-ddd8b4ce933e"
     },
     {
-      "name": "🔒 Tạm giữ đơn hàng",
+      "name": "🚫 Tự động hủy đơn hàng",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "parameters": {
@@ -195,7 +195,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ status: 'on_hold', metadata: { fraudWorkflowAt: new Date().toISOString(), fraudWorkflowExecution: $('🔍 Kiểm tra dữ liệu').first().json.executionId, fraudWorkflowRisk: $('🧮 Chấm điểm & Soạn cảnh báo').first().json.riskScore } }) }}"
+        "jsonBody": "={{ JSON.stringify({ status: 'cancelled', note: 'Tự động hủy bởi n8n SOAR (risk_score >= 50)', metadata: { fraudWorkflowAt: new Date().toISOString(), fraudWorkflowExecution: $('🔍 Kiểm tra dữ liệu').first().json.executionId, fraudWorkflowRisk: $('🧮 Chấm điểm & Soạn cảnh báo').first().json.riskScore, soarDecision: 'auto_cancel', soarNote: 'Tự động hủy bởi n8n SOAR (risk_score >= 50)' } }) }}"
       },
       "position": [
         1100,
@@ -208,15 +208,42 @@
       "waitBetweenTries": 2000
     },
     {
-      "name": "✅ Đơn trong ngưỡng",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
-      "parameters": {},
+      "name": "✅ Xác nhận đơn hàng",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/store/admin/orders/' + $('🔍 Kiểm tra dữ liệu').first().json.orderId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.MG_API_TOKEN || '' }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'confirmed', metadata: { fraudWorkflowAt: new Date().toISOString(), fraudWorkflowExecution: $('🔍 Kiểm tra dữ liệu').first().json.executionId, fraudWorkflowRisk: $('🧮 Chấm điểm & Soạn cảnh báo').first().json.riskScore, soarDecision: 'auto_confirm', soarNote: 'Đơn trong ngưỡng an toàn (risk_score < 50) — n8n SOAR xác nhận' } }) }}"
+      },
       "position": [
         1100,
         140
       ],
-      "id": "36b91229-3aaa-5950-98b2-27822433b566"
+      "id": "36b91229-3aaa-5950-98b2-27822433b566",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
     },
     {
       "name": "🛡️ Tự động chặn IP",
@@ -298,7 +325,7 @@
         "resource": "message",
         "operation": "sendMessage",
         "chatId": "={{ $env.TELEGRAM_CHAT_ID || '' }}",
-        "text": "={{ $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.telegramText }}",
+        "text": "={{ ($('🧮 Chấm điểm & Soạn cảnh báo').first().json.riskScore >= 50 ? '🚫 <b>KẾT QUẢ SOAR: ĐÃ TỰ ĐỘNG HỦY ĐƠN</b>\\n<b>Đơn hàng</b> <code>' + $('🧮 Chấm điểm & Soạn cảnh báo').first().json.order.order_number + '</code> · <b>Rủi ro</b> ' + $('🧮 Chấm điểm & Soạn cảnh báo').first().json.riskScore + '/100\\n<b>Ghi chú</b> Tự động hủy bởi n8n SOAR (risk_score >= 50)\\n━━━━━━━━━━━━━━━━━━━━\\n' : '✅ <b>KẾT QUẢ SOAR: ĐÃ XÁC NHẬN ĐƠN</b>\\n<b>Đơn hàng</b> <code>' + $('🧮 Chấm điểm & Soạn cảnh báo').first().json.order.order_number + '</code> · <b>Rủi ro</b> ' + $('🧮 Chấm điểm & Soạn cảnh báo').first().json.riskScore + '/100\\n<b>Ghi chú</b> Đơn trong ngưỡng an toàn (risk_score &lt; 50) — đã xác nhận\\n━━━━━━━━━━━━━━━━━━━━\\n') + $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.telegramText }}",
         "additionalFields": {
           "parse_mode": "HTML",
           "disable_web_page_preview": true,
@@ -441,7 +468,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ workflowId: 'ecommerce-fraud-response', status: 'success', durationMs: Math.max(1, Date.now() - new Date($('🔍 Kiểm tra dữ liệu').first().json.receivedAt).getTime()), nodeCount: 23, metrics: { risk_score: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.riskScore, order_number: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.order.order_number, held: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.riskScore >= 50, flags: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.flags.length, ai_analysis: Boolean($('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.aiAnalysis), telegram_alert: Boolean($env.TELEGRAM_BOT_TOKEN && $env.TELEGRAM_CHAT_ID), email_alert: Boolean($env.MG_SMTP_HOST && $env.MG_SMTP_USER && $env.MG_SMTP_PASSWORD) }, message: 'n8n đã xử lý gian lận đơn ' + $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.order.order_number }) }}"
+        "jsonBody": "={{ JSON.stringify({ workflowId: 'ecommerce-fraud-response', status: 'success', durationMs: Math.max(1, Date.now() - new Date($('🔍 Kiểm tra dữ liệu').first().json.receivedAt).getTime()), nodeCount: 23, metrics: { risk_score: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.riskScore, order_number: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.order.order_number, held: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.riskScore >= 50, decision: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.riskScore >= 50 ? 'cancelled' : 'confirmed', flags: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.flags.length, ai_analysis: Boolean($('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.aiAnalysis), telegram_alert: Boolean($env.TELEGRAM_BOT_TOKEN && $env.TELEGRAM_CHAT_ID), email_alert: Boolean($env.MG_SMTP_HOST && $env.MG_SMTP_USER && $env.MG_SMTP_PASSWORD) }, message: 'n8n đã xử lý gian lận đơn ' + $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.order.order_number }) }}"
       },
       "position": [
         2420,
@@ -455,7 +482,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
-        "content": "# Phản hồi Gian lận Thương mại điện tử\nXác minh IP/quốc gia · chấm điểm rủi ro · Groq AI đánh giá · tạm giữ đơn · tự động chặn IP · cảnh báo SOC\n\n**Kích hoạt:** webhook `mg-ecommerce-fraud` · **Node thực thi:** 17 · **Kênh:** 📱 Telegram + 📧 Gmail · **Phụ trách:** SOC Automation",
+        "content": "# Phản hồi Gian lận Thương mại điện tử\nXác minh IP/quốc gia · chấm điểm rủi ro · Groq AI đánh giá · rủi ro ≥50 tự động hủy đơn + chặn IP · rủi ro <50 xác nhận đơn · cảnh báo SOC\n\n**Kích hoạt:** webhook `mg-ecommerce-fraud` · **Node thực thi:** 17 · **Kênh:** 📱 Telegram + 📧 Gmail · **Phụ trách:** SOC Automation",
         "height": 180,
         "width": 1950,
         "color": 5
@@ -487,7 +514,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
-        "content": "## ② Phản hồi\nĐơn rủi ro ≥50 bị tạm giữ và IP nguồn được tự động chặn qua API (bỏ qua IP riêng tư/allowlist). Gửi Telegram/Gmail độc lập, cập nhật cảnh báo SOC và sự kiện bảo mật.",
+        "content": "## ② Phản hồi\nĐơn rủi ro ≥50 bị tự động hủy (`cancelled`) bởi n8n SOAR với ghi chú “Tự động hủy bởi n8n SOAR (risk_score >= 50)” và IP nguồn được tự động chặn qua API (bỏ qua IP riêng tư/allowlist). Đơn <50 được chuyển sang `confirmed`. Gửi Telegram kết quả + Gmail cảnh báo độc lập, cập nhật cảnh báo SOC và sự kiện bảo mật.",
         "height": 145,
         "width": 1300,
         "color": 4
@@ -751,21 +778,21 @@
       "main": [
         [
           {
-            "node": "🔒 Tạm giữ đơn hàng",
+            "node": "🚫 Tự động hủy đơn hàng",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "✅ Đơn trong ngưỡng",
+            "node": "✅ Xác nhận đơn hàng",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "🔒 Tạm giữ đơn hàng": {
+    "🚫 Tự động hủy đơn hàng": {
       "main": [
         [
           {
@@ -787,7 +814,7 @@
         ]
       ]
     },
-    "✅ Đơn trong ngưỡng": {
+    "✅ Xác nhận đơn hàng": {
       "main": [
         [
           {

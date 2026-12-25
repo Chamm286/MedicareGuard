@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { ArrowLeft, Package, ShieldAlert, ShieldCheck, Truck } from "lucide-react";
+import { ArrowLeft, Clock, Package, ShieldAlert, ShieldCheck, Truck, XCircle } from "lucide-react";
 import { useToast } from "@/components/toast";
 import { cn } from "@/lib/utils";
 import { formatStoreDate, formatVnd, orderStatusLabel, paymentStatusLabel, paymentMethodLabel, storeFetch, type StoreOrder } from "@/lib/store";
@@ -51,8 +51,60 @@ function OrderDetailPageContent() {
     );
   }
 
-  const held = order.status === "on_hold";
-  const risky = (order.risk_score || 0) >= 50;
+  const status = order.status;
+  const held = status === "on_hold";
+  const cancelled = status === "cancelled";
+  const confirmed = ["confirmed", "processing", "shipped", "delivered"].includes(status);
+  const noteValue = order.metadata?.note ?? order.metadata?.soarNote;
+  const cancellationNote = typeof noteValue === "string" ? noteValue : "";
+
+  const stateCard = cancelled
+    ? {
+        wrapper: "border-rose-200 bg-rose-50",
+        titleClass: "text-rose-700",
+        iconClass: "text-rose-600",
+        icon: XCircle,
+        title: "Đơn hàng đã bị hủy",
+        description: "Đơn hàng đã bị hủy và sẽ không được giao.",
+        hint: "Vui lòng liên hệ bộ phận hỗ trợ nếu bạn cần thêm thông tin.",
+      }
+    : held
+      ? {
+          wrapper: "border-amber-200 bg-amber-50",
+          titleClass: "text-amber-700",
+          iconClass: "text-amber-600",
+          icon: ShieldAlert,
+          title: "Đang kiểm tra gian lận",
+          description: "Đơn đang bị tạm giữ để SOC kiểm tra trước khi xử lý.",
+          hint: "Nếu điểm rủi ro từ 50 trở lên, n8n SOAR sẽ tự động hủy đơn; nếu dưới ngưỡng, đơn sẽ được xác nhận.",
+        }
+      : confirmed
+        ? {
+            wrapper: "border-emerald-200 bg-emerald-50",
+            titleClass: "text-emerald-700",
+            iconClass: "text-emerald-600",
+            icon: ShieldCheck,
+            title: status === "delivered" ? "Đơn hàng đã được giao" : status === "shipped" ? "Đơn hàng đang được giao" : status === "processing" ? "Đơn hàng đang được xử lý" : "Đơn hàng đã được xác nhận",
+            description: status === "delivered" ? "Đơn hàng đã được giao thành công đến bạn." : status === "shipped" ? "Đơn hàng đang trên đường giao đến bạn." : status === "processing" ? "Đơn hàng đã được xác nhận và đang được chuẩn bị." : "Đơn hàng nằm trong ngưỡng an toàn và đã được xác nhận.",
+            hint: status === "delivered" ? "Cảm ơn bạn đã mua sắm tại Medicare Store." : "Cửa hàng sẽ tiếp tục chuẩn bị và giao hàng.",
+          }
+        : {
+            wrapper: "border-blue-200 bg-blue-50",
+            titleClass: "text-blue-700",
+            iconClass: "text-blue-600",
+            icon: Clock,
+            title: "Đơn hàng đang chờ xác nhận",
+            description: "Đơn hàng đã được tiếp nhận và đang chờ xác nhận.",
+            hint: "Cửa hàng sẽ xác nhận đơn trong thời gian sớm nhất.",
+          };
+  const StateIcon = stateCard.icon;
+  const statusPillClass = cancelled
+    ? "border-rose-200 bg-rose-50 text-rose-700"
+    : held
+      ? "border-amber-200 bg-amber-50 text-amber-700"
+      : confirmed
+        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+        : "border-blue-200 bg-blue-50 text-blue-700";
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
@@ -64,7 +116,7 @@ function OrderDetailPageContent() {
           <h1 className="mt-1 font-mono text-2xl font-bold text-slate-900">{order.order_number}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <span className={cn("rounded-full border px-3 py-1 text-[11px] font-semibold", held ? "border-amber-200 bg-amber-50 text-amber-700" : order.status === "delivered" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : order.status === "cancelled" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-blue-200 bg-blue-50 text-blue-700")}>{orderStatusLabel[order.status] || order.status}</span>
+          <span className={cn("rounded-full border px-3 py-1 text-[11px] font-semibold", statusPillClass)}>{orderStatusLabel[order.status] || order.status}</span>
           <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600">{paymentStatusLabel[order.payment_status] || order.payment_status}</span>
         </div>
       </div>
@@ -108,14 +160,18 @@ function OrderDetailPageContent() {
         </div>
 
         <aside className="space-y-4">
-          <div className={cn("rounded-3xl border p-5 shadow-sm", risky ? "border-amber-200 bg-amber-50" : "border-emerald-200 bg-emerald-50")}>
+          <div className={cn("rounded-3xl border p-5 shadow-sm", stateCard.wrapper)}>
             <div className="flex items-center gap-2">
-              {risky ? <ShieldAlert className="h-5 w-5 text-amber-600" /> : <ShieldCheck className="h-5 w-5 text-emerald-600" />}
-              <h3 className={cn("font-display text-base font-bold", risky ? "text-amber-700" : "text-emerald-700")}>{risky ? "Đang kiểm tra gian lận" : "Đơn hàng an toàn"}</h3>
+              <StateIcon className={cn("h-5 w-5", stateCard.iconClass)} />
+              <h3 className={cn("font-display text-base font-bold", stateCard.titleClass)}>{stateCard.title}</h3>
             </div>
-            <p className="mt-2 text-sm text-slate-600">Điểm rủi ro: <span className="font-bold">{order.risk_score}/100</span></p>
+            <p className="mt-2 text-sm text-slate-600">{stateCard.description}</p>
+            <p className="mt-1 text-sm text-slate-600">Điểm rủi ro: <span className="font-bold">{order.risk_score}/100</span></p>
             {order.ip_address && <p className="mt-1 text-[11px] text-slate-500">IP {order.ip_address} · {order.ip_country || order.shipping_country}</p>}
-            {held && <p className="mt-2 text-[11px] font-medium text-amber-700">Đơn đang bị tạm giữ để SOC kiểm tra trước khi xử lý.</p>}
+            {cancelled && cancellationNote && (
+              <p className={cn("mt-3 rounded-xl border px-3 py-2 text-[11px] font-medium", "border-rose-200 bg-white/70 text-rose-700")}>Ghi chú hủy đơn: {cancellationNote}</p>
+            )}
+            <p className={cn("mt-2 text-[11px] font-medium", stateCard.titleClass)}>{stateCard.hint}</p>
           </div>
 
           {order.sepay && (

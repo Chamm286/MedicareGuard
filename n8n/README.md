@@ -9,7 +9,7 @@ MedicareGuard ships **15 focused n8n playbooks** using **20–31 executable node
 | Leo thang SLA Lỗ hổng | 28 | `POST /webhook/mg-vulnerability` + cron `0 */6 * * *` | Chấm EPSS/KEV, giao chủ sở hữu, tạo yêu cầu thay đổi, cảnh báo |
 | Bằng chứng Tuân thủ Liên tục | 28 | `POST /webhook/mg-compliance` + cron `0 2 * * *` | Gói bằng chứng HIPAA/NIST/ISO, nhật ký kiểm toán bất biến |
 | Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại | 28 | `POST /webhook/mg-attack-monitor` + mỗi 5 phút | Tự động chặn IP, AI Agent phân tích, bản tin Telegram + Gmail cho tấn công critical/high mới |
-| Phản hồi Gian lận Thương mại điện tử | 23 | `POST /webhook/mg-ecommerce-fraud` | Giữ đơn, AI Agent đánh giá, tự động chặn IP, cảnh báo SOC |
+| Phản hồi Gian lận Thương mại điện tử | 23 | `POST /webhook/mg-ecommerce-fraud` | Tự động hủy đơn rủi ro ≥50 kèm ghi chú, xác nhận đơn <50, AI Agent đánh giá, tự động chặn IP, cảnh báo SOC |
 | Chat AI phân tích SOC | 29 | `POST /webhook/mg-ai-chat` | Guardrail chống prompt injection, đọc ngữ cảnh SOC từ PostgreSQL, trả lời bằng Groq/OpenAI/Gemini với fallback database, trích dẫn `[bảng:id]`, ghi `ai_audit_logs` |
 | AI Incident Summarizer | 28 | `POST /webhook/mg-ai-summarizer` | Tải sự cố + cảnh báo + tài sản + lỗ hổng + kiểm soát từ PostgreSQL, tóm tắt tiếng Việt có trích dẫn, ghi `ai_audit_logs`, báo Telegram/Gmail/in-app cho sự cố critical/high |
 | Phát hiện tấn công danh tính | 29 | `POST /webhook/mg-identity-attack` | Dùng API MedicareGuard để lấy lịch sử đăng nhập, lưu bằng chứng/cảnh báo/audit; phân tích tấn công tài khoản và leo thang đặc quyền bằng AI Agent + MITRE ATT&CK |

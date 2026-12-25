@@ -37,7 +37,7 @@ Luồng demo chuẩn: `/portal` → bấm một kịch bản tấn công → m�
 
 1. Open `/store`, add a product to the cart and apply a coupon at checkout.
 2. Complete a normal checkout to see the order confirmation and order tracking page.
-3. For the fraud scenario, use a high-value card order with a large quantity (>=20 items) from a Vietnamese IP; the backend holds the order, creates a SOC alert and dispatches `mg-ecommerce-fraud` to n8n.
+3. For the fraud scenario, use a high-value card order with a large quantity (>=20 items) from a Vietnamese IP; the backend holds the order (`on_hold`), creates a SOC alert and dispatches `mg-ecommerce-fraud` to n8n. n8n then auto-cancels orders with `risk_score >= 50` (note “Tự động hủy bởi n8n SOAR (risk_score >= 50)”) and confirms orders below 50.
 4. Show the Telegram alert, the n8n execution, and the store admin page at `/store/admin` using the SOC admin account.
 
 ## Kiểm thử tự động toàn bộ kịch bản Việt Nam
@@ -63,7 +63,7 @@ cd backend && npm run seed:reset
 - `Sự kiện gian lận`: lấy từ `store_security_events`, do checkout rủi ro cao tạo ra.
 - `Bán chạy`: tổng hợp từ `store_order_items`.
 
-Dữ liệu seed có 6 đơn, tất cả IP đều ở Việt Nam. Hai đơn rủi ro cao dùng kịch bản đơn giá trị lớn + thẻ + số lượng lớn, nên vẫn bị tạm giữ mà không cần IP nước ngoài. Ngưỡng chặn và gửi n8n là `risk_score >= 50`. Checkout thật từ trình duyệt của bạn cũng lấy IP/quốc gia Việt Nam.
+Dữ liệu seed có 6 đơn, tất cả IP đều ở Việt Nam. Hai đơn rủi ro cao dùng kịch bản đơn giá trị lớn + thẻ + số lượng lớn nên có sẵn `risk_score` trên 50 và trạng thái `on_hold` chờ SOC/n8n xử lý, không cần IP nước ngoài. Ngưỡng chặn và gửi n8n là `risk_score >= 50` (cấu hình backend `FRAUD_RISK_THRESHOLD`, mặc định 50, đồng bộ với điều kiện IF trong workflow n8n). Checkout thật từ trình duyệt của bạn cũng lấy IP/quốc gia Việt Nam.
 
 ## Khách hàng "tấn công" gì?
 
@@ -72,12 +72,12 @@ Khách bình thường chỉ mua hàng. Kịch bản tấn công là một khác
 1. SQL injection ở tìm kiếm sản phẩm: thử `' OR 1=1 --`; backend dùng parameterized query nên không lộ dữ liệu.
 2. Gọi API admin khi chưa đăng nhập: trả `401`.
 3. Sửa giá trong giỏ/checkout: backend bỏ qua giá client gửi lên và tính lại từ DB.
-4. Checkout gian lận: đơn giá trị cao, thẻ tín dụng, số lượng lớn (>=20 món) từ IP Việt Nam; đơn bị `on_hold`, tạo alert và gọi n8n.
+4. Checkout gian lận: đơn giá trị cao, thẻ tín dụng, số lượng lớn (>=20 món) từ IP Việt Nam; đơn ban đầu bị `on_hold`, tạo alert và gọi n8n; n8n SOAR tự động hủy `cancelled` kèm ghi chú nếu `risk_score >= 50` hoặc xác nhận `confirmed` nếu dưới ngưỡng.
 
 ## Khi nào gửi Telegram/Mailpit?
 
 - Chỉ khi checkout tạo đơn có `risk_score >= 50`: backend gọi webhook n8n `mg-ecommerce-fraud`.
-- n8n gửi Telegram thật nếu `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` có trong môi trường.
+- Workflow n8n gửi Telegram kèm kết quả SOAR (đã tự động hủy hay đã xác nhận đơn). Telegram chỉ gửi thật nếu `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` có trong môi trường.
 - "Gmail" trong demo được mô phỏng bằng SMTP local Mailpit (`127.0.0.1:1025`), không phải Gmail thật. Xem thư tại link Mailpit ở trên.
 - Các workflow SOC khác (giám sát tấn công, ransomware, phishing, SLA) cũng gửi Telegram/Mailpit khi có sự kiện.
 - Thêm vào giỏ, xem sản phẩm, đăng nhập bình thường không gửi Telegram/Mailpit.

@@ -1913,15 +1913,15 @@ SELECT (SELECT count(*) FROM alert)::int AS alerts_updated, (SELECT count(*) FRO
     groqModelNode(AI_MODEL, [870, 460]),
     code(AI_MERGE, mergeCode, [880, 300]),
     ifNode("⚠️ Rủi ro cao?", "={{ $json.riskScore }}", 50, [880, 0]),
-    http("🔒 Tạm giữ đơn hàng", "PATCH", `={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/store/admin/orders/' + ${ref("🔍 Kiểm tra dữ liệu", "orderId")} }}`, [1100, -140], jsonBody(`status: 'on_hold', metadata: { fraudWorkflowAt: new Date().toISOString(), fraudWorkflowExecution: ${ref("🔍 Kiểm tra dữ liệu", "executionId")}, fraudWorkflowRisk: ${ref("🧮 Chấm điểm & Soạn cảnh báo", "riskScore")} }`)),
-    node("✅ Đơn trong ngưỡng", "n8n-nodes-base.noOp", 1, {}, [1100, 140]),
+    http("🚫 Tự động hủy đơn hàng", "PATCH", `={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/store/admin/orders/' + ${ref("🔍 Kiểm tra dữ liệu", "orderId")} }}`, [1100, -140], jsonBody(`status: 'cancelled', note: 'Tự động hủy bởi n8n SOAR (risk_score >= 50)', metadata: { fraudWorkflowAt: new Date().toISOString(), fraudWorkflowExecution: ${ref("🔍 Kiểm tra dữ liệu", "executionId")}, fraudWorkflowRisk: ${ref("🧮 Chấm điểm & Soạn cảnh báo", "riskScore")}, soarDecision: 'auto_cancel', soarNote: 'Tự động hủy bởi n8n SOAR (risk_score >= 50)' }`)),
+    http("✅ Xác nhận đơn hàng", "PATCH", `={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/store/admin/orders/' + ${ref("🔍 Kiểm tra dữ liệu", "orderId")} }}`, [1100, 140], jsonBody(`status: 'confirmed', metadata: { fraudWorkflowAt: new Date().toISOString(), fraudWorkflowExecution: ${ref("🔍 Kiểm tra dữ liệu", "executionId")}, fraudWorkflowRisk: ${ref("🧮 Chấm điểm & Soạn cảnh báo", "riskScore")}, soarDecision: 'auto_confirm', soarNote: 'Đơn trong ngưỡng an toàn (risk_score < 50) — n8n SOAR xác nhận' }`)),
     http("🛡️ Tự động chặn IP", "POST", apiUrl("/automation/auto-block-attacks"), [1210, -320], jsonBody(`executionId: ${ref("🔍 Kiểm tra dữ liệu", "executionId")}, source: 'ecommerce-fraud-response', attacks: [{ alertId: ${ref("🔍 Kiểm tra dữ liệu", "alertId")}, source_ip: ${ref("🧮 Chấm điểm & Soạn cảnh báo", "order.ip_address")}, title: 'Gian lận đơn ' + ${ref("🧮 Chấm điểm & Soạn cảnh báo", "order.order_number")}, risk_score: ${ref("🧮 Chấm điểm & Soạn cảnh báo", "riskScore")} }]`), { alwaysOutputData: true }),
     ifNode("📱 Telegram sẵn sàng?", "={{ Boolean($env.TELEGRAM_BOT_TOKEN && $env.TELEGRAM_CHAT_ID) }}", true, [1320, 0]),
     node("📱 Gửi Telegram", "n8n-nodes-base.telegram", 1.2, {
       resource: "message",
       operation: "sendMessage",
       chatId: "={{ $env.TELEGRAM_CHAT_ID || '' }}",
-      text: "={{ $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.telegramText }}",
+      text: "={{ ($('🧮 Chấm điểm & Soạn cảnh báo').first().json.riskScore >= 50 ? '🚫 <b>KẾT QUẢ SOAR: ĐÃ TỰ ĐỘNG HỦY ĐƠN</b>\\n<b>Đơn hàng</b> <code>' + $('🧮 Chấm điểm & Soạn cảnh báo').first().json.order.order_number + '</code> · <b>Rủi ro</b> ' + $('🧮 Chấm điểm & Soạn cảnh báo').first().json.riskScore + '/100\\n<b>Ghi chú</b> Tự động hủy bởi n8n SOAR (risk_score >= 50)\\n━━━━━━━━━━━━━━━━━━━━\\n' : '✅ <b>KẾT QUẢ SOAR: ĐÃ XÁC NHẬN ĐƠN</b>\\n<b>Đơn hàng</b> <code>' + $('🧮 Chấm điểm & Soạn cảnh báo').first().json.order.order_number + '</code> · <b>Rủi ro</b> ' + $('🧮 Chấm điểm & Soạn cảnh báo').first().json.riskScore + '/100\\n<b>Ghi chú</b> Đơn trong ngưỡng an toàn (risk_score &lt; 50) — đã xác nhận\\n━━━━━━━━━━━━━━━━━━━━\\n') + $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.telegramText }}",
       additionalFields: { parse_mode: "HTML", disable_web_page_preview: true, appendAttribution: false },
     }, [1540, -120], { credentials: { telegramApi: { id: "mg-telegram-credential", name: "MedicareGuard Telegram" } }, onError: "continueRegularOutput" }),
     ifNode("📧 Gmail sẵn sàng?", "={{ Boolean($env.MG_SMTP_HOST && $env.MG_SMTP_USER && $env.MG_SMTP_PASSWORD) }}", true, [1760, 0]),
@@ -1935,12 +1935,12 @@ SELECT (SELECT count(*) FROM alert)::int AS alerts_updated, (SELECT count(*) FRO
       options: {},
     }, [1980, -120], { credentials: { smtp: { id: "mg-smtp-credential", name: "MedicareGuard SMTP" } }, onError: "continueRegularOutput" }),
     http("📝 Ghi nhận phản hồi", "POST", `={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/store/admin/orders/' + ${ref("🔍 Kiểm tra dữ liệu", "orderId")} + '/record-fraud-response' }}`, [2200, 0], jsonBody(`alertId: ${ref("🔍 Kiểm tra dữ liệu", "alertId")}, riskScore: ${ref("🧮 Chấm điểm & Soạn cảnh báo", "riskScore")}, executionId: ${ref("🔍 Kiểm tra dữ liệu", "executionId")}`)),
-    http("🏁 Kết thúc phiên chạy", "POST", `={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/automation/executions/' + ${ref("🔍 Kiểm tra dữ liệu", "executionId")} + '/complete' }}`, [2420, 0], jsonBody(`workflowId: 'ecommerce-fraud-response', status: 'success', durationMs: Math.max(1, Date.now() - new Date($('🔍 Kiểm tra dữ liệu').first().json.receivedAt).getTime()), nodeCount: 17, metrics: { risk_score: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.riskScore, order_number: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.order.order_number, held: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.riskScore >= 50, flags: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.flags.length, ai_analysis: Boolean($('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.aiAnalysis), telegram_alert: Boolean($env.TELEGRAM_BOT_TOKEN && $env.TELEGRAM_CHAT_ID), email_alert: Boolean($env.MG_SMTP_HOST && $env.MG_SMTP_USER && $env.MG_SMTP_PASSWORD) }, message: 'n8n đã xử lý gian lận đơn ' + $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.order.order_number`)),
+    http("🏁 Kết thúc phiên chạy", "POST", `={{ ($env.MG_API_URL || 'http://localhost:4000/api') + '/automation/executions/' + ${ref("🔍 Kiểm tra dữ liệu", "executionId")} + '/complete' }}`, [2420, 0], jsonBody(`workflowId: 'ecommerce-fraud-response', status: 'success', durationMs: Math.max(1, Date.now() - new Date($('🔍 Kiểm tra dữ liệu').first().json.receivedAt).getTime()), nodeCount: 17, metrics: { risk_score: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.riskScore, order_number: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.order.order_number, held: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.riskScore >= 50, decision: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.riskScore >= 50 ? 'cancelled' : 'confirmed', flags: $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.flags.length, ai_analysis: Boolean($('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.aiAnalysis), telegram_alert: Boolean($env.TELEGRAM_BOT_TOKEN && $env.TELEGRAM_CHAT_ID), email_alert: Boolean($env.MG_SMTP_HOST && $env.MG_SMTP_USER && $env.MG_SMTP_PASSWORD) }, message: 'n8n đã xử lý gian lận đơn ' + $('🧩 Hợp nhất AI & Chuẩn bị cảnh báo').first().json.order.order_number`)),
   ];
 
-  nodes.push(sticky("Ghi chú — Tổng quan", "# Phản hồi Gian lận Thương mại điện tử\nXác minh IP/quốc gia · chấm điểm rủi ro · Groq AI đánh giá · tạm giữ đơn · tự động chặn IP · cảnh báo SOC\n\n**Kích hoạt:** webhook `mg-ecommerce-fraud` · **Node thực thi:** 17 · **Kênh:** 📱 Telegram + 📧 Gmail · **Phụ trách:** SOC Automation", [0, -460], 1950, 180, 4));
+  nodes.push(sticky("Ghi chú — Tổng quan", "# Phản hồi Gian lận Thương mại điện tử\nXác minh IP/quốc gia · chấm điểm rủi ro · Groq AI đánh giá · rủi ro ≥50 tự động hủy đơn + chặn IP · rủi ro <50 xác nhận đơn · cảnh báo SOC\n\n**Kích hoạt:** webhook `mg-ecommerce-fraud` · **Node thực thi:** 17 · **Kênh:** 📱 Telegram + 📧 Gmail · **Phụ trách:** SOC Automation", [0, -460], 1950, 180, 4));
   nodes.push(sticky("Ghi chú — Đánh giá", "## ① Đánh giá\nTải đơn hàng, đối chiếu IP/quốc gia, số đơn cùng IP trong 24 giờ, chấm điểm rủi ro do backend và để Groq AI đánh giá độ tin cậy.", [0, -210], 1000, 145, 1));
-  nodes.push(sticky("Ghi chú — Phản hồi", "## ② Phản hồi\nĐơn rủi ro ≥50 bị tạm giữ và IP nguồn được tự động chặn qua API (bỏ qua IP riêng tư/allowlist). Gửi Telegram/Gmail độc lập, cập nhật cảnh báo SOC và sự kiện bảo mật.", [1100, -210], 1300, 145, 3));
+  nodes.push(sticky("Ghi chú — Phản hồi", "## ② Phản hồi\nĐơn rủi ro ≥50 bị tự động hủy (`cancelled`) bởi n8n SOAR với ghi chú “Tự động hủy bởi n8n SOAR (risk_score >= 50)” và IP nguồn được tự động chặn qua API (bỏ qua IP riêng tư/allowlist). Đơn <50 được chuyển sang `confirmed`. Gửi Telegram kết quả + Gmail cảnh báo độc lập, cập nhật cảnh báo SOC và sự kiện bảo mật.", [1100, -210], 1300, 145, 3));
 
   const connections = {
     ["📥 " + spec.triggerLabel]: { main: [[{ node: "🔍 Kiểm tra dữ liệu", type: "main", index: 0 }]] },
@@ -1951,12 +1951,12 @@ SELECT (SELECT count(*) FROM alert)::int AS alerts_updated, (SELECT count(*) FRO
     [AI_MODEL]: { ai_languageModel: [[{ node: AI_AGENT, type: "ai_languageModel", index: 0 }]] },
     [AI_MERGE]: { main: [[{ node: "⚠️ Rủi ro cao?", type: "main", index: 0 }]] },
     "⚠️ Rủi ro cao?": { main: [
-      [{ node: "🔒 Tạm giữ đơn hàng", type: "main", index: 0 }],
-      [{ node: "✅ Đơn trong ngưỡng", type: "main", index: 0 }],
+      [{ node: "🚫 Tự động hủy đơn hàng", type: "main", index: 0 }],
+      [{ node: "✅ Xác nhận đơn hàng", type: "main", index: 0 }],
     ] },
-    "🔒 Tạm giữ đơn hàng": { main: [[{ node: "🛡️ Tự động chặn IP", type: "main", index: 0 }]] },
+    "🚫 Tự động hủy đơn hàng": { main: [[{ node: "🛡️ Tự động chặn IP", type: "main", index: 0 }]] },
     "🛡️ Tự động chặn IP": { main: [[{ node: "📱 Telegram sẵn sàng?", type: "main", index: 0 }]] },
-    "✅ Đơn trong ngưỡng": { main: [[{ node: "📱 Telegram sẵn sàng?", type: "main", index: 0 }]] },
+    "✅ Xác nhận đơn hàng": { main: [[{ node: "📱 Telegram sẵn sàng?", type: "main", index: 0 }]] },
     "📱 Telegram sẵn sàng?": { main: [
       [{ node: "📱 Gửi Telegram", type: "main", index: 0 }],
       [{ node: "📧 Gmail sẵn sàng?", type: "main", index: 0 }],

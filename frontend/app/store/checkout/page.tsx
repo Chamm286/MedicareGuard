@@ -233,7 +233,7 @@ export default function CheckoutPage() {
                 <input id="checkout-notes" value={form.notes} onChange={(event) => set("notes", event.target.value)} className={inputClass(undefined)} placeholder="Ví dụ: giao giờ hành chính" />
               </Field>
             </div>
-            <p className="mt-3 text-[11px] text-slate-500">Mẹo demo gian lận tại Việt Nam: chọn thanh toán thẻ, đặt từ 20 món và đơn từ 3.000.000 ₫. Hệ thống vẫn tạm giữ đơn nếu tổng hợp các dấu hiệu vượt ngưỡng, không cần IP nước ngoài.</p>
+            <p className="mt-3 text-[11px] text-slate-500">Mẹo demo gian lận tại Việt Nam: chọn thanh toán thẻ, đặt từ 20 món và đơn từ 3.000.000 ₫. Hệ thống vẫn tạm giữ đơn nếu tổng hợp các dấu hiệu vượt ngưỡng, không cần IP nước ngoài; n8n SOAR sẽ tự động hủy đơn rủi ro ≥50 kèm ghi chú.</p>
           </div>
 
           <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">

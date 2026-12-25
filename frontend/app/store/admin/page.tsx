@@ -627,7 +627,7 @@ export default function StoreAdminPage() {
                     <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[9px] font-semibold text-slate-500">2 workflow · 43 nút · 2 AI Agent</span>
                   </div>
                   <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-500">
-                    Chấm điểm rủi ro đơn hàng, xác minh IP/quốc gia, tạm giữ đơn đáng ngờ, tự động chặn IP qua <code className="font-mono text-blue-700">mg-ecommerce-fraud</code> / <code className="font-mono text-blue-700">mg-fraud-confirmed</code> và ghi nhận kiểm toán SOC.
+                    Chấm điểm rủi ro đơn hàng, xác minh IP/quốc gia, tự động hủy đơn rủi ro ≥50 kèm ghi chú hoặc xác nhận đơn &lt;50, tự động chặn IP qua <code className="font-mono text-blue-700">mg-ecommerce-fraud</code> / <code className="font-mono text-blue-700">mg-fraud-confirmed</code> và ghi nhận kiểm toán SOC.
                   </p>
                 </div>
               </div>
@@ -639,7 +639,7 @@ export default function StoreAdminPage() {
                   id: "ecommerce-fraud-response",
                   label: "E-commerce Fraud",
                   name: "Phản hồi Gian lận Thương mại điện tử",
-                  description: "Phát hiện đơn rủi ro cao, AI Agent đánh giá gian lận, tạm giữ đơn và chặn IP nguồn.",
+                  description: "Phát hiện đơn rủi ro cao, AI Agent đánh giá gian lận; rủi ro ≥50 tự động hủy đơn kèm ghi chú và chặn IP nguồn, dưới ngưỡng xác nhận đơn.",
                   meta: "23 nút · 5 sticky · 1 AI Agent",
                   webhook: "/webhook/mg-ecommerce-fraud",
                 },

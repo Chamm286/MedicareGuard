@@ -68,6 +68,11 @@ const config = {
     timeoutMs: Number(process.env.N8N_AI_CHAT_TIMEOUT_MS || 15000),
     webhookToken: process.env.MG_N8N_WEBHOOK_TOKEN || "",
   },
+  fraudRiskThreshold: (() => {
+    const configured = Number(process.env.FRAUD_RISK_THRESHOLD ?? process.env.MG_FRAUD_RISK_THRESHOLD ?? 50);
+    if (!Number.isFinite(configured)) return 50;
+    return Math.min(100, Math.max(1, Math.round(configured)));
+  })(),
 };
 
 module.exports = config;

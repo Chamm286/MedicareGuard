@@ -17,7 +17,7 @@ const UI_MAP = {
   "phishing-triage": { page: "/automation + /alerts/[id]", panel: "Badge Phishing, nút Run", expect: "Detonate URL/tệp giả lập, cách ly email, tạo sự cố & ticket đặt lại mật khẩu." },
   "vulnerability-sla": { page: "/automation + /vulnerabilities/[id]", panel: "Panel SLA Lỗ hổng (WorkflowPanel)", expect: "Lấy CVE CVSS cao nhất, chấm điểm lâm sàng, leo thang SLA & tạo ticket vá lỗi." },
   "compliance-evidence": { page: "/automation + /reports", panel: "Panel Bằng chứng Tuân thủ Liên tục", expect: "Thu thập bằng chứng IAM/firewall, đóng gói hash & cập nhật báo cáo kiểm toán." },
-  "ecommerce-fraud-response": { page: "/automation + /store/admin", panel: "Panel E-commerce Fraud + đơn on_hold", expect: "Xác minh IP/quốc gia, tạm giữ đơn rủi ro cao, auto-block IP an toàn & cảnh báo SOC." },
+  "ecommerce-fraud-response": { page: "/automation + /store/admin", panel: "Panel E-commerce Fraud + đơn tự động hủy", expect: "Xác minh IP/quốc gia, tự động hủy đơn rủi ro ≥50 kèm ghi chú hoặc xác nhận đơn <50, auto-block IP an toàn & cảnh báo SOC." },
   "live-attack-monitor": { page: "/automation + /dashboard", panel: "Badge Live Monitor (WorkflowPanel)", expect: "Quét cảnh báo chưa thông báo, auto-block IP công khai nghiêm trọng & gửi Telegram/Gmail." },
   "identity-attack": { page: "/automation + /users", panel: "Panel Phát hiện Tấn công Danh tính", expect: "Tải ngữ cảnh tài khoản, tạo yêu cầu phê duyệt UI (one-time decision) & ghi audit." },
   "impossible-travel": { page: "/automation + /logs", panel: "Panel Phát hiện Di chuyển Bất khả thi", expect: "Kiểm tra lịch sử phiên đăng nhập, tạo cảnh báo & thu hồi phiên sau khi admin duyệt." },
@@ -482,7 +482,7 @@ const html = `<!doctype html>
           <li><strong>Phishing &amp; Email độc hại</strong> — sandbox URL, cách ly thư, reset mật khẩu.</li>
           <li><strong>Lỗ hổng &amp; CVE / SLA</strong> — chấm điểm CVSS + rủi ro lâm sàng.</li>
           <li><strong>Danh tính &amp; Di chuyển bất khả thi</strong> — duyệt Admin one-time, thu hồi phiên.</li>
-          <li><strong>Gian lận TMĐT (Medicare Store)</strong> — giữ đơn on_hold, chặn IP an toàn.</li>
+          <li><strong>Gian lận TMĐT (Medicare Store)</strong> — tự động hủy đơn rủi ro ≥50, chặn IP an toàn.</li>
           <li><strong>Tuân thủ &amp; Săn tìm mối đe dọa</strong> — HIPAA / NIST / ISO 27001 + MITRE ATT&amp;CK.</li>
         </ol>
       </div>
@@ -525,7 +525,7 @@ const html = `<!doctype html>
           <tr><td><strong>2 (2 phút)</strong></td><td><code>/automation</code> → <code>ransomware-containment</code></td><td>Bấm <strong>Run</strong> playbook Ransomware Containment, mở chi tiết workflow &amp; DB Read/Write.</td><td>Hiện <code>executionId</code>, trạng thái <em>dispatched/success</em>, link mở thẳng canvas n8n.</td></tr>
           <tr><td><strong>3 (1.5 phút)</strong></td><td><code>/alerts/[id]</code> &amp; <code>/incidents/[id]</code></td><td>Mở cảnh báo/sự cố vừa xử lý, xem panel <em>AI Summarizer</em> &amp; <em>Incident Triage Agent</em>.</td><td>Thấy liên kết chặt chẽ giữa cảnh báo, sự cố, ticket &amp; workflow n8n.</td></tr>
           <tr><td><strong>4 (1.5 phút)</strong></td><td><code>/ai</code></td><td>Hỏi: <em>"Tóm tắt cảnh báo ransomware và đơn gian lận mới nhất"</em>.</td><td>AI trả lời kèm trích dẫn PostgreSQL (citations) và panel <code>ai-chat-analyst</code>.</td></tr>
-          <tr><td><strong>5 (2 phút)</strong></td><td><code>/store/admin</code> → <code>/firewall</code> → <code>/settings</code></td><td>Xem đơn gian lận <code>on_hold</code>, chạy <em>mg-block-ip</em>, mở <strong>DB &amp; API Proof</strong>.</td><td>Chứng minh rule chặn IP thật, số dòng DB thật &amp; mở Swagger <code>/api/docs</code>.</td></tr>
+          <tr><td><strong>5 (2 phút)</strong></td><td><code>/store/admin</code> → <code>/firewall</code> → <code>/settings</code></td><td>Xem đơn gian lận tự động hủy <code>cancelled</code> (hoặc <code>on_hold</code> chờ xử lý), chạy <em>mg-block-ip</em>, mở <strong>DB &amp; API Proof</strong>.</td><td>Chứng minh rule chặn IP thật, số dòng DB thật &amp; mở Swagger <code>/api/docs</code>.</td></tr>
         </tbody>
       </table>
     </div>

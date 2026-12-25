@@ -1262,7 +1262,7 @@
         "retry": false
       },
       {
-        "name": "🔒 Tạm giữ đơn hàng",
+        "name": "🚫 Tự động hủy đơn hàng",
         "type": "n8n-nodes-base.httpRequest",
         "typeLabel": "HTTP Request",
         "sticky": false,
@@ -1271,13 +1271,13 @@
         "retry": true
       },
       {
-        "name": "✅ Đơn trong ngưỡng",
-        "type": "n8n-nodes-base.noOp",
-        "typeLabel": "Điểm nối",
+        "name": "✅ Xác nhận đơn hàng",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeLabel": "HTTP Request",
         "sticky": false,
         "color": null,
         "trigger": false,
-        "retry": false
+        "retry": true
       },
       {
         "name": "🛡️ Tự động chặn IP",

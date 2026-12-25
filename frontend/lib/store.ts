@@ -96,6 +96,8 @@ export type StoreOrder = {
   risk_score: number;
   sepay?: { qrUrl: string | null; content: string; amount: number; accountNumber: string | null; bankCode: string | null; instructions: string };
   fraud_flags: string[];
+  notes?: string | null;
+  metadata?: Record<string, unknown> | null;
   ip_address?: string | null;
   ip_country?: string | null;
   ip_country_code?: string | null;

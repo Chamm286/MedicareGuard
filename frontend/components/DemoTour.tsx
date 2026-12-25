@@ -97,7 +97,7 @@ const STEPS: TourStep[] = [
     title: "Đơn gian lận & chặn IP",
     badge: "Bước 5 · Store Admin → Fraud Confirmed",
     description:
-      "Trong Quản trị cửa hàng, tìm đơn hàng gian lận đang ở trạng thái Tạm giữ (on_hold), xem cờ gian lận, chặn IP và kiểm tra quy tắc deny mới tại Chính sách tường lửa. Kích hoạt Fraud Confirmed nếu cần thông báo tự động.",
+      "Trong Quản trị cửa hàng, tìm đơn hàng gian lận (ban đầu Tạm giữ `on_hold`, sau đó n8n SOAR tự động hủy `cancelled` kèm ghi chú nếu rủi ro ≥50), xem cờ gian lận, chặn IP và kiểm tra quy tắc deny mới tại Chính sách tường lửa. Kích hoạt Fraud Confirmed nếu cần thông báo tự động.",
     links: [
       { label: "Quản trị cửa hàng", href: "/store/admin" },
       { label: "Chính sách tường lửa", href: "/firewall" },
