@@ -28,6 +28,7 @@ import { cn, countryName, formatNumber, relativeTime, riskBar, severityDot, time
 import { formatVNDateTime } from "@/lib/time";
 import { AttackAreaChart, SeverityDonut, SeverityLegend, TopAttackersBar } from "@/components/charts";
 import { ThreatMap } from "@/components/ThreatMap";
+import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { Button, Card, ErrorState, Modal, PageHeader, ProgressBar, SeverityBadge, Skeleton, StatCard, StatusBadge } from "@/components/ui";
 import { useToast } from "@/components/toast";
 
@@ -652,6 +653,13 @@ export default function DashboardPage() {
               </div>
             </Card>
           </div>
+
+          <WorkflowPanel
+            workflowId="live-attack-monitor"
+            title="Giám sát Tấn công Trực tiếp & Cảnh báo Điện thoại"
+            badgeLabel="Live Monitor"
+            compact
+          />
 
           <div className="flex flex-col items-start justify-between gap-2 rounded-xl border border-white/[0.05] bg-gradient-to-r from-brand-500/[0.07] via-transparent to-cyan-500/[0.05] px-4 py-3 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2 text-[11px] text-slate-400">
