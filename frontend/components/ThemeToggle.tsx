@@ -41,14 +41,14 @@ export function ThemeToggle({ compact = false, className }: { compact?: boolean;
         setTheme(next);
       }}
       className={cn(
-        "group inline-flex h-9 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 text-[10px] font-medium text-slate-300 transition hover:border-brand-400/35 hover:text-brand-200",
+        "group inline-flex h-9 items-center gap-2 rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 text-[11px] font-medium text-slate-300 transition hover:border-brand-400/35 hover:text-brand-200",
         className,
       )}
       aria-label={light ? "Chuyển sang giao diện tối" : "Chuyển sang giao diện sáng"}
       title={light ? "Chế độ tối" : "Chế độ sáng"}
       data-theme-toggle
     >
-      <span className="relative flex h-5 w-5 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500/25 to-cyan-500/15 text-brand-200">
+      <span className="relative flex h-5 w-5 items-center justify-center rounded-lg bg-brand-500/10 text-brand-200">
         {light ? <Sun className="h-3 w-3" /> : <Moon className="h-3 w-3" />}
       </span>
       {!compact && <span>{light ? "Sáng" : "Tối"}</span>}

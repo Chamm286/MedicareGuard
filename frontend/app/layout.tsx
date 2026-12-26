@@ -1,16 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter/wght.css";
-import "@fontsource-variable/space-grotesk/wght.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Hệ thống An ninh Y tế Quốc gia — MedicareGuard SOC",
+    default: "MedicareGuard SOC",
     template: "%s · MedicareGuard SOC",
   },
   description:
-    "Trung tâm Điều hành An ninh Tự động bảo vệ nền tảng chăm sóc sức khỏe của Medicare bằng khả năng phát hiện theo thời gian thực, phản hồi được hỗ trợ bởi AI và tự động hóa SOAR n8n.",
+    "Trung tâm vận hành an ninh cho hệ thống y tế: theo dõi cảnh báo, xử lý sự cố và chạy quy trình phản hồi tự động bằng n8n.",
   keywords: ["SOC", "an ninh mạng", "Medicare", "phát hiện mối đe dọa", "SIEM", "n8n", "chuyên viên AI"],
   authors: [{ name: "Đội ngũ an ninh MedicareGuard" }],
   openGraph: {
@@ -21,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#020617",
+  themeColor: "#131c20",
   width: "device-width",
   initialScale: 1,
 };

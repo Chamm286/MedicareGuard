@@ -131,7 +131,7 @@ export default function UsersPage() {
       ),
     },
     { key: "role", header: "Vai trò", width: "110px", render: (row) => <Badge tone={ROLE_TONES[row.role] || "neutral"} dot>{titleCase(row.role)}</Badge> },
-    { key: "department", header: "Khoa/Phòng", width: "170px", render: (row) => <span className="text-[10px] text-slate-500">{row.department || "—"}</span> },
+    { key: "department", header: "Khoa/Phòng", width: "170px", render: (row) => <span className="text-[11px] text-slate-500">{row.department || "—"}</span> },
     { key: "mfa", header: "MFA", width: "70px", render: (row) => row.mfaEnabled ? <span className="flex items-center gap-1 text-[9.5px] text-low"><ShieldCheck className="h-3 w-3" /> bật</span> : <span className="flex items-center gap-1 text-[9.5px] text-slate-600"><Shield className="h-3 w-3" /> tắt</span> },
     { key: "status", header: "Trạng thái", width: "90px", render: (row) => <StatusBadge status={row.status} /> },
     { key: "lastLoginAt", header: "Lần đăng nhập cuối cùng", width: "100px", render: (row) => <span className="text-[9.5px] text-slate-600">{row.lastLoginAt ? relativeTime(row.lastLoginAt) : "Chưa bao giờ"}</span> },
@@ -140,7 +140,7 @@ export default function UsersPage() {
       header: "",
       width: "130px",
       render: (row) => {
-        if (!isAdmin) return <span className="block text-right text-[9px] text-slate-600">Chỉ xem</span>;
+        if (!isAdmin) return <span className="block text-right text-[11px] text-slate-600">Chỉ xem</span>;
         return (
           <div className="flex items-center justify-end gap-0.5">
             <button onClick={(event) => { event.stopPropagation(); setEditing(row); }} className="rounded p-1.5 text-slate-600 transition hover:bg-white/[0.06] hover:text-brand-300" aria-label="Sửa thành viên"><Pencil className="h-3 w-3" /></button>
@@ -174,7 +174,7 @@ export default function UsersPage() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {allUsers.loading && !allUsers.data ? (
-          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-xl" />)
+          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-md" />)
         ) : (
           <>
             <StatCard label="Thành viên nhóm" value={everyone.length} hint={`${roleList.length} vai trò được định nghĩa`} icon={UsersIcon} tone="brand" />
@@ -232,7 +232,7 @@ export default function UsersPage() {
           {roleList.map((role: any) => (
             <Card key={role.id} className="panel-hover flex flex-col p-4">
               <div className="flex items-start justify-between">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-400/20 bg-brand-500/10 text-brand-300"><Shield className="h-4 w-4" /></div>
+                <div className="flex h-9 w-9 items-center justify-center rounded-md border border-brand-400/20 bg-brand-500/10 text-brand-300"><Shield className="h-4 w-4" /></div>
                 <Badge tone={ROLE_TONES[role.name] || "neutral"}>{role.user_count} thành viên</Badge>
               </div>
               <h3 className="mt-3 font-display text-[13px] font-semibold text-slate-100">{titleCase(role.name)}</h3>
@@ -242,7 +242,7 @@ export default function UsersPage() {
                 {(role.permissions?.length || 0) > 5 && <Badge>+{role.permissions.length - 5}</Badge>}
               </div>
               <div className="mt-auto flex items-center justify-between pt-3">
-                <span className="text-[9px] text-slate-700">Cấp độ {role.level}</span>
+                <span className="text-[11px] text-slate-700">Cấp độ {role.level}</span>
                 <Button size="sm" variant="ghost" onClick={() => setRoleDetail(role)}>Xem quyền</Button>
               </div>
             </Card>
@@ -278,11 +278,11 @@ export default function UsersPage() {
         {tempPassword ? (
           <div>
             <p className="text-xs text-slate-400">Chia sẻ mật khẩu tạm thời này một cách an toàn. Tất cả các phiên hoạt động đã bị thu hồi.</p>
-            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-low/25 bg-low/[0.06] p-3">
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-md border border-low/25 bg-low/[0.06] p-3">
               <code className="break-all font-mono text-[12px] text-emerald-200">{tempPassword}</code>
               <button onClick={() => { navigator.clipboard.writeText(tempPassword); success("Đã sao chép"); }} className="rounded p-1.5 text-low transition hover:bg-low/10" aria-label="Sao chép mật khẩu"><Copy className="h-3.5 w-3.5" /></button>
             </div>
-            <p className="mt-2 text-[9px] text-slate-700">Thành viên phải thay đổi mật khẩu này sau khi đăng nhập.</p>
+            <p className="mt-2 text-[11px] text-slate-700">Thành viên phải thay đổi mật khẩu này sau khi đăng nhập.</p>
           </div>
         ) : (
           <p className="text-xs leading-relaxed text-slate-400">Một mật khẩu tạm thời ngẫu nhiên bằng mật mã sẽ được tạo. Thành viên sẽ bị đăng xuất khỏi mọi thiết bị ngay lập tức.</p>
@@ -384,10 +384,10 @@ function MemberModal({ open, member, roles, onClose, onSaved }: { open: boolean;
         </Field>
         <Field label="Khoa/Phòng"><Input value={form.department} onChange={(event) => set("department", event.target.value)} placeholder="Vận hành an ninh" /></Field>
         <Field label="Số điện thoại"><Input value={form.phone} onChange={(event) => set("phone", event.target.value)} placeholder="+1 555 0100" /></Field>
-        <div className={cn("flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5", member ? "md:col-span-2" : "md:col-span-2")}>
+        <div className={cn("flex items-center justify-between rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2.5", member ? "md:col-span-2" : "md:col-span-2")}>
           <div>
             <p className="text-[11px] text-slate-300">Yêu cầu xác thực đa yếu tố</p>
-            <p className="text-[9px] text-slate-600">Bắt buộc MFA trong lần đăng nhập tiếp theo.</p>
+            <p className="text-[11px] text-slate-600">Bắt buộc MFA trong lần đăng nhập tiếp theo.</p>
           </div>
           <Toggle checked={form.mfaEnabled} onChange={(value) => set("mfaEnabled", value)} label="MFA" />
         </div>
@@ -441,13 +441,13 @@ function RolePermissionsModal({ role, canEdit, onClose, onSaved }: { role: any; 
         )
       }
     >
-      <p className="mb-3 text-[10px] text-slate-600">{selected.length}/{all.length} quyền đã chọn · {role?.user_count || 0} thành viên bị ảnh hưởng{!canEdit && " · Chỉ quản trị viên mới có thể sửa quyền."}</p>
+      <p className="mb-3 text-[11px] text-slate-600">{selected.length}/{all.length} quyền đã chọn · {role?.user_count || 0} thành viên bị ảnh hưởng{!canEdit && " · Chỉ quản trị viên mới có thể sửa quyền."}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {all.map((permission: string) => {
           const enabled = selected.includes(permission);
           return (
             <button key={permission} disabled={!canEdit} onClick={() => toggle(permission)} className={cn("flex items-center justify-between rounded-lg border px-3 py-2 text-left transition", enabled ? "border-brand-400/25 bg-brand-500/[0.07]" : "border-white/[0.05] bg-white/[0.015] hover:bg-white/[0.03]", !canEdit && "cursor-not-allowed opacity-80")}>
-              <span className={cn("font-mono text-[10px]", enabled ? "text-brand-200" : "text-slate-500")}>{permission}</span>
+              <span className={cn("font-mono text-[11px]", enabled ? "text-brand-200" : "text-slate-500")}>{permission}</span>
               <span className={cn("flex h-4 w-4 items-center justify-center rounded border", enabled ? "border-brand-400/40 bg-brand-500/20 text-brand-200" : "border-white/10 text-transparent")}><Check className="h-2.5 w-2.5" /></span>
             </button>
           );

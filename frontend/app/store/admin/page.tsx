@@ -162,7 +162,7 @@ function RiskBadge({ score }: { score: number }) {
   const meta = riskMeta(score);
   const Icon = meta.icon;
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold", meta.chip)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold", meta.chip)}>
       <Icon className="h-3 w-3" /> {score} · {meta.label}
     </span>
   );
@@ -178,7 +178,7 @@ function RiskMeter({ score }: { score: number }) {
       <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100">
         <div className={cn("h-full rounded-full transition-all", barColor)} style={{ width: `${pct}%` }} />
       </div>
-      <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold", meta.chip)}>
+      <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold", meta.chip)}>
         <Icon className="h-3 w-3" /> {score}
       </span>
     </div>
@@ -218,14 +218,14 @@ function LightModal({
   if (!open) return null;
   const sizes = { sm: "max-w-md", md: "max-w-2xl", lg: "max-w-4xl", xl: "max-w-5xl" };
   return (
-    <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-slate-900/40 px-4 py-10 backdrop-blur-sm" onClick={onClose}>
-      <div className={cn("w-full overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl", sizes[size])} onClick={(event) => event.stopPropagation()}>
+    <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-slate-900/40 px-4 py-10" onClick={onClose}>
+      <div className={cn("w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl", sizes[size])} onClick={(event) => event.stopPropagation()}>
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
           <div>
             <h3 className="font-display text-lg font-semibold text-slate-900">{title}</h3>
             {description && <p className="mt-1 text-xs text-slate-500">{description}</p>}
           </div>
-          <button onClick={onClose} className="rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" aria-label="Đóng">
+          <button onClick={onClose} className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" aria-label="Đóng">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -237,8 +237,8 @@ function LightModal({
 }
 
 const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100";
-const labelClass = "mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-500";
+  "w-full rounded-md border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100";
+const labelClass = "mb-1.5 block text-[11px] font-semibold tracking-normal text-slate-500";
 
 function ProductEditor({
   open,
@@ -341,10 +341,10 @@ function ProductEditor({
       size="lg"
       footer={
         <>
-          <button onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100">
+          <button onClick={onClose} className="rounded-md border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100">
             Hủy
           </button>
-          <button onClick={submit} disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-blue-500/20 transition hover:bg-blue-700 disabled:opacity-60">
+          <button onClick={submit} disabled={saving} className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-blue-500/20 transition hover:bg-blue-700 disabled:opacity-60">
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />} {product ? "Lưu thay đổi" : "Tạo sản phẩm"}
           </button>
         </>
@@ -575,26 +575,26 @@ export default function StoreAdminPage() {
   if (!ready) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="h-96 animate-pulse rounded-3xl bg-slate-100" />
+        <div className="h-96 animate-pulse rounded-xl bg-slate-100" />
       </div>
     );
   }
 
   const data = stats.data?.data;
   const cards = [
-    { label: "Doanh thu đã thanh toán", value: formatVnd(data?.revenue), icon: Wallet, tone: "from-blue-500 to-blue-600", hint: `${data?.paidOrders ?? 0} đơn đã trả tiền` },
-    { label: "Tổng đơn hàng", value: data?.orders ?? "—", icon: ShoppingBag, tone: "from-cyan-500 to-teal-500", hint: `${data?.openOrders ?? 0} đơn cần xử lý` },
-    { label: "Đơn rủi ro cao", value: dangerOrders, icon: ShieldAlert, tone: "from-red-500 to-rose-600", hint: "Risk score ≥ 70" },
-    { label: "Khách hàng", value: data?.customers ?? "—", icon: Users, tone: "from-violet-500 to-purple-600", hint: "Tài khoản cửa hàng" },
-    { label: "Sản phẩm đang bán", value: productSummary?.active ?? data?.products ?? "—", icon: Package, tone: "from-emerald-500 to-green-600", hint: `${productSummary?.units ?? 0} sản phẩm trong kho` },
+    { label: "Doanh thu đã thanh toán", value: formatVnd(data?.revenue), icon: Wallet, tone: "bg-blue-500", hint: `${data?.paidOrders ?? 0} đơn đã trả tiền` },
+    { label: "Tổng đơn hàng", value: data?.orders ?? "—", icon: ShoppingBag, tone: "bg-cyan-500", hint: `${data?.openOrders ?? 0} đơn cần xử lý` },
+    { label: "Đơn rủi ro cao", value: dangerOrders, icon: ShieldAlert, tone: "bg-red-500", hint: "Risk score ≥ 70" },
+    { label: "Khách hàng", value: data?.customers ?? "—", icon: Users, tone: "bg-violet-500", hint: "Tài khoản cửa hàng" },
+    { label: "Sản phẩm đang bán", value: productSummary?.active ?? data?.products ?? "—", icon: Package, tone: "bg-emerald-500", hint: `${productSummary?.units ?? 0} sản phẩm trong kho` },
   ];
 
   return (
-    <div className="store-admin-page min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50">
+    <div className="store-admin-page min-h-screen bg-slate-50">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-600">
+            <div className="flex items-center gap-2 text-[11px] font-semibold tracking-normal text-blue-600">
               <Activity className="h-3.5 w-3.5" /> Quản trị cửa hàng
             </div>
             <h1 className="mt-2 font-display text-2xl font-bold text-slate-900 sm:text-3xl">Điều hành Medicare Store</h1>
@@ -603,27 +603,27 @@ export default function StoreAdminPage() {
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => { stats.refetch(); orders.refetch(); products.refetch(); }}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-blue-300 hover:text-blue-700"
+              className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-blue-300 hover:text-blue-700"
             >
               <RefreshCw className={cn("h-3.5 w-3.5", (stats.refreshing || orders.refreshing) && "animate-spin")} /> Làm mới
             </button>
-            <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-blue-500/25 transition hover:brightness-105">
+            <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-blue-500/25 transition hover:brightness-105">
               Về SOC <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>
 
-        <div className="mt-6 overflow-hidden rounded-2xl border border-blue-200/80 bg-white shadow-sm">
+        <div className="mt-6 overflow-hidden rounded-lg border border-blue-200/80 bg-white shadow-sm">
           <div className="relative p-5">
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-blue-600/[0.06] via-transparent to-cyan-500/[0.05]" />
+            <div className="pointer-events-none absolute inset-0 " />
             <div className="relative flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-700"><Workflow className="h-4.5 w-4.5" /></span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-blue-200 bg-blue-50 text-blue-700"><Workflow className="h-4.5 w-4.5" /></span>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-display text-sm font-bold text-slate-900">Phản hồi gian lận tự động · SOAR</h2>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[9px] font-semibold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Published</span>
-                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[9px] font-semibold text-slate-500">2 workflow · 43 nút · 2 AI Agent</span>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Published</span>
+                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-500">2 workflow · 43 nút · 2 AI Agent</span>
                   </div>
                   <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-500">
                     Chấm điểm rủi ro đơn hàng, xác minh IP/quốc gia, tạm giữ đơn đáng ngờ, tự động chặn IP qua <code className="font-mono text-blue-700">mg-ecommerce-fraud</code> / <code className="font-mono text-blue-700">mg-fraud-confirmed</code> và ghi nhận kiểm toán SOC.
@@ -651,22 +651,22 @@ export default function StoreAdminPage() {
                   webhook: "/webhook/mg-fraud-confirmed",
                 },
               ].map((flow) => (
-                <div key={flow.id} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 transition hover:border-blue-300 hover:bg-white hover:shadow-md">
+                <div key={flow.id} className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 transition hover:border-blue-300 hover:bg-white hover:shadow-md">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="text-[11px] font-bold text-slate-900">{flow.label}</p>
-                      <p className="mt-0.5 text-[10px] text-slate-500">{flow.name}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">{flow.name}</p>
                     </div>
                     <span className="rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[8.5px] font-semibold text-violet-700">AI Agent</span>
                   </div>
-                  <p className="mt-2 text-[10px] leading-relaxed text-slate-500">{flow.description}</p>
-                  <p className="mt-1.5 text-[9px] font-medium text-slate-400">{flow.meta}</p>
+                  <p className="mt-2 text-[11px] leading-relaxed text-slate-500">{flow.description}</p>
+                  <p className="mt-1.5 text-[11px] font-medium text-slate-400">{flow.meta}</p>
                   <code className="mt-1.5 block truncate rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-[8.5px] text-blue-700">{flow.webhook}</code>
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     <button
                       onClick={() => runFraudWorkflow({ id: flow.id, name: flow.name })}
                       disabled={runningFlow === flow.id}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[10px] font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60"
                     >
                       {runningFlow === flow.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />} Chạy{selectedId ? " cho đơn này" : ""}
                     </button>
@@ -678,7 +678,7 @@ export default function StoreAdminPage() {
             </div>
 
             {flowRun && (
-              <div className="relative mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[10px]">
+              <div className="relative mt-3 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-[11px]">
                 <p className="flex flex-wrap items-center gap-2 font-semibold text-emerald-800"><CheckCircle2 className="h-3.5 w-3.5" /> {flowRun.workflowName}: {flowRun.dispatched ? "đã gửi tới n8n" : "đã xếp hàng"}</p>
                 <p className="mt-1 truncate font-mono text-[8.5px] text-emerald-700/80">executionId: {flowRun.executionId}</p>
                 <div className="mt-1.5 flex flex-wrap gap-3 text-[9.5px]">
@@ -693,15 +693,15 @@ export default function StoreAdminPage() {
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {cards.map((card) => (
-            <div key={card.label} className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div key={card.label} className="group rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-start justify-between gap-2">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{card.label}</p>
-                <span className={cn("flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm", card.tone)}>
+                <p className="text-[11px] font-semibold tracking-normal text-slate-400">{card.label}</p>
+                <span className={cn("flex h-8 w-8 items-center justify-center rounded-md text-white shadow-sm", card.tone)}>
                   <card.icon className="h-4 w-4" />
                 </span>
               </div>
               <p className="mt-3 font-display text-xl font-bold text-slate-900">{card.value}</p>
-              <p className="mt-1 text-[10px] text-slate-400">{card.hint}</p>
+              <p className="mt-1 text-[11px] text-slate-400">{card.hint}</p>
             </div>
           ))}
         </div>
@@ -723,7 +723,7 @@ export default function StoreAdminPage() {
               <item.icon className="h-4 w-4" /> {item.label}
             </button>
           ))}
-          <span className="ml-auto hidden items-center gap-1.5 pb-2 text-[10px] text-slate-400 sm:flex">
+          <span className="ml-auto hidden items-center gap-1.5 pb-2 text-[11px] text-slate-400 sm:flex">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" /> Đồng bộ mỗi 20 giây
           </span>
         </div>
@@ -731,14 +731,14 @@ export default function StoreAdminPage() {
         {tab === "overview" && (
           <div className="mt-5 grid gap-5 lg:grid-cols-3">
             <div className="space-y-5 lg:col-span-2">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="font-display text-sm font-semibold text-slate-900">Doanh thu 7 ngày gần nhất</h2>
                     <p className="mt-1 text-[11px] text-slate-500">Chỉ tính các đơn đã thanh toán trong 100 đơn gần nhất.</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[10px] uppercase tracking-wider text-slate-400">Tổng 7 ngày</p>
+                    <p className="text-[11px] tracking-normal text-slate-400">Tổng 7 ngày</p>
                     <p className="font-display text-lg font-bold text-slate-900">{formatVnd(revenueSeries.days.reduce((sum, day) => sum + day.total, 0))}</p>
                   </div>
                 </div>
@@ -747,20 +747,20 @@ export default function StoreAdminPage() {
                     <div key={day.key} className="group flex flex-1 flex-col items-center gap-2">
                       <div className="relative flex w-full flex-1 items-end">
                         <div
-                          className="w-full rounded-t-lg bg-gradient-to-t from-blue-600 to-cyan-400 transition-all duration-300 group-hover:from-blue-700 group-hover:to-cyan-300"
+                          className="w-full rounded-t-lg bg-blue-600 transition-all duration-300 group-hover:bg-blue-700"
                           style={{ height: `${Math.max(4, (day.total / revenueSeries.max) * 100)}%` }}
                         />
-                        <span className="absolute -top-7 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-2 py-1 text-[9px] font-medium text-white shadow-lg group-hover:block">
+                        <span className="absolute -top-7 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-2 py-1 text-[11px] font-medium text-white shadow-lg group-hover:block">
                           {formatVnd(day.total)}
                         </span>
                       </div>
-                      <span className="text-[9px] font-medium uppercase text-slate-400">{day.label}</span>
+                      <span className="text-[11px] font-medium uppercase text-slate-400">{day.label}</span>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
                 <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
                   <div>
                     <h2 className="font-display text-sm font-semibold text-slate-900">Đơn hàng gần đây</h2>
@@ -773,7 +773,7 @@ export default function StoreAdminPage() {
                 <div className="divide-y divide-slate-100">
                   {ordersRows.slice(0, 5).map((order) => (
                     <button key={order.id} onClick={() => setSelectedId(order.id)} className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-slate-50">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-600">
                         <ShoppingBag className="h-4 w-4" />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -782,7 +782,7 @@ export default function StoreAdminPage() {
                       </div>
                       <div className="hidden text-right sm:block">
                         <p className="text-xs font-semibold text-slate-900">{formatVnd(order.total)}</p>
-                        <p className="text-[10px] text-slate-400">{formatStoreDate(order.created_at)}</p>
+                        <p className="text-[11px] text-slate-400">{formatStoreDate(order.created_at)}</p>
                       </div>
                       <RiskBadge score={order.risk_score} />
                     </button>
@@ -793,21 +793,21 @@ export default function StoreAdminPage() {
             </div>
 
             <div className="space-y-5">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="flex items-center justify-between">
                   <h2 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-900"><Star className="h-4 w-4 text-amber-500" /> Bán chạy</h2>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-semibold text-slate-500">Top 5</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">Top 5</span>
                 </div>
                 <div className="mt-4 space-y-3">
                   {(data?.topProducts || []).slice(0, 5).map((product, index) => {
                     const max = Math.max(...(data?.topProducts || []).map((item) => item.revenue), 1);
                     return (
                       <div key={product.sku} className="flex items-center gap-3">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-500">{index + 1}</span>
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-500">{index + 1}</span>
                         {product.image_url ? (
-                          <img src={product.image_url} alt={product.name} className="h-10 w-10 shrink-0 rounded-xl border border-slate-100 object-cover" />
+                          <img src={product.image_url} alt={product.name} className="h-10 w-10 shrink-0 rounded-md border border-slate-100 object-cover" />
                         ) : (
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400"><Box className="h-4 w-4" /></span>
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-400"><Box className="h-4 w-4" /></span>
                         )}
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -815,9 +815,9 @@ export default function StoreAdminPage() {
                             <span className="shrink-0 font-semibold text-slate-900">{formatVnd(product.revenue)}</span>
                           </div>
                           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                            <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400" style={{ width: `${Math.max(6, (product.revenue / max) * 100)}%` }} />
+                            <div className="h-full rounded-full bg-blue-500" style={{ width: `${Math.max(6, (product.revenue / max) * 100)}%` }} />
                           </div>
-                          <p className="mt-1 text-[9px] text-slate-400">{product.quantity} đã bán</p>
+                          <p className="mt-1 text-[11px] text-slate-400">{product.quantity} đã bán</p>
                         </div>
                       </div>
                     );
@@ -826,22 +826,22 @@ export default function StoreAdminPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="flex items-center justify-between">
                   <h2 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-900"><ShieldAlert className="h-4 w-4 text-red-500" /> Sự kiện gian lận</h2>
-                  <span className="rounded-full bg-red-50 px-2 py-0.5 text-[9px] font-semibold text-red-600">{(data?.fraudEvents || []).length} sự kiện</span>
+                  <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">{(data?.fraudEvents || []).length} sự kiện</span>
                 </div>
                 <div className="relative mt-4 space-y-3 pl-5">
                   <span className="absolute left-1.5 top-1 bottom-1 w-px bg-slate-200" />
                   {(data?.fraudEvents || []).slice(0, 6).map((event) => (
                     <div key={event.id} className="relative">
                       <span className={cn("absolute -left-[15px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white", event.severity === "critical" ? "bg-red-500" : event.severity === "high" ? "bg-amber-500" : "bg-blue-500")} />
-                      <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 transition hover:border-red-200 hover:bg-red-50/40">
+                      <div className="rounded-md border border-slate-100 bg-slate-50/70 p-3 transition hover:border-red-200 hover:bg-red-50/40">
                         <div className="flex items-center justify-between gap-2">
                           <p className="truncate text-[11px] font-semibold text-slate-700">{event.event_type}</p>
-                          <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase", severityMeta(event.severity))}>{event.risk_score}</span>
+                          <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-bold uppercase", severityMeta(event.severity))}>{event.risk_score}</span>
                         </div>
-                        <p className="mt-1 truncate text-[10px] text-slate-400">{event.ip_address} · {event.country} · {formatStoreDate(event.created_at)}</p>
+                        <p className="mt-1 truncate text-[11px] text-slate-400">{event.ip_address} · {event.country} · {formatStoreDate(event.created_at)}</p>
                       </div>
                     </div>
                   ))}
@@ -854,7 +854,7 @@ export default function StoreAdminPage() {
 
         {tab === "orders" && (
           <div className="mt-5">
-            <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[1.5fr_0.8fr_0.8fr_auto]">
+            <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[1.5fr_0.8fr_0.8fr_auto]">
               <label className="relative block">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm mã đơn, tên, email, SĐT..." className={cn(inputClass, "pl-10")} />
@@ -875,18 +875,18 @@ export default function StoreAdminPage() {
                 <option value="suspicious">Cảnh báo (50-69)</option>
                 <option value="safe">An toàn (&lt;50)</option>
               </select>
-              <button onClick={() => orders.refetch()} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition hover:border-blue-300 hover:text-blue-700">
+              <button onClick={() => orders.refetch()} className="inline-flex items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition hover:border-blue-300 hover:text-blue-700">
                 <RefreshCw className={cn("h-3.5 w-3.5", orders.refreshing && "animate-spin")} /> Tải lại
               </button>
             </div>
 
-            <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
                 <div>
                   <h2 className="font-display text-sm font-semibold text-slate-900">Danh sách đơn hàng</h2>
                   <p className="mt-0.5 text-[11px] text-slate-500">{filteredOrders.length} đơn hiển thị · tổng {orders.data?.pagination?.total ?? 0}</p>
                 </div>
-                {orders.error && <span className="rounded-lg bg-red-50 px-2.5 py-1 text-[10px] font-medium text-red-600">{orders.error}</span>}
+                {orders.error && <span className="rounded-lg bg-red-50 px-2.5 py-1 text-[11px] font-medium text-red-600">{orders.error}</span>}
               </div>
 
               <div className="hidden overflow-x-auto md:block">
@@ -894,7 +894,7 @@ export default function StoreAdminPage() {
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50/80 text-left">
                       {["Mã đơn", "Khách hàng", "Tổng tiền", "Rủi ro", "Trạng thái", "Thanh toán", "Ngày tạo", "Thao tác"].map((header) => (
-                        <th key={header} className="px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">{header}</th>
+                        <th key={header} className="px-4 py-3 text-[11px] font-bold tracking-normal text-slate-500">{header}</th>
                       ))}
                     </tr>
                   </thead>
@@ -903,34 +903,34 @@ export default function StoreAdminPage() {
                       <tr key={order.id} className="cursor-pointer transition hover:bg-slate-50" onClick={() => setSelectedId(order.id)}>
                         <td className="px-4 py-3.5">
                           <p className="font-mono text-[11px] font-semibold text-slate-800">{order.order_number}</p>
-                          <p className="mt-0.5 text-[10px] text-slate-400">{order.ip_address} · {order.ip_country}</p>
+                          <p className="mt-0.5 text-[11px] text-slate-400">{order.ip_address} · {order.ip_country}</p>
                         </td>
                         <td className="px-4 py-3.5">
                           <p className="text-xs font-medium text-slate-800">{order.shipping_name}</p>
-                          <p className="text-[10px] text-slate-400">{order.shipping_email}</p>
+                          <p className="text-[11px] text-slate-400">{order.shipping_email}</p>
                           {order.fraud_flags?.length ? (
                             <div className="mt-1 flex flex-wrap gap-1">
                               {order.fraud_flags.slice(0, 2).map((flag) => (
-                                <span key={flag} className="rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[8px] font-medium text-amber-700">{flagLabel[flag] || flag}</span>
+                                <span key={flag} className="rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">{flagLabel[flag] || flag}</span>
                               ))}
-                              {order.fraud_flags.length > 2 && <span className="text-[8px] text-slate-400">+{order.fraud_flags.length - 2}</span>}
+                              {order.fraud_flags.length > 2 && <span className="text-[11px] text-slate-400">+{order.fraud_flags.length - 2}</span>}
                             </div>
                           ) : null}
                         </td>
                         <td className="px-4 py-3.5 text-xs font-semibold text-slate-900">{formatVnd(order.total)}</td>
                         <td className="px-4 py-3.5"><RiskMeter score={order.risk_score} /></td>
                         <td className="px-4 py-3.5">
-                          <span className={cn("inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold", statusChip(order.status))}>{orderStatusLabel[order.status] || order.status}</span>
+                          <span className={cn("inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold", statusChip(order.status))}>{orderStatusLabel[order.status] || order.status}</span>
                         </td>
                         <td className="px-4 py-3.5">
-                          <span className={cn("text-[10px] font-medium", order.payment_status === "paid" ? "text-emerald-600" : order.payment_status === "failed" ? "text-red-600" : "text-amber-600")}>
+                          <span className={cn("text-[11px] font-medium", order.payment_status === "paid" ? "text-emerald-600" : order.payment_status === "failed" ? "text-red-600" : "text-amber-600")}>
                             {paymentLabel[order.payment_status] || order.payment_status}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5 text-[10px] text-slate-400">{formatStoreDate(order.created_at)}</td>
+                        <td className="px-4 py-3.5 text-[11px] text-slate-400">{formatStoreDate(order.created_at)}</td>
                         <td className="px-4 py-3.5">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <button onClick={(event) => { event.stopPropagation(); setSelectedId(order.id); }} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px] font-semibold text-slate-600 transition hover:border-blue-300 hover:text-blue-700">Chi tiết</button>
+                            <button onClick={(event) => { event.stopPropagation(); setSelectedId(order.id); }} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-blue-300 hover:text-blue-700">Chi tiết</button>
                             {isAdmin && order.risk_score >= 50 && (
                               <>
                                 <button onClick={(event) => { event.stopPropagation(); updateStatus(order, "confirmed"); }} className="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[9.5px] font-semibold text-emerald-700 transition hover:bg-emerald-100" title="Duyệt đơn">Duyệt</button>
@@ -953,7 +953,7 @@ export default function StoreAdminPage() {
 
               <div className="space-y-3 p-4 md:hidden">
                 {filteredOrders.map((order) => (
-                  <button key={order.id} onClick={() => setSelectedId(order.id)} className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-blue-200">
+                  <button key={order.id} onClick={() => setSelectedId(order.id)} className="w-full rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-blue-200">
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="font-mono text-[11px] font-semibold text-slate-800">{order.order_number}</p>
@@ -963,9 +963,9 @@ export default function StoreAdminPage() {
                     </div>
                     <div className="mt-3 flex items-center justify-between text-[11px]">
                       <span className="font-semibold text-slate-900">{formatVnd(order.total)}</span>
-                      <span className={cn("rounded-full border px-2 py-0.5 text-[9px] font-semibold", statusChip(order.status))}>{orderStatusLabel[order.status] || order.status}</span>
+                      <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-semibold", statusChip(order.status))}>{orderStatusLabel[order.status] || order.status}</span>
                     </div>
-                    <p className="mt-2 text-[10px] text-slate-400">{order.shipping_phone} · {formatStoreDate(order.created_at)}</p>
+                    <p className="mt-2 text-[11px] text-slate-400">{order.shipping_phone} · {formatStoreDate(order.created_at)}</p>
                   </button>
                 ))}
                 {!filteredOrders.length && <p className="py-10 text-center text-xs text-slate-400">Không có đơn hàng phù hợp.</p>}
@@ -984,14 +984,14 @@ export default function StoreAdminPage() {
                 { label: "Hết hàng", value: productSummary?.out_of_stock ?? 0, tone: "bg-red-50 text-red-700 border-red-200" },
                 { label: "Tổng tồn kho", value: productSummary?.units ?? 0, tone: "bg-blue-50 text-blue-700 border-blue-200" },
               ].map((chip) => (
-                <div key={chip.label} className={cn("rounded-2xl border px-4 py-3", chip.tone)}>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider opacity-70">{chip.label}</p>
+                <div key={chip.label} className={cn("rounded-lg border px-4 py-3", chip.tone)}>
+                  <p className="text-[11px] font-semibold tracking-normal opacity-70">{chip.label}</p>
                   <p className="mt-1 font-display text-lg font-bold">{chip.value}</p>
                 </div>
               ))}
             </div>
 
-            <div className="mt-4 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[1.5fr_0.8fr_auto]">
+            <div className="mt-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[1.5fr_0.8fr_auto]">
               <label className="relative block">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Tìm tên, SKU, danh mục, thương hiệu..." className={cn(inputClass, "pl-10")} />
@@ -1003,19 +1003,19 @@ export default function StoreAdminPage() {
                 <option value="archived">Lưu trữ</option>
               </select>
               {isAdmin && (
-                <button onClick={() => { setEditingProduct(null); setEditorOpen(true); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-blue-500/20 transition hover:bg-blue-700">
+                <button onClick={() => { setEditingProduct(null); setEditorOpen(true); }} className="inline-flex items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-blue-500/20 transition hover:bg-blue-700">
                   <Plus className="h-4 w-4" /> Thêm sản phẩm
                 </button>
               )}
             </div>
 
-            <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
                 <div>
                   <h2 className="font-display text-sm font-semibold text-slate-900">Danh mục sản phẩm</h2>
                   <p className="mt-0.5 text-[11px] text-slate-500">{productRows.length} sản phẩm hiển thị · tổng {products.data?.pagination?.total ?? 0}</p>
                 </div>
-                {products.error && <span className="rounded-lg bg-red-50 px-2.5 py-1 text-[10px] font-medium text-red-600">{products.error}</span>}
+                {products.error && <span className="rounded-lg bg-red-50 px-2.5 py-1 text-[11px] font-medium text-red-600">{products.error}</span>}
               </div>
 
               <div className="hidden overflow-x-auto md:block">
@@ -1023,7 +1023,7 @@ export default function StoreAdminPage() {
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50/80 text-left">
                       {["Sản phẩm", "Danh mục", "Giá bán", "Tồn kho", "Trạng thái", "Cập nhật", "Thao tác"].map((header) => (
-                        <th key={header} className="px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">{header}</th>
+                        <th key={header} className="px-4 py-3 text-[11px] font-bold tracking-normal text-slate-500">{header}</th>
                       ))}
                     </tr>
                   </thead>
@@ -1033,39 +1033,39 @@ export default function StoreAdminPage() {
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-3">
                             {product.image_url ? (
-                              <img src={product.image_url} alt={product.name} className="h-11 w-11 rounded-xl border border-slate-100 object-cover" />
+                              <img src={product.image_url} alt={product.name} className="h-11 w-11 rounded-md border border-slate-100 object-cover" />
                             ) : (
-                              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400"><Box className="h-5 w-5" /></span>
+                              <span className="flex h-11 w-11 items-center justify-center rounded-md bg-slate-100 text-slate-400"><Box className="h-5 w-5" /></span>
                             )}
                             <div className="min-w-0">
                               <p className="max-w-[260px] truncate text-xs font-semibold text-slate-800">{product.name}</p>
-                              <p className="font-mono text-[10px] text-slate-400">{product.sku}{product.brand ? ` · ${product.brand}` : ""}</p>
+                              <p className="font-mono text-[11px] text-slate-400">{product.sku}{product.brand ? ` · ${product.brand}` : ""}</p>
                             </div>
                           </div>
                         </td>
                         <td className="px-4 py-3.5 text-xs text-slate-600">{product.category}</td>
                         <td className="px-4 py-3.5">
                           <p className="text-xs font-semibold text-slate-900">{formatVnd(product.effective_price)}</p>
-                          {product.sale_price !== null && <p className="text-[10px] text-slate-400 line-through">{formatVnd(product.price)}</p>}
+                          {product.sale_price !== null && <p className="text-[11px] text-slate-400 line-through">{formatVnd(product.price)}</p>}
                         </td>
                         <td className="px-4 py-3.5">
                           {product.stock === 0 ? (
-                            <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-600">Hết hàng</span>
+                            <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">Hết hàng</span>
                           ) : product.stock < 10 ? (
-                            <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Sắp hết · {product.stock}</span>
+                            <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Sắp hết · {product.stock}</span>
                           ) : (
                             <span className="text-xs text-slate-600">{product.stock}</span>
                           )}
                         </td>
                         <td className="px-4 py-3.5">
                           <span className={cn(
-                            "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
+                            "rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
                             product.status === "active" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : product.status === "draft" ? "border-slate-200 bg-slate-50 text-slate-600" : "border-zinc-200 bg-zinc-50 text-zinc-600",
                           )}>
                             {productStatusLabel[product.status] || product.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5 text-[10px] text-slate-400">{formatStoreDate(product.updated_at)}</td>
+                        <td className="px-4 py-3.5 text-[11px] text-slate-400">{formatStoreDate(product.updated_at)}</td>
                         <td className="px-4 py-3.5">
                           {isAdmin ? (
                             <div className="flex items-center gap-1.5">
@@ -1077,7 +1077,7 @@ export default function StoreAdminPage() {
                               </button>
                             </div>
                           ) : (
-                            <span className="text-[10px] text-slate-400">Chỉ xem</span>
+                            <span className="text-[11px] text-slate-400">Chỉ xem</span>
                           )}
                         </td>
                       </tr>
@@ -1091,25 +1091,25 @@ export default function StoreAdminPage() {
 
               <div className="space-y-3 p-4 md:hidden">
                 {productRows.map((product) => (
-                  <div key={product.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div key={product.id} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
                     <div className="flex items-start gap-3">
                       {product.image_url ? (
-                        <img src={product.image_url} alt={product.name} className="h-14 w-14 rounded-xl border border-slate-100 object-cover" />
+                        <img src={product.image_url} alt={product.name} className="h-14 w-14 rounded-md border border-slate-100 object-cover" />
                       ) : (
-                        <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-slate-100 text-slate-400"><Box className="h-6 w-6" /></span>
+                        <span className="flex h-14 w-14 items-center justify-center rounded-md bg-slate-100 text-slate-400"><Box className="h-6 w-6" /></span>
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-slate-900">{product.name}</p>
-                        <p className="font-mono text-[10px] text-slate-400">{product.sku}</p>
+                        <p className="font-mono text-[11px] text-slate-400">{product.sku}</p>
                         <div className="mt-1 flex items-center gap-2">
                           <span className="text-xs font-bold text-slate-900">{formatVnd(product.effective_price)}</span>
-                          <span className="text-[10px] text-slate-400">Kho: {product.stock}</span>
+                          <span className="text-[11px] text-slate-400">Kho: {product.stock}</span>
                         </div>
                       </div>
                     </div>
                     <div className="mt-3 flex items-center justify-between">
                       <span className={cn(
-                        "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
+                        "rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
                         product.status === "active" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : product.status === "draft" ? "border-slate-200 bg-slate-50 text-slate-600" : "border-zinc-200 bg-zinc-50 text-zinc-600",
                       )}>{productStatusLabel[product.status] || product.status}</span>
                       {isAdmin && (
@@ -1128,7 +1128,7 @@ export default function StoreAdminPage() {
         )}
 
         {(stats.loading || orders.loading) && (
-          <p className="mt-4 flex items-center gap-2 text-[10px] text-slate-400"><Loader2 className="h-3 w-3 animate-spin" /> Đang đồng bộ dữ liệu...</p>
+          <p className="mt-4 flex items-center gap-2 text-[11px] text-slate-400"><Loader2 className="h-3 w-3 animate-spin" /> Đang đồng bộ dữ liệu...</p>
         )}
       </div>
 
@@ -1141,19 +1141,19 @@ export default function StoreAdminPage() {
         footer={
           detail ? (
             <>
-              <button onClick={() => setSelectedId(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100">Đóng</button>
+              <button onClick={() => setSelectedId(null)} className="rounded-md border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100">Đóng</button>
               {isAdmin && (
                 <>
-                  <button disabled={busy === detail.id} onClick={() => updateStatus(detail as unknown as Order, "confirmed")} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60">
+                  <button disabled={busy === detail.id} onClick={() => updateStatus(detail as unknown as Order, "confirmed")} className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60">
                     {busy === detail.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />} Duyệt
                   </button>
-                  <button disabled={busy === detail.id} onClick={() => updateStatus(detail as unknown as Order, "on_hold")} className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 disabled:opacity-60">
+                  <button disabled={busy === detail.id} onClick={() => updateStatus(detail as unknown as Order, "on_hold")} className="inline-flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 disabled:opacity-60">
                     <AlertTriangle className="h-3.5 w-3.5" /> Tạm giữ
                   </button>
-                  <button disabled={busy === detail.id} onClick={() => updateStatus(detail as unknown as Order, "cancelled")} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-60">
+                  <button disabled={busy === detail.id} onClick={() => updateStatus(detail as unknown as Order, "cancelled")} className="inline-flex items-center gap-2 rounded-md border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-60">
                     <XCircle className="h-3.5 w-3.5" /> Hủy đơn
                   </button>
-                  <button disabled={busy === detail.ip_address} onClick={() => blockIp(detail.ip_address)} className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60">
+                  <button disabled={busy === detail.ip_address} onClick={() => blockIp(detail.ip_address)} className="inline-flex items-center gap-2 rounded-md border border-red-200 px-4 py-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60">
                     <ShieldAlert className="h-3.5 w-3.5" /> Chặn IP
                   </button>
                 </>
@@ -1167,36 +1167,36 @@ export default function StoreAdminPage() {
         ) : (
           <div className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
-                <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400"><Users className="h-3 w-3" /> Khách hàng</p>
+              <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-normal text-slate-400"><Users className="h-3 w-3" /> Khách hàng</p>
                 <p className="mt-2 text-sm font-semibold text-slate-900">{detail.shipping_name}</p>
                 <p className="text-xs text-slate-500">{detail.shipping_email} · {detail.shipping_phone}</p>
                 <p className="mt-3 flex items-start gap-1.5 text-xs text-slate-600"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /> {detail.shipping_address}, {detail.shipping_city}, {detail.shipping_country} ({detail.shipping_country_code})</p>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
-                <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400"><Globe2 className="h-3 w-3" /> IP & rủi ro</p>
+              <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-normal text-slate-400"><Globe2 className="h-3 w-3" /> IP & rủi ro</p>
                 <p className="mt-2 font-mono text-sm font-semibold text-slate-900">{detail.ip_address}</p>
                 <p className="text-xs text-slate-500">{detail.ip_country} ({detail.ip_country_code}) · nguồn {detail.ip_source}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <RiskBadge score={detail.risk_score} />
-                  <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", statusChip(detail.status))}>{orderStatusLabel[detail.status] || detail.status}</span>
+                  <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-semibold", statusChip(detail.status))}>{orderStatusLabel[detail.status] || detail.status}</span>
                 </div>
                 {detail.fraud_flags?.length ? (
                   <div className="mt-3 flex flex-wrap gap-1.5">
-                    {detail.fraud_flags.map((flag) => <span key={flag} className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[9px] font-medium text-amber-700">{flagLabel[flag] || flag}</span>)}
+                    {detail.fraud_flags.map((flag) => <span key={flag} className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">{flagLabel[flag] || flag}</span>)}
                   </div>
                 ) : null}
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 p-4">
-              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400"><Package className="h-3 w-3" /> Sản phẩm đã mua</p>
+            <div className="rounded-lg border border-slate-200 p-4">
+              <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-normal text-slate-400"><Package className="h-3 w-3" /> Sản phẩm đã mua</p>
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full min-w-[560px]">
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50/80 text-left">
                       {["Sản phẩm", "SKU", "SL", "Đơn giá", "Thành tiền"].map((header) => (
-                        <th key={header} className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">{header}</th>
+                        <th key={header} className="px-3 py-2 text-[11px] font-bold tracking-normal text-slate-500">{header}</th>
                       ))}
                     </tr>
                   </thead>
@@ -1204,7 +1204,7 @@ export default function StoreAdminPage() {
                     {detail.items.map((item) => (
                       <tr key={item.id}>
                         <td className="px-3 py-2.5 text-xs text-slate-700">{item.name}</td>
-                        <td className="px-3 py-2.5 font-mono text-[10px] text-slate-400">{item.sku}</td>
+                        <td className="px-3 py-2.5 font-mono text-[11px] text-slate-400">{item.sku}</td>
                         <td className="px-3 py-2.5 text-xs text-slate-600">{item.quantity}</td>
                         <td className="px-3 py-2.5 text-xs text-slate-600">{formatVnd(item.unit_price)}</td>
                         <td className="px-3 py-2.5 text-xs font-semibold text-slate-900">{formatVnd(item.line_total)}</td>
@@ -1219,16 +1219,16 @@ export default function StoreAdminPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 p-4">
-              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400"><ShieldAlert className="h-3 w-3" /> Lịch sử sự kiện SOC</p>
+            <div className="rounded-lg border border-slate-200 p-4">
+              <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-normal text-slate-400"><ShieldAlert className="h-3 w-3" /> Lịch sử sự kiện SOC</p>
               <div className="mt-3 space-y-2">
                 {detail.securityEvents.length ? detail.securityEvents.map((event) => (
-                  <div key={event.id} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
+                  <div key={event.id} className="rounded-md border border-slate-100 bg-slate-50/60 p-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-[11px] font-semibold text-slate-700">{event.event_type} · {event.severity}</p>
-                      <span className={cn("rounded-full border px-2 py-0.5 text-[9px] font-bold", severityMeta(event.severity))}>{event.risk_score}</span>
+                      <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-bold", severityMeta(event.severity))}>{event.risk_score}</span>
                     </div>
-                    <p className="mt-1 text-[10px] text-slate-400">{event.ip_address} · {event.country} · {formatStoreDate(event.created_at)}</p>
+                    <p className="mt-1 text-[11px] text-slate-400">{event.ip_address} · {event.country} · {formatStoreDate(event.created_at)}</p>
                   </div>
                 )) : <p className="text-xs text-slate-400">Chưa có security event cho đơn này.</p>}
               </div>
@@ -1255,8 +1255,8 @@ export default function StoreAdminPage() {
         size="sm"
         footer={
           <>
-            <button onClick={() => setArchiveTarget(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100">Hủy</button>
-            <button onClick={archiveProduct} disabled={archiveBusy} className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-60">
+            <button onClick={() => setArchiveTarget(null)} className="rounded-md border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100">Hủy</button>
+            <button onClick={archiveProduct} disabled={archiveBusy} className="inline-flex items-center gap-2 rounded-md bg-red-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-60">
               {archiveBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Lưu trữ
             </button>
           </>

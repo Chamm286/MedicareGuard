@@ -10,35 +10,45 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Ink: blue-green slate, not black. Page bg is surface-900.
         surface: {
-          950: "#05070d",
-          900: "#080b14",
-          850: "#0b1020",
-          800: "#0e1426",
-          700: "#141c33",
-          600: "#1b2542",
+          950: "#0f171a",
+          900: "#131c20",
+          850: "#172227",
+          800: "#1b272d",
+          700: "#223138",
+          600: "#2b3c44",
         },
+        // Primary accent: clinical teal.
         brand: {
-          50: "#eff6ff",
-          100: "#dbeafe",
-          200: "#bfdbfe",
-          300: "#93c5fd",
-          400: "#60a5fa",
-          500: "#3b82f6",
-          600: "#2563eb",
-          700: "#1d4ed8",
-          800: "#1e40af",
-          900: "#1e3a8a",
+          50: "#e9f5f3",
+          100: "#c9e9e4",
+          200: "#9dd6cd",
+          300: "#6dbfb4",
+          400: "#46a79b",
+          500: "#2e9184",
+          600: "#23776d",
+          700: "#1d6159",
+          800: "#194f49",
+          900: "#15403c",
         },
+        // Secondary accent: steel blue (was neon cyan).
         cyan: {
-          400: "#22d3ee",
-          500: "#06b6d4",
-          600: "#0891b2",
+          50: "#eef4f9",
+          100: "#d8e5f0",
+          200: "#b5cde2",
+          300: "#93b4d1",
+          400: "#7699bb",
+          500: "#5c7fa3",
+          600: "#4a6888",
+          700: "#3d556f",
+          800: "#33475c",
+          900: "#2b3b4c",
         },
-        critical: "#ff4d6d",
-        high: "#ff8a3d",
-        medium: "#ffd166",
-        low: "#3ddc97",
+        critical: "#e5534b",
+        high: "#e08a3c",
+        medium: "#d4b34a",
+        low: "#4fae7f",
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
@@ -46,14 +56,12 @@ const config: Config = {
         display: ["var(--font-display)", "system-ui", "sans-serif"],
       },
       boxShadow: {
-        glow: "0 0 0 1px rgba(59,130,246,.18), 0 18px 50px -12px rgba(6,182,212,.28)",
-        card: "0 1px 0 rgba(255,255,255,.04) inset, 0 20px 60px -30px rgba(0,0,0,.9)",
+        glow: "none",
+        card: "none",
       },
       backgroundImage: {
-        "grid-faint":
-          "linear-gradient(rgba(148,163,184,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.05) 1px, transparent 1px)",
-        "hero-radial":
-          "radial-gradient(1200px 600px at 15% -10%, rgba(37,99,235,.25), transparent 60%), radial-gradient(900px 500px at 90% 0%, rgba(6,182,212,.18), transparent 55%)",
+        "grid-faint": "none",
+        "hero-radial": "none",
       },
       keyframes: {
         pulseRing: {

@@ -91,10 +91,10 @@ export const riskColor = (score: number) => {
 };
 
 export const riskBar = (score: number) => {
-  if (score >= 80) return "from-red-500 to-rose-400";
-  if (score >= 60) return "from-orange-500 to-amber-400";
-  if (score >= 40) return "from-yellow-500 to-amber-300";
-  return "from-emerald-500 to-teal-400";
+  if (score >= 80) return "bg-red-500";
+  if (score >= 60) return "bg-orange-500";
+  if (score >= 40) return "bg-yellow-500";
+  return "bg-emerald-500";
 };
 
 const viLabels: Record<string, string> = {

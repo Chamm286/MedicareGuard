@@ -55,7 +55,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((item) => {
           const Icon = ICONS[item.tone];
           return (
-            <div key={item.id} className={cn("pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 shadow-2xl backdrop-blur-xl animate-in", STYLES[item.tone])}>
+            <div key={item.id} className={cn("pointer-events-auto flex items-start gap-3 rounded-md border px-4 py-3 shadow-2xl", STYLES[item.tone])}>
               <Icon className="mt-0.5 h-4 w-4 shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{item.title}</p>

@@ -101,7 +101,7 @@ export default function AlertsPage() {
       render: (row) => (
         <div className="min-w-0">
           <p className="max-w-[190px] truncate text-[12.5px] font-medium text-slate-200">{row.title}</p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-600">
+          <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-600">
             <span>{titleCase(row.source || "sensor")}</span>
             {row.threat_name && <><span className="text-slate-800">·</span><span className="max-w-[78px] truncate">{row.threat_name}</span></>}
           </p>
@@ -126,7 +126,7 @@ export default function AlertsPage() {
       render: (row) => (
         <div>
           <p className="max-w-[110px] truncate text-[10.5px] text-slate-400">{row.mitre_tactic?.replace(/^T\d+\s/, "") || "—"}</p>
-          <p className="mt-0.5 max-w-[110px] truncate font-mono text-[9px] text-slate-600">{row.mitre_technique?.split(" ")[0] || "chưa ánh xạ"}</p>
+          <p className="mt-0.5 max-w-[110px] truncate font-mono text-[11px] text-slate-600">{row.mitre_technique?.split(" ")[0] || "chưa ánh xạ"}</p>
         </div>
       ),
     },
@@ -145,7 +145,7 @@ export default function AlertsPage() {
           <div className="h-1 w-9 overflow-hidden rounded-full bg-white/[0.06]">
             <div className={cn("h-full rounded-full", Number(row.risk_score) >= 80 ? "bg-critical" : Number(row.risk_score) >= 60 ? "bg-high" : Number(row.risk_score) >= 40 ? "bg-medium" : "bg-low")} style={{ width: `${row.risk_score}%` }} />
           </div>
-          <span className="font-mono text-[10px] text-slate-500">{row.risk_score}</span>
+          <span className="font-mono text-[11px] text-slate-500">{row.risk_score}</span>
         </div>
       ),
     },
@@ -154,7 +154,7 @@ export default function AlertsPage() {
       key: "detected_at",
       header: "Phát hiện",
       width: "85px",
-      render: (row) => <span title={formatDate(row.detected_at)} className="text-[10px] text-slate-600">{relativeTime(row.detected_at)}</span>,
+      render: (row) => <span title={formatDate(row.detected_at)} className="text-[11px] text-slate-600">{relativeTime(row.detected_at)}</span>,
     },
   ];
 
@@ -176,7 +176,7 @@ export default function AlertsPage() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.loading && !stats.data ? (
-          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-xl" />)
+          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-md" />)
         ) : (
           <>
             <StatCard label="Tổng số phát hiện" value={formatNumber(byStatus.reduce((sum: number, item: any) => sum + item.total, 0))} hint="Mọi lúc" icon={Activity} tone="brand" />

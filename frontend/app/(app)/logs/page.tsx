@@ -85,7 +85,7 @@ export default function LogsPage() {
       width: "120px",
       render: (row) => (
         <div>
-          <p className="text-[10px] text-slate-400">{formatDate(row.created_at, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
+          <p className="text-[11px] text-slate-400">{formatDate(row.created_at, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
           <p className="text-[8.5px] text-slate-700">{relativeTime(row.created_at)}</p>
         </div>
       ),
@@ -103,7 +103,7 @@ export default function LogsPage() {
       key: "event_type",
       header: "Sự kiện",
       width: "120px",
-      render: (row) => <span className="rounded border border-white/[0.06] bg-white/[0.03] px-1.5 py-0.5 text-[9px] text-slate-500">{row.event_type}</span>,
+      render: (row) => <span className="rounded border border-white/[0.06] bg-white/[0.03] px-1.5 py-0.5 text-[11px] text-slate-500">{row.event_type}</span>,
     },
     {
       key: "message",
@@ -114,9 +114,9 @@ export default function LogsPage() {
       key: "actor",
       header: "Tác nhân",
       width: "130px",
-      render: (row) => <span className="block max-w-[140px] truncate text-[10px] text-slate-500">{row.actor_name || row.actor_email || "hệ thống"}</span>,
+      render: (row) => <span className="block max-w-[140px] truncate text-[11px] text-slate-500">{row.actor_name || row.actor_email || "hệ thống"}</span>,
     },
-    { key: "resource", header: "Tài nguyên", width: "100px", render: (row) => <span className="text-[10px] text-slate-600">{row.resource || "—"}</span> },
+    { key: "resource", header: "Tài nguyên", width: "100px", render: (row) => <span className="text-[11px] text-slate-600">{row.resource || "—"}</span> },
     { key: "source_ip", header: "IP nguồn", width: "105px", render: (row) => <span className="font-mono text-[9.5px] text-slate-600">{row.source_ip || "—"}</span> },
   ];
 
@@ -125,22 +125,22 @@ export default function LogsPage() {
       key: "created_at",
       header: "Thời gian",
       width: "120px",
-      render: (row) => <span className="text-[10px] text-slate-400">{formatDate(row.created_at, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>,
+      render: (row) => <span className="text-[11px] text-slate-400">{formatDate(row.created_at, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>,
     },
     { key: "actor_email", header: "Tác nhân", width: "155px", render: (row) => <span className="max-w-[170px] truncate font-mono text-[9.5px] text-slate-500">{row.actor_email || "hệ thống"}</span> },
     {
       key: "action",
       header: "Hành động",
       width: "120px",
-      render: (row) => <span className="rounded border border-brand-400/20 bg-brand-500/10 px-1.5 py-0.5 text-[9px] text-brand-300">{titleCase(row.action)}</span>,
+      render: (row) => <span className="rounded border border-brand-400/20 bg-brand-500/10 px-1.5 py-0.5 text-[11px] text-brand-300">{titleCase(row.action)}</span>,
     },
-    { key: "resource", header: "Tài nguyên", width: "120px", render: (row) => <span className="text-[10px] text-slate-400">{row.resource}</span> },
-    { key: "resource_id", header: "ID đối tượng", width: "140px", render: (row) => <span className="font-mono text-[9px] text-slate-700">{row.resource_id ? `${String(row.resource_id).slice(0, 14)}…` : "—"}</span> },
+    { key: "resource", header: "Tài nguyên", width: "120px", render: (row) => <span className="text-[11px] text-slate-400">{row.resource}</span> },
+    { key: "resource_id", header: "ID đối tượng", width: "140px", render: (row) => <span className="font-mono text-[11px] text-slate-700">{row.resource_id ? `${String(row.resource_id).slice(0, 14)}…` : "—"}</span> },
     { key: "ip_address", header: "Địa chỉ IP", width: "100px", render: (row) => <span className="font-mono text-[9.5px] text-slate-600">{row.ip_address || "—"}</span> },
     {
       key: "details",
       header: "Chi tiết",
-      render: (row) => <span className="block max-w-[220px] truncate font-mono text-[9px] text-slate-600">{JSON.stringify(row.details || {})}</span>,
+      render: (row) => <span className="block max-w-[220px] truncate font-mono text-[11px] text-slate-600">{JSON.stringify(row.details || {})}</span>,
     },
   ];
 
@@ -161,7 +161,7 @@ export default function LogsPage() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.loading && !stats.data ? (
-          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-xl" />)
+          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-md" />)
         ) : (
           <>
             <StatCard label="Tổng số sự kiện" value={formatNumber(total)} hint="Hồ sơ hoạt động được lưu giữ" icon={Activity} tone="brand" />
@@ -184,7 +184,7 @@ export default function LogsPage() {
           <ActivityTimelineChart data={perHour} height={178} />
           <div className="mt-2 flex flex-wrap items-center gap-4">
             {LEVELS.map((item) => (
-              <span key={item} className="flex items-center gap-1.5 text-[10px] text-slate-600">
+              <span key={item} className="flex items-center gap-1.5 text-[11px] text-slate-600">
                 <span className={cn("h-1.5 w-1.5 rounded-full", item === "error" ? "bg-critical" : item === "warn" ? "bg-medium" : item === "info" ? "bg-brand-400" : "bg-slate-600")} />
                 {titleCase(item)} <span className="text-slate-400">{levelCount(item)}</span>
               </span>
@@ -198,12 +198,12 @@ export default function LogsPage() {
           <div className="mt-3 space-y-2">
             {byType.slice(0, 7).map((item: any) => (
               <button key={item.event_type} onClick={() => { setEventType(item.event_type); setTab("activity"); }} className="w-full text-left">
-                <div className="mb-1 flex items-center justify-between text-[10px]">
+                <div className="mb-1 flex items-center justify-between text-[11px]">
                   <span className="text-slate-500">{titleCase(item.event_type)}</span>
                   <span className="text-slate-400">{item.total}</span>
                 </div>
                 <div className="h-1 overflow-hidden rounded-full bg-white/[0.06]">
-                  <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-cyan-400" style={{ width: `${(item.total / Math.max(byType[0]?.total || 1, 1)) * 100}%` }} />
+                  <div className="h-full rounded-full bg-brand-600" style={{ width: `${(item.total / Math.max(byType[0]?.total || 1, 1)) * 100}%` }} />
                 </div>
               </button>
             ))}
@@ -282,7 +282,7 @@ export default function LogsPage() {
             <div className="flex items-center gap-2">
               <Badge tone={selected.kind === "audit" ? "info" : selected.row.level}>{selected.kind === "audit" ? titleCase(selected.row.action) : titleCase(selected.row.level)}</Badge>
               <Badge>{selected.kind === "audit" ? selected.row.resource : selected.row.event_type}</Badge>
-              <span className="ml-auto font-mono text-[9px] text-slate-700">{selected.row.id}</span>
+              <span className="ml-auto font-mono text-[11px] text-slate-700">{selected.row.id}</span>
             </div>
             <div className="mt-3">
               {selected.kind === "activity" ? (
@@ -306,8 +306,8 @@ export default function LogsPage() {
                 </>
               )}
             </div>
-            <p className="mt-3 text-[9px] uppercase tracking-[0.16em] text-slate-600">Siêu dữ liệu</p>
-            <pre className="mt-1.5 max-h-56 overflow-auto rounded-xl border border-white/[0.06] bg-black/30 p-3 font-mono text-[10px] leading-relaxed text-slate-400">
+            <p className="mt-3 text-[11px] tracking-normal text-slate-600">Siêu dữ liệu</p>
+            <pre className="mt-1.5 max-h-56 overflow-auto rounded-md border border-white/[0.06] bg-black/30 p-3 font-mono text-[11px] leading-relaxed text-slate-400">
               {JSON.stringify(selected.kind === "activity" ? selected.row.metadata || {} : selected.row.details || {}, null, 2)}
             </pre>
           </div>

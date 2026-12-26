@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BarChart3, CalendarClock, Download, FileJson, FileSpreadsheet, FileText, Mail, Plus, RefreshCw, Send, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
+import { BarChart3, CalendarClock, Download, FileJson, FileSpreadsheet, FileText, Mail, Plus, RefreshCw, Send, ShieldCheck, MessageSquareText, Trash2 } from "lucide-react";
 import { api, apiDownload, useApi } from "@/lib/api";
 import { cn, formatDate, titleCase } from "@/lib/utils";
 import { useToast } from "@/components/toast";
@@ -68,11 +68,11 @@ export default function ReportsPage() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {loading && !data ? (
-          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-xl" />)
+          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-md" />)
         ) : (
           <>
             <StatCard label="Báo cáo được tạo" value={reports.length} hint="Trên tất cả các mẫu" icon={FileText} tone="brand" />
-            <StatCard label="Mẫu báo cáo" value={tmpl.length} hint="Mẫu sẵn có cho hội đồng" icon={Sparkles} tone="cyan" />
+            <StatCard label="Mẫu báo cáo" value={tmpl.length} hint="Mẫu sẵn có cho hội đồng" icon={MessageSquareText} tone="cyan" />
             <StatCard label="Gửi theo lịch" value={scheduled.length} hint="Nhịp tự động" icon={CalendarClock} tone="success" />
             <StatCard label="Lần xuất cuối cùng" value={reports[0] ? formatDate(reports[0].created_at, { day: "2-digit", month: "short" }) : "—"} hint={reports[0]?.name || "Chưa có báo cáo"} icon={Download} tone="warning" />
           </>
@@ -82,7 +82,7 @@ export default function ReportsPage() {
       <Card className="mb-4 overflow-hidden">
         <div className="flex flex-wrap items-end gap-3 p-4">
           <div className="flex-1">
-            <p className="text-[9px] uppercase tracking-[0.16em] text-slate-600">Xuất theo yêu cầu</p>
+            <p className="text-[11px] tracking-normal text-slate-600">Xuất theo yêu cầu</p>
             <h2 className="mt-1 font-display text-sm font-semibold text-slate-200">Xây dựng báo cáo bảo mật từ dữ liệu đo từ xa trực tiếp</h2>
             <p className="mt-0.5 text-[10.5px] text-slate-600">Chọn cửa sổ báo cáo, sau đó xuất sang định dạng mà các bên liên quan của bạn cần.</p>
           </div>
@@ -107,7 +107,7 @@ export default function ReportsPage() {
             return (
               <Card key={template.id} className="panel-hover flex flex-col p-4">
                 <div className="flex items-start justify-between">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-400/20 bg-brand-500/10 text-brand-300">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-md border border-brand-400/20 bg-brand-500/10 text-brand-300">
                     <Icon className="h-4 w-4" />
                   </div>
                   <Badge tone="info">{titleCase(template.cadence)}</Badge>
@@ -118,7 +118,7 @@ export default function ReportsPage() {
                   {(template.formats || []).map((format: string) => <Badge key={format}>{format.toUpperCase()}</Badge>)}
                 </div>
                 <div className="mt-auto flex items-center justify-between pt-3">
-                  <span className="text-[9px] text-slate-700">{template.id}</span>
+                  <span className="text-[11px] text-slate-700">{template.id}</span>
                   <Button size="sm" variant="ghost" onClick={() => openGenerate(template.id, template.formats?.[0] || "pdf")}>Tạo <Download className="h-3 w-3" /></Button>
                 </div>
               </Card>
@@ -141,11 +141,11 @@ export default function ReportsPage() {
             {scheduled.map((schedule: any) => {
               const value = typeof schedule.value === "string" ? JSON.parse(schedule.value) : schedule.value || {};
               return (
-                <div key={schedule.id} className="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3">
+                <div key={schedule.id} className="rounded-md border border-white/[0.05] bg-white/[0.02] p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate text-[11px] font-medium text-slate-300">{titleCase(value.template || "executive")} · {titleCase(value.cadence || "weekly")}</p>
-                      <p className="mt-0.5 truncate text-[9px] text-slate-600">{value.recipients?.join(", ") || "Chưa cấu hình người nhận"}</p>
+                      <p className="mt-0.5 truncate text-[11px] text-slate-600">{value.recipients?.join(", ") || "Chưa cấu hình người nhận"}</p>
                     </div>
                     <div className="flex items-center gap-1">
                       <Badge tone={value.enabled === false ? "neutral" : "low"}>{value.enabled === false ? "Tạm dừng" : "Hoạt động"}</Badge>
@@ -156,9 +156,9 @@ export default function ReportsPage() {
               );
             })}
             {!scheduled.length && (
-              <div className="rounded-xl border border-dashed border-white/[0.07] p-6 text-center">
+              <div className="rounded-md border border-dashed border-white/[0.07] p-6 text-center">
                 <Mail className="mx-auto h-5 w-5 text-slate-700" />
-                <p className="mt-2 text-[10px] text-slate-600">Không có báo cáo theo lịch trình</p>
+                <p className="mt-2 text-[11px] text-slate-600">Không có báo cáo theo lịch trình</p>
                 <Button size="sm" className="mt-2" onClick={() => setScheduleOpen(true)}>Tạo lịch trình</Button>
               </div>
             )}
@@ -172,7 +172,7 @@ export default function ReportsPage() {
             <h2 className="font-display text-sm font-semibold text-slate-200">Thư viện báo cáo</h2>
             <Badge>{data?.pagination?.total || 0}</Badge>
           </div>
-          <span className="text-[9px] text-slate-700">Được giữ lại để làm bằng chứng kiểm toán</span>
+          <span className="text-[11px] text-slate-700">Được giữ lại để làm bằng chứng kiểm toán</span>
         </div>
         {error && !data ? (
           <ErrorState message={error} onRetry={refetch} />
@@ -180,7 +180,7 @@ export default function ReportsPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left">
               <thead>
-                <tr className="border-b border-white/[0.04] text-[9px] uppercase tracking-[0.14em] text-slate-600">
+                <tr className="border-b border-white/[0.04] text-[11px] tracking-normal text-slate-600">
                   <th className="px-4 py-2.5 font-medium">Báo cáo</th>
                   <th className="px-4 py-2.5 font-medium">Loại</th>
                   <th className="px-4 py-2.5 font-medium">Định dạng</th>
@@ -203,14 +203,14 @@ export default function ReportsPage() {
                           <Icon className="h-3.5 w-3.5 shrink-0 text-brand-300" />
                           <div className="min-w-0">
                             <p className="truncate text-[11px] font-medium text-slate-200">{report.name}</p>
-                            <p className="truncate text-[9px] text-slate-600">{report.summary || "Báo cáo vận hành an ninh"}</p>
+                            <p className="truncate text-[11px] text-slate-600">{report.summary || "Báo cáo vận hành an ninh"}</p>
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-2.5"><Badge>{titleCase(report.type)}</Badge></td>
                       <td className="px-4 py-2.5"><span className="font-mono text-[9.5px] uppercase text-slate-500">{report.format}</span></td>
                       <td className="px-4 py-2.5"><StatusBadge status={report.status} /></td>
-                      <td className="px-4 py-2.5 text-[10px] text-slate-500">{report.created_by_name || "Hệ thống"}</td>
+                      <td className="px-4 py-2.5 text-[11px] text-slate-500">{report.created_by_name || "Hệ thống"}</td>
                       <td className="px-4 py-2.5 text-[9.5px] text-slate-600">{formatDate(report.created_at)}</td>
                       <td className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -337,7 +337,7 @@ function GenerateModal({ open, onClose, preset, templates, onCreated }: { open: 
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Hủy</Button>
-          <Button variant="primary" icon={Sparkles} loading={saving} onClick={submit}>Tạo báo cáo</Button>
+          <Button variant="primary" icon={MessageSquareText} loading={saving} onClick={submit}>Tạo báo cáo</Button>
         </>
       }
     >

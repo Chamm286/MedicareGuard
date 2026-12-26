@@ -12,7 +12,7 @@ import {
   Play,
   ShieldAlert,
   ShoppingBag,
-  Sparkles,
+  MessageSquareText,
   Workflow,
   X,
 } from "lucide-react";
@@ -147,9 +147,9 @@ export function DemoTour({ open, onClose }: { open: boolean; onClose: () => void
   };
 
   return (
-    <div className="fixed inset-0 z-[120] flex justify-end bg-slate-950/65 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-[120] flex justify-end bg-slate-950/65" onClick={onClose}>
       <div
-        className="flex h-full w-full max-w-xl flex-col overflow-hidden border-l border-white/10 bg-surface-900/95 text-slate-200 shadow-2xl backdrop-blur-2xl"
+        className="flex h-full w-full max-w-xl flex-col overflow-hidden border-l border-white/10 bg-surface-900/95 text-slate-200 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -157,7 +157,7 @@ export function DemoTour({ open, onClose }: { open: boolean; onClose: () => void
       >
         <div className="flex items-start justify-between gap-3 border-b border-white/[0.07] px-5 py-4">
           <div>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-cyan-300">Hệ thống An ninh Y tế Quốc gia</p>
+            <p className="text-xs text-slate-500">Hướng dẫn demo</p>
             <h2 className="mt-1 font-display text-lg font-semibold text-white">Demo Tour · 5 bước trình diễn SOC</h2>
             <p className="mt-0.5 text-[11px] text-slate-500">Luồng demo end-to-end từ phát hiện, tự động hóa n8n, AI Analyst đến chặn gian lận cửa hàng.</p>
           </div>
@@ -173,7 +173,7 @@ export function DemoTour({ open, onClose }: { open: boolean; onClose: () => void
               onClick={() => setStep(index)}
               className={cn(
                 "h-1.5 flex-1 rounded-full transition",
-                index === step ? "bg-gradient-to-r from-brand-500 to-cyan-400" : index < step ? "bg-emerald-500/60" : "bg-white/[0.08]",
+                index === step ? "bg-brand-600" : index < step ? "bg-emerald-500/60" : "bg-white/[0.08]",
               )}
               aria-label={`Chuyển tới bước ${index + 1}`}
               title={item.badge}
@@ -183,8 +183,8 @@ export function DemoTour({ open, onClose }: { open: boolean; onClose: () => void
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-400/25 bg-brand-500/10 px-2.5 py-1 text-[10px] font-semibold text-brand-200">
-              <Sparkles className="h-3 w-3" /> {current.badge}
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-400/25 bg-brand-500/10 px-2.5 py-1 text-[11px] font-semibold text-brand-200">
+              <MessageSquareText className="h-3 w-3" /> {current.badge}
             </span>
             <h3 className="mt-3 font-display text-xl font-semibold text-white">{current.title}</h3>
             <p className="mt-2 text-[12px] leading-relaxed text-slate-400">{current.description}</p>
@@ -192,7 +192,7 @@ export function DemoTour({ open, onClose }: { open: boolean; onClose: () => void
 
           <div className="grid gap-2 sm:grid-cols-2">
             {current.links.map((link) => (
-              <Link key={link.href} href={link.href} onClick={onClose} className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-3 py-2.5 text-[11px] font-medium text-slate-200 transition hover:border-brand-400/35 hover:bg-brand-500/[0.08] hover:text-white">
+              <Link key={link.href} href={link.href} onClick={onClose} className="flex items-center justify-between gap-2 rounded-md border border-white/[0.08] bg-white/[0.025] px-3 py-2.5 text-[11px] font-medium text-slate-200 transition hover:border-brand-400/35 hover:bg-brand-500/[0.08] hover:text-white">
                 {link.label}
                 <ArrowRight className="h-3.5 w-3.5 text-brand-300" />
               </Link>
@@ -201,19 +201,19 @@ export function DemoTour({ open, onClose }: { open: boolean; onClose: () => void
 
           {current.workflows.length > 0 && (
             <div>
-              <p className="mb-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-500">Workflow & n8n UI</p>
+              <p className="mb-2 text-[11px] font-semibold tracking-normal text-slate-500">Workflow & n8n UI</p>
               <div className="space-y-2">
                 {current.workflows.map((workflow) => (
-                  <div key={workflow.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
+                  <div key={workflow.id} className="flex flex-wrap items-center gap-2 rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
                     <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-300"><Workflow className="h-3.5 w-3.5" /></span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[11px] font-medium text-slate-200">{workflow.label}</p>
                       <p className="truncate font-mono text-[8.5px] text-slate-500">{workflow.id}</p>
                     </div>
-                    <Link href={`/automation/${workflow.id}`} onClick={onClose} className="rounded-lg border border-white/[0.08] px-2 py-1 text-[9px] text-slate-300 transition hover:border-brand-400/30 hover:text-brand-200">
+                    <Link href={`/automation/${workflow.id}`} onClick={onClose} className="rounded-lg border border-white/[0.08] px-2 py-1 text-[11px] text-slate-300 transition hover:border-brand-400/30 hover:text-brand-200">
                       Chi tiết
                     </Link>
-                    <a href={`${N8N}/workflow/${workflow.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/20 bg-cyan-500/10 px-2 py-1 text-[9px] font-medium text-cyan-200 transition hover:bg-cyan-500/20">
+                    <a href={`${N8N}/workflow/${workflow.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/20 bg-cyan-500/10 px-2 py-1 text-[11px] font-medium text-cyan-200 transition hover:bg-cyan-500/20">
                       n8n UI <ExternalLink className="h-2.5 w-2.5" />
                     </a>
                   </div>
@@ -223,22 +223,22 @@ export function DemoTour({ open, onClose }: { open: boolean; onClose: () => void
           )}
 
           {current.runnable && (
-            <div className="rounded-2xl border border-brand-400/20 bg-gradient-to-br from-brand-500/[0.1] to-cyan-500/[0.04] p-4">
+            <div className="rounded-lg border border-brand-400/20  p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-[11px] font-semibold text-white">Chạy thử ngay trong tour</p>
-                  <p className="mt-0.5 text-[10px] text-slate-400">Gửi webhook thật tới n8n và ghi execution vào cơ sở dữ liệu SOC.</p>
+                  <p className="mt-0.5 text-[11px] text-slate-400">Gửi webhook thật tới n8n và ghi execution vào cơ sở dữ liệu SOC.</p>
                 </div>
                 <Button variant="primary" size="sm" icon={Play} loading={running} onClick={runWorkflow}>{current.runLabel || `Chạy ${current.runnable}`}</Button>
               </div>
               {runResult && (
-                <div className={cn("mt-3 rounded-xl border p-3 text-[10px]", runResult.error ? "border-red-400/25 bg-red-500/10 text-red-200" : "border-emerald-400/25 bg-emerald-500/10 text-emerald-200")}>
+                <div className={cn("mt-3 rounded-md border p-3 text-[11px]", runResult.error ? "border-red-400/25 bg-red-500/10 text-red-200" : "border-emerald-400/25 bg-emerald-500/10 text-emerald-200")}>
                   {runResult.error ? (
                     <p>{runResult.error}</p>
                   ) : (
                     <div className="space-y-1">
                       <p className="flex items-center gap-1.5 font-semibold"><CheckCircle2 className="h-3 w-3" /> Đã gửi tới n8n · trạng thái {runResult.status} · {formatDurationMs(runResult.durationMs)}</p>
-                      <p className="font-mono text-[9px] text-slate-300">executionId: {runResult.executionId} · {formatVNTime(runResult.startedAt || new Date())} UTC+7</p>
+                      <p className="font-mono text-[11px] text-slate-300">executionId: {runResult.executionId} · {formatVNTime(runResult.startedAt || new Date())} UTC+7</p>
                       <div className="flex flex-wrap gap-2 pt-1">
                         <Link href={`/automation/${runResult.workflowId}`} onClick={onClose} className="underline decoration-dotted">Xem lịch sử execution</Link>
                         <a href={runResult.n8nUrl || `${N8N}/workflow/${runResult.workflowId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline decoration-dotted">Mở n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
@@ -250,7 +250,7 @@ export function DemoTour({ open, onClose }: { open: boolean; onClose: () => void
             </div>
           )}
 
-          <div className="rounded-2xl border border-amber-400/15 bg-amber-500/[0.04] p-3.5 text-[10px] leading-relaxed text-amber-100/75">
+          <div className="rounded-lg border border-amber-400/15 bg-amber-500/[0.04] p-3.5 text-[11px] leading-relaxed text-amber-100/75">
             <p className="flex items-center gap-1.5 font-semibold text-amber-200"><ShieldAlert className="h-3.5 w-3.5" /> Ghi chú trình diễn</p>
             <p className="mt-1">Mọi workflow đều có nhánh xử lý lỗi, ghi activity_logs, callback complete và fallback deterministic khi Groq chưa khả dụng. Cửa hàng demo dùng thanh toán mô phỏng.</p>
           </div>
@@ -258,7 +258,7 @@ export function DemoTour({ open, onClose }: { open: boolean; onClose: () => void
 
         <div className="flex items-center justify-between gap-3 border-t border-white/[0.07] bg-black/20 px-5 py-3.5">
           <Button variant="ghost" size="sm" icon={ArrowLeft} disabled={step === 0} onClick={() => setStep((value) => Math.max(0, value - 1))}>Quay lại</Button>
-          <span className="font-mono text-[9px] text-slate-500">{step + 1} / {STEPS.length}</span>
+          <span className="font-mono text-[11px] text-slate-500">{step + 1} / {STEPS.length}</span>
           {last ? (
             <Button variant="primary" size="sm" onClick={onClose}>Hoàn tất tour</Button>
           ) : (
@@ -277,7 +277,7 @@ export function DemoTourButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="group inline-flex h-9 items-center gap-2 rounded-xl border border-cyan-400/25 bg-cyan-500/10 px-2.5 text-[10px] font-semibold text-cyan-200 transition hover:border-cyan-300/50 hover:bg-cyan-500/20"
+      className="group inline-flex h-9 items-center gap-2 rounded-md border border-cyan-400/25 bg-cyan-500/10 px-2.5 text-[11px] font-semibold text-cyan-200 transition hover:border-cyan-300/50 hover:bg-cyan-500/20"
       title="Mở Demo Tour 5 bước"
     >
       {false ? <Loader2 className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}

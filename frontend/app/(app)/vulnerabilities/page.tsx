@@ -100,9 +100,9 @@ export default function VulnerabilitiesPage() {
         <div>
           <div className="flex items-center justify-between">
             <span className={cn("font-mono text-[11px]", Number(row.cvss_score) >= 9 ? "text-critical" : Number(row.cvss_score) >= 7 ? "text-high" : "text-medium")}>{row.cvss_score}</span>
-            <span className="text-[8px] text-slate-700">/10</span>
+            <span className="text-[11px] text-slate-700">/10</span>
           </div>
-          <ProgressBar value={Number(row.cvss_score) * 10} barClassName={Number(row.cvss_score) >= 9 ? "from-critical to-rose-400" : "from-high to-amber-400"} className="mt-1 h-1" />
+          <ProgressBar value={Number(row.cvss_score) * 10} barClassName={Number(row.cvss_score) >= 9 ? "bg-critical" : "bg-high"} className="mt-1 h-1" />
         </div>
       ),
     },
@@ -110,7 +110,7 @@ export default function VulnerabilitiesPage() {
       key: "asset_id",
       header: "Tài sản bị ảnh hưởng",
       width: "170px",
-      render: (row) => assetMap[row.asset_id] ? <Link href={`/assets/${row.asset_id}`} className="text-[10.5px] text-slate-400 hover:text-brand-300">{assetMap[row.asset_id].name}</Link> : <span className="text-[10px] text-slate-700">Chưa được lập bản đồ</span>,
+      render: (row) => assetMap[row.asset_id] ? <Link href={`/assets/${row.asset_id}`} className="text-[10.5px] text-slate-400 hover:text-brand-300">{assetMap[row.asset_id].name}</Link> : <span className="text-[11px] text-slate-700">Chưa được lập bản đồ</span>,
     },
     { key: "status", header: "Trạng thái", width: "110px", render: (row) => <StatusBadge status={row.status} /> },
     { key: "created_at", header: "Phát hiện", width: "90px", render: (row) => <span className="text-[9.5px] text-slate-600">{relativeTime(row.created_at)}</span> },
@@ -134,7 +134,7 @@ export default function VulnerabilitiesPage() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {all.loading && !all.data ? (
-          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-xl" />)
+          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-md" />)
         ) : (
           <>
             <StatCard label="CVE được theo dõi" value={formatNumber(records.length)} hint={`${exposedAssets.length} tài sản bị ảnh hưởng`} icon={Bug} tone="brand" />
@@ -157,17 +157,17 @@ export default function VulnerabilitiesPage() {
               <h2 className="font-display text-sm font-semibold text-slate-200">Tài sản bị lộ nhiều nhất</h2>
               <p className="mt-0.5 text-[11px] text-slate-600">Xếp hạng theo điểm CVSS tối đa</p>
             </div>
-            <Link href="/assets" className="flex items-center gap-1 text-[10px] text-slate-500 transition hover:text-brand-300">Danh sách tài sản <ArrowUpRight className="h-3 w-3" /></Link>
+            <Link href="/assets" className="flex items-center gap-1 text-[11px] text-slate-500 transition hover:text-brand-300">Danh sách tài sản <ArrowUpRight className="h-3 w-3" /></Link>
           </div>
           <div className="mt-3 space-y-2.5">
             {exposedAssets.map((item) => (
               <Link key={item.id} href={`/assets/${item.id}`} className="group flex items-center gap-3">
                 <span className="w-40 shrink-0 truncate text-[10.5px] text-slate-400 group-hover:text-slate-200">{assetMap[item.id]?.name || "Tài sản không xác định"}</span>
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
-                  <div className="h-full rounded-full bg-gradient-to-r from-high to-critical" style={{ width: `${item.max * 10}%` }} />
+                  <div className="h-full rounded-full bg-high" style={{ width: `${item.max * 10}%` }} />
                 </div>
-                <span className="w-8 text-right font-mono text-[10px] text-high">{item.max.toFixed(1)}</span>
-                <span className="w-16 text-right text-[9px] text-slate-600">{item.count} CVE</span>
+                <span className="w-8 text-right font-mono text-[11px] text-high">{item.max.toFixed(1)}</span>
+                <span className="w-16 text-right text-[11px] text-slate-600">{item.count} CVE</span>
               </Link>
             ))}
             {!exposedAssets.length && <p className="py-6 text-center text-xs text-slate-600">Chưa có lỗ hổng nào được ánh xạ tài sản.</p>}

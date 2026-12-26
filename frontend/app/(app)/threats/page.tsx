@@ -81,7 +81,7 @@ export default function ThreatsPage() {
       render: (row) => (
         <div>
           <p className="max-w-[300px] truncate text-[12.5px] font-medium text-slate-200">{row.name}</p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-600">
+          <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-600">
             <span>{titleCase(row.category || "Uncategorised")}</span>
             <span className="text-slate-800">·</span>
             <span>{row.metadata?.actor || "Không xác định nguồn"}</span>
@@ -106,8 +106,8 @@ export default function ThreatsPage() {
       width: "170px",
       render: (row) => (
         <div className="flex items-center gap-1.5">
-          <span className="rounded border border-white/[0.06] bg-white/[0.03] px-1.5 py-0.5 text-[8px] uppercase tracking-wider text-slate-500">{row.ioc_type || "ioc"}</span>
-          <span className="max-w-[120px] truncate font-mono text-[9px] text-slate-600">{row.ioc_value || "—"}</span>
+          <span className="rounded border border-white/[0.06] bg-white/[0.03] px-1.5 py-0.5 text-[11px] tracking-normal text-slate-500">{row.ioc_type || "ioc"}</span>
+          <span className="max-w-[120px] truncate font-mono text-[11px] text-slate-600">{row.ioc_value || "—"}</span>
         </div>
       ),
     },
@@ -121,7 +121,7 @@ export default function ThreatsPage() {
             <div className="h-1 w-16 overflow-hidden rounded-full bg-white/[0.06]">
               <div className={cn("h-full rounded-full", row.risk_score >= 80 ? "bg-critical" : row.risk_score >= 60 ? "bg-high" : row.risk_score >= 40 ? "bg-medium" : "bg-low")} style={{ width: `${row.risk_score}%` }} />
             </div>
-            <span className="font-mono text-[9px] text-slate-500">{row.risk_score}</span>
+            <span className="font-mono text-[11px] text-slate-500">{row.risk_score}</span>
           </div>
           <p className="text-[8.5px] text-slate-700">{row.confidence}% độ tin cậy</p>
         </div>
@@ -132,7 +132,7 @@ export default function ThreatsPage() {
       key: "last_seen",
       header: "Lần cuối",
       width: "90px",
-      render: (row) => <span className="text-[10px] text-slate-600">{relativeTime(row.last_seen)}</span>,
+      render: (row) => <span className="text-[11px] text-slate-600">{relativeTime(row.last_seen)}</span>,
     },
     { key: "open", header: "", width: "36px", render: () => <ArrowUpRight className="h-3.5 w-3.5 text-slate-700" /> },
   ];
@@ -155,7 +155,7 @@ export default function ThreatsPage() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.loading && !stats.data ? (
-          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-xl" />)
+          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-md" />)
         ) : (
           <>
             <StatCard label="Các mối đe dọa được theo dõi" value={formatNumber(total)} hint={`${byCountry.length} quốc gia nguồn`} icon={Globe2} tone="brand" />

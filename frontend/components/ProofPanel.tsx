@@ -53,9 +53,9 @@ export function ProofPanel({ compact = false }: { compact?: boolean }) {
 
   return (
     <Card className="overflow-hidden border-brand-400/20">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] bg-gradient-to-r from-brand-500/[0.07] via-transparent to-cyan-500/[0.06] px-4 py-3.5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06]  px-4 py-3.5">
         <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-brand-400/25 bg-brand-500/10 text-brand-300">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-brand-400/25 bg-brand-500/10 text-brand-300">
             <Database className="h-4 w-4" />
           </span>
           <div>
@@ -95,13 +95,13 @@ export function ProofPanel({ compact = false }: { compact?: boolean }) {
       {showPsql && (
         <div className="border-b border-white/[0.06] bg-black/30 px-4 py-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-cyan-300">
+            <p className="text-[11px] font-semibold tracking-normal text-cyan-300">
               Lệnh kiểm chứng trực tiếp trên EC2 / Terminal
             </p>
             <button
               type="button"
               onClick={copyCommand}
-              className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-slate-300 transition hover:bg-white/10"
+              className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-slate-300 transition hover:bg-white/10"
             >
               {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
               {copied ? "Đã copy" : "Copy lệnh"}
@@ -115,8 +115,8 @@ export function ProofPanel({ compact = false }: { compact?: boolean }) {
 
       <div className="p-4">
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
-            <div className="flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+          <div className="rounded-md border border-white/[0.06] bg-white/[0.02] p-3">
+            <div className="flex items-center justify-between text-[11px] font-semibold tracking-normal text-slate-500">
               <span>Schema public</span>
               <HardDrive className="h-3.5 w-3.5 text-cyan-300" />
             </div>
@@ -125,8 +125,8 @@ export function ProofPanel({ compact = false }: { compact?: boolean }) {
             </p>
             <p className="mt-0.5 text-[9.5px] text-slate-500">Dữ liệu nghiệp vụ SOC &amp; Store</p>
           </div>
-          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
-            <div className="flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+          <div className="rounded-md border border-white/[0.06] bg-white/[0.02] p-3">
+            <div className="flex items-center justify-between text-[11px] font-semibold tracking-normal text-slate-500">
               <span>Schema n8n</span>
               <Workflow className="h-3.5 w-3.5 text-brand-300" />
             </div>
@@ -138,8 +138,8 @@ export function ProofPanel({ compact = false }: { compact?: boolean }) {
               {db?.schemas?.n8n ?? "—"} bảng · {formatNumber(n8n?.executions ?? 0)} executions
             </p>
           </div>
-          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
-            <div className="flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+          <div className="rounded-md border border-white/[0.06] bg-white/[0.02] p-3">
+            <div className="flex items-center justify-between text-[11px] font-semibold tracking-normal text-slate-500">
               <span>API Endpoints</span>
               <Server className="h-3.5 w-3.5 text-emerald-300" />
             </div>
@@ -149,8 +149,8 @@ export function ProofPanel({ compact = false }: { compact?: boolean }) {
             </p>
             <p className="mt-0.5 text-[9.5px] text-slate-500">{coreEndpoints.length} endpoint trọng tâm</p>
           </div>
-          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
-            <div className="flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+          <div className="rounded-md border border-white/[0.06] bg-white/[0.02] p-3">
+            <div className="flex items-center justify-between text-[11px] font-semibold tracking-normal text-slate-500">
               <span>Đồng bộ cuối</span>
               <Database className="h-3.5 w-3.5 text-amber-300" />
             </div>
@@ -164,7 +164,7 @@ export function ProofPanel({ compact = false }: { compact?: boolean }) {
         </div>
 
         <div className="mt-4 flex items-center justify-between gap-2">
-          <div className="inline-flex rounded-xl border border-white/[0.06] bg-white/[0.02] p-1">
+          <div className="inline-flex rounded-md border border-white/[0.06] bg-white/[0.02] p-1">
             <button
               type="button"
               onClick={() => setTab("tables")}
@@ -193,18 +193,18 @@ export function ProofPanel({ compact = false }: { compact?: boolean }) {
 
         {storage.loading && !tables.length ? (
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}
+            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-md" />)}
           </div>
         ) : tab === "tables" ? (
           <div className={cn("mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4", compact && "xl:grid-cols-7")}>
             {tables.map((table) => (
               <div
                 key={table.name}
-                className="flex items-center justify-between rounded-xl border border-white/[0.05] bg-white/[0.015] px-3 py-2.5 transition hover:border-brand-400/25"
+                className="flex items-center justify-between rounded-md border border-white/[0.05] bg-white/[0.015] px-3 py-2.5 transition hover:border-brand-400/25"
               >
                 <div className="min-w-0">
                   <p className="truncate font-mono text-[10.5px] text-cyan-200/90">{table.name}</p>
-                  <p className="text-[9px] text-slate-500">{table.size}</p>
+                  <p className="text-[11px] text-slate-500">{table.size}</p>
                 </div>
                 <span className="ml-2 font-mono text-[12px] font-semibold text-slate-100">
                   {table.count === null ? "—" : formatNumber(table.count)}
@@ -213,9 +213,9 @@ export function ProofPanel({ compact = false }: { compact?: boolean }) {
             ))}
           </div>
         ) : (
-          <div className="mt-3 max-h-80 overflow-y-auto rounded-xl border border-white/[0.06]">
+          <div className="mt-3 max-h-80 overflow-y-auto rounded-md border border-white/[0.06]">
             <table className="w-full text-left text-[11px]">
-              <thead className="sticky top-0 bg-ink-900/95 text-[9px] uppercase tracking-[0.14em] text-slate-500 backdrop-blur">
+              <thead className="sticky top-0 bg-ink-900/95 text-[11px] tracking-normal text-slate-500">
                 <tr className="border-b border-white/[0.06]">
                   <th className="px-3 py-2">Method</th>
                   <th className="px-3 py-2">Path</th>
@@ -228,12 +228,12 @@ export function ProofPanel({ compact = false }: { compact?: boolean }) {
                 {coreEndpoints.map((ep) => (
                   <tr key={`${ep.method}-${ep.path}`} className="transition hover:bg-white/[0.02]">
                     <td className="px-3 py-2">
-                      <span className={cn("inline-flex rounded border px-1.5 py-0.5 font-mono text-[9px] font-semibold", METHOD_STYLE[ep.method] || "border-white/10 text-slate-300")}>
+                      <span className={cn("inline-flex rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold", METHOD_STYLE[ep.method] || "border-white/10 text-slate-300")}>
                         {ep.method}
                       </span>
                     </td>
-                    <td className="px-3 py-2 font-mono text-[10px] text-cyan-200/85">{ep.path}</td>
-                    <td className="hidden px-3 py-2 text-[10px] text-slate-500 md:table-cell">{ep.group}</td>
+                    <td className="px-3 py-2 font-mono text-[11px] text-cyan-200/85">{ep.path}</td>
+                    <td className="hidden px-3 py-2 text-[11px] text-slate-500 md:table-cell">{ep.group}</td>
                     <td className="px-3 py-2 text-[10.5px] text-slate-300">{ep.description}</td>
                     <td className="px-3 py-2 text-right">
                       {ep.auth ? (

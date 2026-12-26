@@ -17,7 +17,7 @@ import {
   RefreshCw,
   Send,
   ShieldCheck,
-  Sparkles,
+  MessageSquareText,
   ThumbsDown,
   ThumbsUp,
   Trash2,
@@ -90,13 +90,13 @@ function WorkflowServingCard({ workflow, loading, lastExecutionId }: { workflow?
   return (
     <Card className="overflow-hidden border-brand-400/20">
       <div className="relative p-3.5">
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-brand-500/[0.08] via-transparent to-cyan-500/[0.04]" />
+        <div className="pointer-events-none absolute inset-0 " />
         <div className="relative">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl border border-brand-400/25 bg-brand-500/10 text-brand-200"><Workflow className="h-3.5 w-3.5" /></span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-md border border-brand-400/25 bg-brand-500/10 text-brand-200"><Workflow className="h-3.5 w-3.5" /></span>
               <div>
-                <h2 className="font-display text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-200">Workflow đang phục vụ</h2>
+                <h2 className="font-display text-[11px] font-semibold tracking-normal text-slate-200">Workflow đang phục vụ</h2>
                 <p className="mt-0.5 text-[8.5px] text-slate-600">n8n SOAR · AI Analyst pipeline</p>
               </div>
             </div>
@@ -107,7 +107,7 @@ function WorkflowServingCard({ workflow, loading, lastExecutionId }: { workflow?
             <div className="mt-3 space-y-2"><Skeleton className="h-4 w-2/3 rounded" /><Skeleton className="h-12 rounded-lg" /></div>
           ) : (
             <>
-              <Link href="/automation/ai-chat-analyst" className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-2.5 py-2 transition hover:border-brand-400/30 hover:bg-brand-500/[0.06]">
+              <Link href="/automation/ai-chat-analyst" className="mt-3 flex items-center justify-between gap-2 rounded-md border border-white/[0.06] bg-white/[0.02] px-2.5 py-2 transition hover:border-brand-400/30 hover:bg-brand-500/[0.06]">
                 <div className="min-w-0">
                   <p className="truncate text-[11px] font-semibold text-slate-100">{workflow?.name || "Chat AI Phân tích SOC"}</p>
                   <p className="mt-0.5 truncate font-mono text-[8.5px] text-cyan-200/70">{workflow?.webhook || "/webhook/mg-ai-chat"}</p>
@@ -123,21 +123,21 @@ function WorkflowServingCard({ workflow, loading, lastExecutionId }: { workflow?
                 ].map((item) => (
                   <div key={item.label} className="rounded-lg border border-white/[0.05] bg-black/20 px-2 py-1.5 text-center">
                     <p className="font-mono text-[12px] font-semibold text-slate-200">{item.value}</p>
-                    <p className="text-[7.5px] uppercase tracking-wider text-slate-600">{item.label}</p>
+                    <p className="text-[7.5px] tracking-normal text-slate-600">{item.label}</p>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-2.5 rounded-xl border border-white/[0.05] bg-white/[0.015] p-2.5">
+              <div className="mt-2.5 rounded-md border border-white/[0.05] bg-white/[0.015] p-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wider text-slate-500"><Activity className="h-2.5 w-2.5" /> Execution gần nhất</span>
-                  <Badge tone={latest?.status === "failed" ? "critical" : latest ? "low" : "neutral"} dot className="text-[8px]">
+                  <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-normal text-slate-500"><Activity className="h-2.5 w-2.5" /> Execution gần nhất</span>
+                  <Badge tone={latest?.status === "failed" ? "critical" : latest ? "low" : "neutral"} dot className="text-[11px]">
                     {latest ? (latest.status === "success" ? "Thành công" : latest.status === "failed" ? "Thất bại" : latest.status) : "Chưa có"}
                   </Badge>
                 </div>
                 {executionId ? (
                   <>
-                    <p className="mt-1.5 truncate font-mono text-[9px] text-slate-400">{executionId}</p>
+                    <p className="mt-1.5 truncate font-mono text-[11px] text-slate-400">{executionId}</p>
                     <p className="mt-0.5 text-[8.5px] text-slate-600">{latest?.created_at || latest?.createdAt ? relativeTime(latest.created_at || latest.createdAt) : "phiên hiện tại"} · {latest?.durationMs ? `${latest.durationMs}ms` : "đang theo dõi"}</p>
                     <a href={executionHref!} target="_blank" rel="noreferrer" className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-cyan-400/25 bg-cyan-500/10 px-2.5 py-1.5 text-[9.5px] font-semibold text-cyan-200 transition hover:bg-cyan-500/20">
                       <span className="flex items-center gap-1.5"><ExternalLink className="h-3 w-3" /> Xem execution trong n8n</span>
@@ -145,11 +145,11 @@ function WorkflowServingCard({ workflow, loading, lastExecutionId }: { workflow?
                     </a>
                   </>
                 ) : (
-                  <p className="mt-1.5 rounded-lg border border-dashed border-white/[0.06] px-2.5 py-2 text-[9px] leading-relaxed text-slate-600">Chưa có execution nào. Hỏi AI Analyst để ghi nhận một phiên thực thi mới.</p>
+                  <p className="mt-1.5 rounded-lg border border-dashed border-white/[0.06] px-2.5 py-2 text-[11px] leading-relaxed text-slate-600">Chưa có execution nào. Hỏi AI Analyst để ghi nhận một phiên thực thi mới.</p>
                 )}
               </div>
 
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-[9px]">
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
                 <Link href="/automation/ai-chat-analyst" className="font-medium text-brand-200 transition hover:text-brand-100">Chi tiết workflow & lịch sử →</Link>
                 <a href={`${N8N_UI}/workflow/ai-chat-analyst`} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-cyan-300/80 transition hover:text-cyan-200">n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
               </div>
@@ -471,7 +471,7 @@ export default function AIAnalystPage() {
         actions={
           <>
             <Button icon={Plus} onClick={startNew}>Cuộc điều tra mới</Button>
-            <Button variant="primary" icon={Sparkles} onClick={() => send("Tóm tắt tình hình an ninh hiện tại và đề xuất ba hành động ưu tiên.")} loading={sending}>Tóm tắt hàng ngày</Button>
+            <Button variant="primary" icon={MessageSquareText} onClick={() => send("Tóm tắt tình hình an ninh hiện tại và đề xuất ba hành động ưu tiên.")} loading={sending}>Tóm tắt hàng ngày</Button>
           </>
         }
       />
@@ -483,7 +483,7 @@ export default function AIAnalystPage() {
       <div className="grid gap-4 lg:grid-cols-[230px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)_290px]">
         <Card className="hidden flex-col overflow-hidden lg:flex" style={{ height: "calc(100vh - 12.5rem)", minHeight: 520 }}>
           <div className="flex items-center justify-between border-b border-white/[0.05] px-3 py-2.5">
-            <span className="text-[9px] font-medium uppercase tracking-[0.16em] text-slate-600">Điều tra</span>
+            <span className="text-[11px] font-medium tracking-normal text-slate-600">Điều tra</span>
             <button onClick={startNew} className="rounded p-1 text-slate-500 transition hover:bg-white/[0.06] hover:text-brand-300" aria-label="Cuộc điều tra mới"><Plus className="h-3.5 w-3.5" /></button>
           </div>
           <div className="flex-1 overflow-y-auto p-2">
@@ -510,7 +510,7 @@ export default function AIAnalystPage() {
                             if (event.key === "Enter") { event.preventDefault(); saveRename(event); }
                             if (event.key === "Escape") { event.preventDefault(); saveRename(event, true); }
                           }}
-                          className="w-full rounded border border-brand-400/30 bg-black/30 px-1.5 py-0.5 text-[10px] text-slate-100 outline-none"
+                          className="w-full rounded border border-brand-400/30 bg-black/30 px-1.5 py-0.5 text-[11px] text-slate-100 outline-none"
                           aria-label="Tên cuộc điều tra"
                         />
                         <button onClick={(event) => saveRename(event)} className="rounded p-0.5 text-brand-300 hover:bg-white/[0.06]" aria-label="Lưu tên"><Check className="h-3 w-3" /></button>
@@ -529,11 +529,11 @@ export default function AIAnalystPage() {
               </div>
             ))}
             {!conversations.loading && !(conversations.data?.data || []).length && (
-              <p className="px-2 py-6 text-center text-[9px] text-slate-700">Chưa có cuộc điều tra nào</p>
+              <p className="px-2 py-6 text-center text-[11px] text-slate-700">Chưa có cuộc điều tra nào</p>
             )}
           </div>
           <div className="border-t border-white/[0.05] p-2.5">
-            <div className="flex items-center gap-1.5 text-[9px] text-slate-600"><span className="h-1.5 w-1.5 rounded-full bg-low" /> Công cụ phân tích được kết nối</div>
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-600"><span className="h-1.5 w-1.5 rounded-full bg-low" /> Công cụ phân tích được kết nối</div>
           </div>
         </Card>
 
@@ -556,12 +556,12 @@ export default function AIAnalystPage() {
 
           <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
             {loadingConversation ? (
-              <div className="space-y-3">{Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-16 rounded-xl" />)}</div>
+              <div className="space-y-3">{Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-16 rounded-md" />)}</div>
             ) : !messages.length ? (
               <div className="flex h-full flex-col items-center justify-center text-center">
                 <div className="relative">
                   <div className="absolute inset-0 rounded-full bg-brand-500/20 blur-2xl" />
-                  <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl border border-brand-400/25 bg-gradient-to-br from-brand-500/20 to-cyan-500/10">
+                  <div className="relative flex h-14 w-14 items-center justify-center rounded-lg border border-brand-400/25 bg-brand-500/10">
                     <Bot className="h-6 w-6 text-brand-200" />
                   </div>
                 </div>
@@ -569,7 +569,7 @@ export default function AIAnalystPage() {
                 <p className="mt-1 max-w-md text-[11px] leading-relaxed text-slate-500">Hỏi về cảnh báo trực tiếp, tác nhân đe dọa, mức phơi nhiễm tài sản, rủi ro SLA hoặc tình hình tuân thủ. Mọi câu trả lời đều dựa trên cơ sở dữ liệu SOC.</p>
                 <div className="mt-4 flex max-w-lg flex-wrap justify-center gap-2">
                   {(suggestions.data?.data || []).slice(0, 6).map((suggestion: string) => (
-                    <button key={suggestion} onClick={() => send(suggestion)} className="rounded-full border border-white/[0.07] bg-white/[0.02] px-3 py-1.5 text-[10px] text-slate-400 transition hover:border-brand-400/30 hover:bg-brand-500/[0.06] hover:text-brand-200">{suggestion}</button>
+                    <button key={suggestion} onClick={() => send(suggestion)} className="rounded-full border border-white/[0.07] bg-white/[0.02] px-3 py-1.5 text-[11px] text-slate-400 transition hover:border-brand-400/30 hover:bg-brand-500/[0.06] hover:text-brand-200">{suggestion}</button>
                   ))}
                 </div>
               </div>
@@ -589,14 +589,14 @@ export default function AIAnalystPage() {
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-brand-400/25 bg-brand-500/15"><Bot className="h-4 w-4 text-brand-300" /></div>
                       )}
                       <div className={cn("max-w-[88%] min-w-0", message.role === "user" ? "items-end text-right" : "")}>
-                        <div className={cn("rounded-2xl border px-3.5 py-2.5 text-left text-[11.5px]", message.role === "user" ? "rounded-tr-sm border-brand-400/20 bg-brand-600/20 text-slate-100" : "rounded-tl-sm border-white/[0.06] bg-white/[0.025] text-slate-300")}>
+                        <div className={cn("rounded-lg border px-3.5 py-2.5 text-left text-[11.5px]", message.role === "user" ? "rounded-tr-sm border-brand-400/20 bg-brand-600/20 text-slate-100" : "rounded-tl-sm border-white/[0.06] bg-white/[0.025] text-slate-300")}>
                           {message.role === "assistant" ? (
                             message.content ? (
                               <Markdown content={message.content} className="text-[11.5px]" />
                             ) : (
                               <div className="flex items-center gap-1 py-1">
                                 {[0, 1, 2].map((dot) => <span key={dot} className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand-300" style={{ animationDelay: `${dot * 120}ms` }} />)}
-                                <span className="ml-2 text-[9px] text-slate-600">{meta.streaming ? "Đang truyền phản hồi…" : "Đang phân tích…"}</span>
+                                <span className="ml-2 text-[11px] text-slate-600">{meta.streaming ? "Đang truyền phản hồi…" : "Đang phân tích…"}</span>
                               </div>
                             )
                           ) : <p className="whitespace-pre-wrap leading-relaxed">{message.content}</p>}
@@ -697,7 +697,7 @@ export default function AIAnalystPage() {
           </div>
 
           <div className="border-t border-white/[0.05] p-3">
-            <div className="rounded-xl border border-white/[0.07] bg-black/20 p-2 focus-within:border-brand-400/30">
+            <div className="rounded-md border border-white/[0.07] bg-black/20 p-2 focus-within:border-brand-400/30">
               <textarea
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
@@ -727,7 +727,7 @@ export default function AIAnalystPage() {
 
           <Card className="p-3.5">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Bối cảnh trực tiếp</h2>
+              <h2 className="font-display text-[11px] font-semibold tracking-normal text-slate-400">Bối cảnh trực tiếp</h2>
               <button onClick={overview.refetch} className="text-slate-600 transition hover:text-brand-300" aria-label="Làm mới bối cảnh"><RefreshCw className={cn("h-3 w-3", overview.refreshing && "animate-spin")} /></button>
             </div>
             <div className="mt-2.5 space-y-2">
@@ -740,40 +740,40 @@ export default function AIAnalystPage() {
               ].map((item) => (
                 <div key={item.label} className="flex items-center justify-between rounded-lg border border-white/[0.04] bg-white/[0.015] px-2.5 py-1.5">
                   <span className="flex items-center gap-1.5 text-[9.5px] text-slate-600"><item.icon className="h-3 w-3" /> {item.label}</span>
-                  <span className="font-mono text-[10px] text-slate-300">{item.value === undefined ? "—" : typeof item.value === "number" ? formatNumber(item.value) : item.value}</span>
+                  <span className="font-mono text-[11px] text-slate-300">{item.value === undefined ? "—" : typeof item.value === "number" ? formatNumber(item.value) : item.value}</span>
                 </div>
               ))}
             </div>
           </Card>
 
           <Card className="p-3.5">
-            <h2 className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Thông tin chi tiết từ AI</h2>
+            <h2 className="font-display text-[11px] font-semibold tracking-normal text-slate-400">Thông tin chi tiết từ AI</h2>
             <div className="mt-2.5 space-y-2">
               {(insights.data?.data || []).map((insight: any) => {
                 const Icon = SEVERITY_ICONS[insight.severity] || Activity;
                 return (
-                  <button key={insight.id} onClick={() => send(`${insight.title}. ${insight.detail} Chúng ta nên làm gì tiếp theo?`)} className="w-full rounded-xl border border-white/[0.05] bg-white/[0.015] p-2.5 text-left transition hover:border-brand-400/20 hover:bg-white/[0.035]">
+                  <button key={insight.id} onClick={() => send(`${insight.title}. ${insight.detail} Chúng ta nên làm gì tiếp theo?`)} className="w-full rounded-md border border-white/[0.05] bg-white/[0.015] p-2.5 text-left transition hover:border-brand-400/20 hover:bg-white/[0.035]">
                     <div className="flex items-start gap-2">
                       <Icon className={cn("mt-0.5 h-3 w-3 shrink-0", insight.severity === "critical" ? "text-critical" : insight.severity === "high" ? "text-high" : "text-brand-300")} />
                       <div className="min-w-0">
-                        <p className="text-[10px] font-medium leading-snug text-slate-300">{insight.title}</p>
+                        <p className="text-[11px] font-medium leading-snug text-slate-300">{insight.title}</p>
                         <p className="mt-0.5 line-clamp-2 text-[8.5px] leading-relaxed text-slate-600">{insight.detail}</p>
                       </div>
                     </div>
                   </button>
                 );
               })}
-              {insights.loading && !insights.data && <Skeleton className="h-14 rounded-xl" />}
+              {insights.loading && !insights.data && <Skeleton className="h-14 rounded-md" />}
             </div>
           </Card>
 
           <Card className="p-3.5">
-            <h2 className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Provider LLM</h2>
+            <h2 className="font-display text-[11px] font-semibold tracking-normal text-slate-400">Provider LLM</h2>
             <div className="mt-2.5 space-y-2">
               {(models.data?.data || []).slice(0, 5).map((item: any) => (
                 <div key={`${item.provider}:${item.id}`} className="rounded-lg border border-white/[0.04] bg-white/[0.015] px-2.5 py-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-mono text-[9px] text-slate-300">{item.provider}</span>
+                    <span className="truncate font-mono text-[11px] text-slate-300">{item.provider}</span>
                     <Badge tone={item.available ? "low" : "neutral"} dot>{item.available ? "sẵn sàng" : "chưa cấu hình"}</Badge>
                   </div>
                   <p className="mt-0.5 truncate text-[8.5px] text-slate-600">{item.name}</p>
@@ -786,7 +786,7 @@ export default function AIAnalystPage() {
           <Card className="p-3.5">
             <div className="flex items-center gap-2">
               <Clock className="h-3 w-3 text-slate-600" />
-              <p className="text-[9px] text-slate-600">Câu trả lời trích dẫn các bảng trực tiếp. Xác minh đầu ra AI trước khi thực hiện hành động phá hoại.</p>
+              <p className="text-[11px] text-slate-600">Câu trả lời trích dẫn các bảng trực tiếp. Xác minh đầu ra AI trước khi thực hiện hành động phá hoại.</p>
             </div>
           </Card>
         </div>

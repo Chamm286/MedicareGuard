@@ -91,10 +91,10 @@ export default function ThreatIntelPage() {
       render: (row) => (
         <div>
           <div className="flex items-center gap-2">
-            <span className="rounded border border-white/[0.06] bg-white/[0.03] px-1.5 py-0.5 text-[8px] uppercase tracking-wider text-slate-500">{row.indicator_type}</span>
+            <span className="rounded border border-white/[0.06] bg-white/[0.03] px-1.5 py-0.5 text-[11px] tracking-normal text-slate-500">{row.indicator_type}</span>
             <p className="max-w-[280px] truncate font-mono text-[10.5px] text-slate-300">{row.indicator}</p>
           </div>
-          <p className="mt-1 text-[9px] text-slate-600">{row.source || "nguồn thủ công"}</p>
+          <p className="mt-1 text-[11px] text-slate-600">{row.source || "nguồn thủ công"}</p>
         </div>
       ),
     },
@@ -106,7 +106,7 @@ export default function ThreatIntelPage() {
       width: "120px",
       render: (row) => (
         <div>
-          <div className="flex items-center justify-between text-[9px] text-slate-600">
+          <div className="flex items-center justify-between text-[11px] text-slate-600">
             <span>{row.confidence}%</span>
           </div>
           <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/[0.06]">
@@ -115,7 +115,7 @@ export default function ThreatIntelPage() {
         </div>
       ),
     },
-    { key: "country", header: "Nguồn gốc", width: "130px", render: (row) => <span className="text-[10px] text-slate-500">{row.country ? `${countryFlag(row.country_code || countryCode(row.country))} ${countryName(row.country)}` : "—"}</span> },
+    { key: "country", header: "Nguồn gốc", width: "130px", render: (row) => <span className="text-[11px] text-slate-500">{row.country ? `${countryFlag(row.country_code || countryCode(row.country))} ${countryName(row.country)}` : "—"}</span> },
     { key: "last_seen", header: "Lần cuối", width: "90px", render: (row) => <span className="text-[9.5px] text-slate-600">{relativeTime(row.last_seen)}</span> },
     { key: "copy", header: "", width: "40px", render: (row) => <button onClick={(event) => { event.stopPropagation(); copy(row.indicator); }} className="rounded p-1 text-slate-600 transition hover:text-brand-300" aria-label="Sao chép chỉ báo"><Copy className="h-3.5 w-3.5" /></button> },
   ];
@@ -137,7 +137,7 @@ export default function ThreatIntelPage() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {all.loading && !all.data ? (
-          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-xl" />)
+          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-md" />)
         ) : (
           <>
             <StatCard label="Kho chỉ báo" value={formatNumber(records.length)} hint={`${sources.length} nguồn tình báo`} icon={Fingerprint} tone="brand" />
@@ -160,8 +160,8 @@ export default function ThreatIntelPage() {
               {actors.map(([actor, count]) => (
                 <div key={actor} className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-high" />
-                  <span className="flex-1 truncate text-[10px] text-slate-400">{actor}</span>
-                  <span className="text-[10px] text-slate-600">{count}</span>
+                  <span className="flex-1 truncate text-[11px] text-slate-400">{actor}</span>
+                  <span className="text-[11px] text-slate-600">{count}</span>
                 </div>
               ))}
             </div>
@@ -171,12 +171,12 @@ export default function ThreatIntelPage() {
             <div className="mt-3 space-y-2">
               {sources.map(([name, count]) => (
                 <div key={name}>
-                  <div className="mb-1 flex items-center justify-between text-[10px]">
+                  <div className="mb-1 flex items-center justify-between text-[11px]">
                     <span className="text-slate-500">{name}</span>
                     <span className="text-slate-400">{count}</span>
                   </div>
                   <div className="h-1 overflow-hidden rounded-full bg-white/[0.06]">
-                    <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-cyan-400" style={{ width: `${(count / Math.max(sources[0]?.[1] || 1, 1)) * 100}%` }} />
+                    <div className="h-full rounded-full bg-brand-600" style={{ width: `${(count / Math.max(sources[0]?.[1] || 1, 1)) * 100}%` }} />
                   </div>
                 </div>
               ))}
@@ -239,34 +239,34 @@ export default function ThreatIntelPage() {
       >
         {selected && (
           <div>
-            <div className="rounded-xl border border-white/[0.06] bg-black/20 p-3">
+            <div className="rounded-md border border-white/[0.06] bg-black/20 p-3">
               <p className="break-all font-mono text-[11px] text-slate-300">{selected.indicator}</p>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <div className="rounded-lg border border-white/[0.05] p-2.5">
-                <p className="text-[9px] text-slate-600">Tác nhân</p>
+                <p className="text-[11px] text-slate-600">Tác nhân</p>
                 <p className="mt-0.5 text-[11px] text-slate-300">{selected.threat_actor || "Không xác định nguồn"}</p>
               </div>
               <div className="rounded-lg border border-white/[0.05] p-2.5">
-                <p className="text-[9px] text-slate-600">Độ tin cậy</p>
+                <p className="text-[11px] text-slate-600">Độ tin cậy</p>
                 <p className="mt-0.5 text-[11px] text-slate-300">{selected.confidence}%</p>
               </div>
               <div className="rounded-lg border border-white/[0.05] p-2.5">
-                <p className="text-[9px] text-slate-600">Mức độ</p>
+                <p className="text-[11px] text-slate-600">Mức độ</p>
                 <div className="mt-0.5"><SeverityBadge severity={selected.severity} /></div>
               </div>
               <div className="rounded-lg border border-white/[0.05] p-2.5">
-                <p className="text-[9px] text-slate-600">Quốc gia</p>
+                <p className="text-[11px] text-slate-600">Quốc gia</p>
                 <p className="mt-0.5 text-[11px] text-slate-300">{countryName(selected.country) || "Không rõ"}</p>
               </div>
             </div>
             <div className="mt-3 space-y-1">
-              <div className="flex justify-between text-[10px]"><span className="text-slate-600">Nguồn</span><span className="text-slate-400">{selected.source}</span></div>
-              <div className="flex justify-between text-[10px]"><span className="text-slate-600">Lần cuối</span><span className="text-slate-400">{formatDate(selected.last_seen)}</span></div>
-              <div className="flex justify-between text-[10px]"><span className="text-slate-600">Nhập lần đầu</span><span className="text-slate-400">{formatDate(selected.created_at)}</span></div>
+              <div className="flex justify-between text-[11px]"><span className="text-slate-600">Nguồn</span><span className="text-slate-400">{selected.source}</span></div>
+              <div className="flex justify-between text-[11px]"><span className="text-slate-600">Lần cuối</span><span className="text-slate-400">{formatDate(selected.last_seen)}</span></div>
+              <div className="flex justify-between text-[11px]"><span className="text-slate-600">Nhập lần đầu</span><span className="text-slate-400">{formatDate(selected.created_at)}</span></div>
             </div>
-            <p className="mt-3 text-[9px] uppercase tracking-[0.16em] text-slate-600">Siêu dữ liệu</p>
-            <pre className="mt-1.5 max-h-40 overflow-auto rounded-xl border border-white/[0.06] bg-black/30 p-3 font-mono text-[10px] text-slate-500">{JSON.stringify(selected.metadata || {}, null, 2)}</pre>
+            <p className="mt-3 text-[11px] tracking-normal text-slate-600">Siêu dữ liệu</p>
+            <pre className="mt-1.5 max-h-40 overflow-auto rounded-md border border-white/[0.06] bg-black/30 p-3 font-mono text-[11px] text-slate-500">{JSON.stringify(selected.metadata || {}, null, 2)}</pre>
           </div>
         )}
       </Modal>

@@ -138,7 +138,7 @@ export default function FirewallPage() {
       header: "Hướng",
       width: "100px",
       render: (row) => (
-        <span className="flex items-center gap-1.5 text-[10px] text-slate-500">
+        <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
           {row.direction === "inbound" ? <ArrowDownToLine className="h-3 w-3 text-brand-400" /> : row.direction === "outbound" ? <ArrowUpFromLine className="h-3 w-3 text-cyan-400" /> : <ShieldCheck className="h-3 w-3 text-violet-400" />}
           {titleCase(row.direction)}
         </span>
@@ -155,7 +155,7 @@ export default function FirewallPage() {
       header: "Luồng / cổng",
       width: "190px",
       render: (row) => (
-        <div className="font-mono text-[9px] leading-relaxed text-slate-600">
+        <div className="font-mono text-[11px] leading-relaxed text-slate-600">
           <p className="truncate">{row.source_ip || "bất kỳ"} → {row.destination_ip || "bất kỳ"}</p>
           <p className="uppercase">{row.protocol} · {row.source_port || "bất kỳ"} → {row.destination_port || "bất kỳ"}</p>
         </div>
@@ -207,10 +207,10 @@ export default function FirewallPage() {
 
       <Card className="mb-4 overflow-hidden border-brand-400/20">
         <div className="relative p-4">
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-brand-500/[0.07] via-transparent to-cyan-500/[0.05]" />
+          <div className="pointer-events-none absolute inset-0 " />
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div className="flex min-w-0 items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand-400/25 bg-brand-500/15 text-brand-200"><Workflow className="h-4.5 w-4.5" /></span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-brand-400/25 bg-brand-500/15 text-brand-200"><Workflow className="h-4.5 w-4.5" /></span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-display text-sm font-semibold text-slate-100">Block IP Workflow</h2>
@@ -220,7 +220,7 @@ export default function FirewallPage() {
                 <p className="mt-1 max-w-xl text-[10.5px] leading-relaxed text-slate-500">
                   Chạy playbook <code className="font-mono text-cyan-200/80">mg-block-ip</code> để chặn IP theo chính sách deny, lan truyền tới điểm thực thi, ghi kiểm toán và gửi cảnh báo Telegram/Gmail.
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-[9px]">
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
                   <code className="rounded-md border border-white/[0.06] bg-black/20 px-2 py-1 font-mono text-[8.5px] text-cyan-200/70">/webhook/mg-block-ip</code>
                   <Link href="/automation/mg-block-ip" className="font-medium text-brand-200 hover:underline">Chi tiết workflow →</Link>
                   <a href="https://n8n.cham164.id.vn/workflow/mg-block-ip" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-cyan-300/80 hover:text-cyan-200">n8n UI <ExternalLink className="h-2.5 w-2.5" /></a>
@@ -235,7 +235,7 @@ export default function FirewallPage() {
             </form>
           </div>
           {blockResult && (
-            <div className="relative mt-3 rounded-xl border border-emerald-400/25 bg-emerald-500/[0.06] p-3 text-[10px]">
+            <div className="relative mt-3 rounded-md border border-emerald-400/25 bg-emerald-500/[0.06] p-3 text-[11px]">
               <p className="flex flex-wrap items-center gap-2 font-semibold text-emerald-200"><CheckCircle2 className="h-3.5 w-3.5" /> mg-block-ip: {blockResult.dispatched ? "đã gửi tới n8n" : "đã xếp hàng"} · IP {blockIp.trim()}</p>
               <p className="mt-1 truncate font-mono text-[8.5px] text-emerald-100/70">executionId: {blockResult.executionId}</p>
               <div className="mt-1.5 flex flex-wrap gap-3 text-[9.5px]">
@@ -250,7 +250,7 @@ export default function FirewallPage() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.loading && !stats.data ? (
-          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-xl" />)
+          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-md" />)
         ) : (
           <>
             <StatCard label="Quy tắc chính sách" value={formatNumber(summary?.total)} hint={`${summary?.enabled} đang bật`} icon={Flame} tone="brand" />
@@ -277,7 +277,7 @@ export default function FirewallPage() {
                 <div key={rule.id} className="flex items-center gap-3">
                   <span className="w-40 shrink-0 truncate text-[10.5px] text-slate-400">{rule.name}</span>
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
-                    <div className={cn("h-full rounded-full bg-gradient-to-r", rule.action === "deny" ? "from-critical to-rose-400" : "from-brand-500 to-cyan-400")} style={{ width: `${(Number(rule.hit_count) / max) * 100}%` }} />
+                    <div className={cn("h-full rounded-full", rule.action === "deny" ? "bg-critical" : "bg-brand-500")} style={{ width: `${(Number(rule.hit_count) / max) * 100}%` }} />
                   </div>
                   <span className="w-16 text-right font-mono text-[9.5px] text-slate-500">{formatNumber(rule.hit_count)}</span>
                   <span className={cn("w-10 text-right text-[8.5px] uppercase", rule.action === "deny" ? "text-critical" : "text-low")}>{titleCase(rule.action)}</span>
@@ -293,7 +293,7 @@ export default function FirewallPage() {
           <div className="mt-3 space-y-3">
             {byDirection.map((item: any) => (
               <div key={item.direction}>
-                <div className="mb-1 flex items-center justify-between text-[10px]">
+                <div className="mb-1 flex items-center justify-between text-[11px]">
                   <span className="flex items-center gap-1.5 text-slate-500">
                     {item.direction === "inbound" ? <ArrowDownToLine className="h-3 w-3" /> : item.direction === "outbound" ? <ArrowUpFromLine className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}
                     {titleCase(item.direction)}
@@ -301,13 +301,13 @@ export default function FirewallPage() {
                   <span className="text-slate-400">{item.total} quy tắc</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
-                  <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-cyan-400" style={{ width: `${(item.total / Math.max(summary?.total || 1, 1)) * 100}%` }} />
+                  <div className="h-full rounded-full bg-brand-600" style={{ width: `${(item.total / Math.max(summary?.total || 1, 1)) * 100}%` }} />
                 </div>
               </div>
             ))}
           </div>
-          <div className="mt-4 rounded-xl border border-white/[0.05] bg-white/[0.02] p-3">
-            <p className="text-[9px] uppercase tracking-[0.14em] text-slate-600">Tư thế mặc định</p>
+          <div className="mt-4 rounded-md border border-white/[0.05] bg-white/[0.02] p-3">
+            <p className="text-[11px] tracking-normal text-slate-600">Tư thế mặc định</p>
             <p className="mt-1 text-[11px] text-slate-300">Mặc định từ chối gửi vào · cho phép thoát qua proxy</p>
           </div>
         </Card>
@@ -507,12 +507,12 @@ function SimulateModal({ open, onClose, rules }: { open: boolean; onClose: () =>
         </Field>
       </div>
       {result && (
-        <div className={cn("mt-4 rounded-xl border p-4", result.matched ? "border-critical/25 bg-critical/[0.06]" : "border-low/25 bg-low/[0.06]")}>
+        <div className={cn("mt-4 rounded-md border p-4", result.matched ? "border-critical/25 bg-critical/[0.06]" : "border-low/25 bg-low/[0.06]")}>
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-slate-200">{result.matched ? "Quy tắc khớp" : "Không khớp"}</p>
             <Badge tone={result.verdict === "deny" ? "critical" : "low"}>{String(result.verdict).toUpperCase()}</Badge>
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-1.5 text-[10px]">
+          <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px]">
             {Object.entries(result.checks || {}).map(([key, value]) => (
               <div key={key} className="flex items-center gap-1.5 text-slate-500">
                 <span className={cn("h-1 w-1 rounded-full", value ? "bg-low" : "bg-critical")} />

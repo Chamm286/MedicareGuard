@@ -111,8 +111,8 @@ export function CommandPalette({ open, onOpenChange, role }: { open: boolean; on
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[150] flex items-start justify-center bg-black/70 px-4 pt-[10vh] backdrop-blur-sm" onMouseDown={() => onOpenChange(false)}>
-      <div className="panel w-full max-w-2xl animate-in overflow-hidden bg-surface-850/95 shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
+    <div className="fixed inset-0 z-[150] flex items-start justify-center bg-black/70 px-4 pt-[10vh]" onMouseDown={() => onOpenChange(false)}>
+      <div className="panel w-full max-w-2xl overflow-hidden bg-surface-850/95 shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex items-center gap-3 border-b border-white/[0.06] px-4">
           <Search className="h-4 w-4 shrink-0 text-slate-500" />
           <input
@@ -124,7 +124,7 @@ export function CommandPalette({ open, onOpenChange, role }: { open: boolean; on
             className="h-14 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-slate-600"
           />
           {loading && <Loader2 className="h-4 w-4 animate-spin text-brand-400" />}
-          <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] text-slate-500">ESC</kbd>
+          <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[11px] text-slate-500">ESC</kbd>
         </div>
 
         <div className="max-h-[52vh] overflow-y-auto p-2">
@@ -136,7 +136,7 @@ export function CommandPalette({ open, onOpenChange, role }: { open: boolean; on
           )}
           {list.length > 0 && (
             <>
-              <p className="px-3 pb-1 pt-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-600">
+              <p className="px-3 pb-1 pt-2 text-[11px] font-semibold tracking-normal text-slate-600">
                 {query.trim().length >= 2 ? "Kết quả tìm kiếm" : "Thao tác nhanh"}
               </p>
               {list.map((item, index) => (
@@ -145,7 +145,7 @@ export function CommandPalette({ open, onOpenChange, role }: { open: boolean; on
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => navigate(item.href)}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition",
+                    "flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition",
                     index === activeIndex ? "bg-brand-500/15" : "hover:bg-white/[0.04]",
                   )}
                 >
@@ -154,9 +154,9 @@ export function CommandPalette({ open, onOpenChange, role }: { open: boolean; on
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] text-slate-200">{item.label}</span>
-                    {item.hint && <span className="block truncate text-[10px] capitalize text-slate-600">{item.hint}</span>}
+                    {item.hint && <span className="block truncate text-[11px] capitalize text-slate-600">{item.hint}</span>}
                   </span>
-                  <span className="rounded bg-white/[0.04] px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-slate-600">{item.group}</span>
+                  <span className="rounded bg-white/[0.04] px-1.5 py-0.5 text-[11px] tracking-normal text-slate-600">{item.group}</span>
                   <ArrowRight className={cn("h-3.5 w-3.5 shrink-0", index === activeIndex ? "text-brand-300" : "text-slate-700")} />
                 </button>
               ))}
@@ -164,7 +164,7 @@ export function CommandPalette({ open, onOpenChange, role }: { open: boolean; on
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-white/[0.06] bg-surface-900/40 px-4 py-2.5 text-[10px] text-slate-600">
+        <div className="flex items-center justify-between border-t border-white/[0.06] bg-surface-900/40 px-4 py-2.5 text-[11px] text-slate-600">
           <div className="flex items-center gap-3">
             <span><kbd className="font-mono text-slate-400">↑↓</kbd> di chuyển</span>
             <span><kbd className="font-mono text-slate-400">↵</kbd> mở</span>

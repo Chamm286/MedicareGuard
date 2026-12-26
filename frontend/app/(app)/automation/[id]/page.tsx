@@ -134,10 +134,10 @@ export default function AutomationWorkflowDetailPage() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-8 w-72" />
-        <Skeleton className="h-48 rounded-2xl" />
+        <Skeleton className="h-48 rounded-lg" />
         <div className="grid gap-4 xl:grid-cols-3">
-          <Skeleton className="h-96 rounded-2xl xl:col-span-2" />
-          <Skeleton className="h-96 rounded-2xl" />
+          <Skeleton className="h-96 rounded-lg xl:col-span-2" />
+          <Skeleton className="h-96 rounded-lg" />
         </div>
       </div>
     );
@@ -162,7 +162,7 @@ export default function AutomationWorkflowDetailPage() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
           <Link href="/automation" className="flex items-center gap-1 transition hover:text-brand-300">
             <ArrowLeft className="h-3 w-3" /> Tự động hóa SOAR
           </Link>
@@ -199,34 +199,34 @@ export default function AutomationWorkflowDetailPage() {
           { label: "Lần thực thi", value: workflow.runs ?? executions.length, hint: `${workflow.success_rate ?? 0}% thành công`, icon: Activity, tone: "text-emerald-300" },
           { label: "Thời lượng TB", value: workflow.avg_duration_ms ? `${workflow.avg_duration_ms}ms` : "—", hint: `SLA mục tiêu ${workflow.targetSla || "—"}`, icon: Timer, tone: "text-brand-300" },
         ].map((item) => (
-          <div key={item.label} className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3.5 transition hover:border-brand-400/20 hover:bg-white/[0.035]">
+          <div key={item.label} className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-3.5 transition hover:border-brand-400/20 hover:bg-white/[0.035]">
             <div className="flex items-center justify-between">
-              <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">{item.label}</span>
+              <span className="text-[11px] font-semibold tracking-normal text-slate-500">{item.label}</span>
               <item.icon className={cn("h-3.5 w-3.5", item.tone)} />
             </div>
             <p className="mt-2 font-display text-2xl font-bold text-white">{item.value ?? "—"}</p>
-            <p className="mt-0.5 line-clamp-1 text-[9px] text-slate-600">{item.hint}</p>
+            <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-600">{item.hint}</p>
           </div>
         ))}
       </div>
 
       {lastRun && (
-        <Card className="mb-4 border-brand-400/25 bg-gradient-to-r from-brand-500/[0.08] to-cyan-500/[0.04] p-4">
+        <Card className="mb-4 border-brand-400/25  p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-emerald-400/25 bg-emerald-500/10 text-emerald-300"><CheckCircle2 className="h-4 w-4" /></span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-md border border-emerald-400/25 bg-emerald-500/10 text-emerald-300"><CheckCircle2 className="h-4 w-4" /></span>
               <div>
                 <p className="text-[11px] font-semibold text-slate-100">{lastRun.message || "Đã gửi lệnh thực thi tới n8n"}</p>
-                <p className="mt-0.5 font-mono text-[9px] text-slate-500">executionId: {lastRun.executionId} · {lastRun.nodeCount} nút · {lastRun.webhook}</p>
+                <p className="mt-0.5 font-mono text-[11px] text-slate-500">executionId: {lastRun.executionId} · {lastRun.nodeCount} nút · {lastRun.webhook}</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={STATUS_TONE[lastRun.status] || "neutral"} dot>{statusLabel(lastRun.status)}</Badge>
-              <a href={lastRun.n8nUrl || n8nUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/25 bg-cyan-500/10 px-2.5 py-1.5 text-[10px] font-medium text-cyan-200 transition hover:bg-cyan-500/20">
+              <a href={lastRun.n8nUrl || n8nUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/25 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-medium text-cyan-200 transition hover:bg-cyan-500/20">
                 Xem flow trong n8n <ExternalLink className="h-3 w-3" />
               </a>
               {lastRun.executionId && (
-                <a href={executionUrl(workflowId, lastRun.executionId)!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-brand-400/25 bg-brand-500/10 px-2.5 py-1.5 text-[10px] font-medium text-brand-200 transition hover:bg-brand-500/20">
+                <a href={executionUrl(workflowId, lastRun.executionId)!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-brand-400/25 bg-brand-500/10 px-2.5 py-1.5 text-[11px] font-medium text-brand-200 transition hover:bg-brand-500/20">
                   Xem execution <ExternalLink className="h-3 w-3" />
                 </a>
               )}
@@ -254,19 +254,19 @@ export default function AutomationWorkflowDetailPage() {
                 { label: "SLA mục tiêu", value: workflow.targetSla || "—" },
                 { label: "Lần chạy gần nhất", value: workflow.last_run ? formatDate(workflow.last_run) : "Chưa chạy" },
               ].map((item) => (
-                <div key={item.label} className="rounded-xl border border-white/[0.05] bg-white/[0.015] p-3">
-                  <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-slate-600">{item.label}</p>
-                  <p className={cn("mt-1 break-all text-[11px] text-slate-300", item.mono && "font-mono text-[10px] text-cyan-200/80")}>{item.value}</p>
+                <div key={item.label} className="rounded-md border border-white/[0.05] bg-white/[0.015] p-3">
+                  <p className="text-[8.5px] font-semibold tracking-normal text-slate-600">{item.label}</p>
+                  <p className={cn("mt-1 break-all text-[11px] text-slate-300", item.mono && "font-mono text-[11px] text-cyan-200/80")}>{item.value}</p>
                 </div>
               ))}
             </div>
             {workflow.stages?.length > 0 && (
               <div className="mt-4">
-                <p className="mb-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500">Các giai đoạn điều phối</p>
+                <p className="mb-2 text-[11px] font-semibold tracking-normal text-slate-500">Các giai đoạn điều phối</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {workflow.stages.map((stage: any, index: number) => (
-                    <div key={`${stage.name}-${index}`} className="flex gap-2.5 rounded-xl border border-white/[0.05] bg-white/[0.015] p-2.5">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-brand-400/20 bg-brand-500/10 font-mono text-[9px] font-semibold text-brand-200">{index + 1}</span>
+                    <div key={`${stage.name}-${index}`} className="flex gap-2.5 rounded-md border border-white/[0.05] bg-white/[0.015] p-2.5">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-brand-400/20 bg-brand-500/10 font-mono text-[11px] font-semibold text-brand-200">{index + 1}</span>
                       <div className="min-w-0">
                         <p className="text-[10.5px] font-medium text-slate-200">{stage.name}</p>
                         <p className="mt-0.5 text-[9.5px] leading-relaxed text-slate-500">{stage.detail}</p>
@@ -279,7 +279,7 @@ export default function AutomationWorkflowDetailPage() {
             {workflow.tags?.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {workflow.tags.map((tag: string) => (
-                  <span key={tag} className="rounded-full border border-white/[0.06] bg-white/[0.02] px-2 py-0.5 text-[9px] text-slate-500">#{tag}</span>
+                  <span key={tag} className="rounded-full border border-white/[0.06] bg-white/[0.02] px-2 py-0.5 text-[11px] text-slate-500">#{tag}</span>
                 ))}
               </div>
             )}
@@ -291,7 +291,7 @@ export default function AutomationWorkflowDetailPage() {
                 <h2 className="font-display text-sm font-semibold text-slate-100">Danh sách node ({executableNodes.length || workflow.nodeCount})</h2>
                 <p className="mt-0.5 text-[10.5px] text-slate-500">Đọc từ catalog `workflow-nodes.json` đã sinh tự động bởi builder</p>
               </div>
-              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.06] bg-white/[0.02] p-1">
+              <div className="flex flex-wrap items-center gap-1 rounded-md border border-white/[0.06] bg-white/[0.02] p-1">
                 {[
                   { key: "executable" as const, label: "Thực thi", count: executableNodes.length },
                   { key: "sticky" as const, label: "Sticky", count: stickyNodes.length },
@@ -303,7 +303,7 @@ export default function AutomationWorkflowDetailPage() {
                     onClick={() => setNodeFilter(tab.key)}
                     className={cn("rounded-lg px-2 py-1 text-[9.5px] font-medium transition", nodeFilter === tab.key ? "bg-brand-500/15 text-brand-200" : "text-slate-500 hover:text-slate-200")}
                   >
-                    {tab.label} <span className="font-mono text-[8px] opacity-70">{tab.count}</span>
+                    {tab.label} <span className="font-mono text-[11px] opacity-70">{tab.count}</span>
                   </button>
                 ))}
               </div>
@@ -313,20 +313,20 @@ export default function AutomationWorkflowDetailPage() {
                 const Icon = nodeIcon(node);
                 return (
                   <div key={`${node.name}-${index}`} className={cn("flex items-start gap-3 px-4 py-2.5 transition hover:bg-white/[0.025]", node.sticky && "bg-amber-500/[0.03]")}>
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.03] font-mono text-[8px] text-slate-500">{index + 1}</span>
-                    <span className={cn("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border", node.sticky ? "border-amber-400/25 bg-amber-500/10 text-amber-300" : node.trigger ? "border-cyan-400/25 bg-cyan-500/10 text-cyan-300" : "border-white/[0.06] bg-white/[0.03] text-slate-400")}>
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.03] font-mono text-[11px] text-slate-500">{index + 1}</span>
+                    <span className={cn("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border", node.sticky ? "border-amber-400/25 bg-amber-500/10 text-amber-300" : node.trigger ? "border-cyan-400/25 bg-cyan-500/10 text-cyan-300" : "border-white/[0.06] bg-white/[0.03] text-slate-400")}>
                       <Icon className="h-3.5 w-3.5" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <p className="text-[11px] font-medium text-slate-200">{node.name}</p>
-                        {node.trigger && <Badge tone="info" className="text-[8px]">Trigger</Badge>}
-                        {node.retry && <Badge tone="warning" className="text-[8px]">Retry</Badge>}
-                        {node.sticky && <Badge tone="warning" className="text-[8px]">Sticky note</Badge>}
+                        {node.trigger && <Badge tone="info" className="text-[11px]">Trigger</Badge>}
+                        {node.retry && <Badge tone="warning" className="text-[11px]">Retry</Badge>}
+                        {node.sticky && <Badge tone="warning" className="text-[11px]">Sticky note</Badge>}
                       </div>
                       <p className="mt-0.5 font-mono text-[8.5px] text-slate-600">{node.typeLabel || node.type}</p>
                     </div>
-                    <span className="hidden shrink-0 font-mono text-[8px] text-slate-700 sm:block">{node.type}</span>
+                    <span className="hidden shrink-0 font-mono text-[11px] text-slate-700 sm:block">{node.type}</span>
                   </div>
                 );
               })}
@@ -345,7 +345,7 @@ export default function AutomationWorkflowDetailPage() {
                 <Database className="h-4 w-4 text-cyan-300" />
                 <div>
                   <h2 className="font-display text-sm font-semibold text-slate-100">Database &amp; Endpoint liên quan</h2>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[11px] text-slate-500">
                     {dbInfo ? `${dbInfo.database.engine} · container ${dbInfo.database.container} · schema ${dbInfo.database.schema}` : "Minh bạch bảng dữ liệu đọc/ghi và API endpoint workflow gọi"}
                   </p>
                 </div>
@@ -355,8 +355,8 @@ export default function AutomationWorkflowDetailPage() {
             {dbInfo ? (
               <div className="mt-3 space-y-3">
                 <div className="grid gap-2.5 sm:grid-cols-2">
-                  <div className="rounded-xl border border-cyan-400/15 bg-cyan-500/[0.04] p-3">
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-cyan-300">Bảng đọc (READ)</p>
+                  <div className="rounded-md border border-cyan-400/15 bg-cyan-500/[0.04] p-3">
+                    <p className="text-[11px] font-semibold tracking-normal text-cyan-300">Bảng đọc (READ)</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {dbInfo.reads.map((t) => (
                         <span key={`r-${t.name}`} className="rounded-md border border-cyan-400/20 bg-black/20 px-2 py-0.5 font-mono text-[9.5px] text-cyan-200">
@@ -365,8 +365,8 @@ export default function AutomationWorkflowDetailPage() {
                       ))}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-emerald-400/15 bg-emerald-500/[0.04] p-3">
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-emerald-300">Bảng ghi (WRITE)</p>
+                  <div className="rounded-md border border-emerald-400/15 bg-emerald-500/[0.04] p-3">
+                    <p className="text-[11px] font-semibold tracking-normal text-emerald-300">Bảng ghi (WRITE)</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {dbInfo.writes.map((t) => (
                         <span key={`w-${t.name}`} className="rounded-md border border-emerald-400/20 bg-black/20 px-2 py-0.5 font-mono text-[9.5px] text-emerald-200">
@@ -377,9 +377,9 @@ export default function AutomationWorkflowDetailPage() {
                   </div>
                 </div>
                 {dbInfo.endpoints.length > 0 && (
-                  <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
+                  <div className="overflow-x-auto rounded-md border border-white/[0.06]">
                     <table className="w-full text-left text-[10.5px]">
-                      <thead className="bg-white/[0.02] text-[9px] uppercase tracking-[0.14em] text-slate-500">
+                      <thead className="bg-white/[0.02] text-[11px] tracking-normal text-slate-500">
                         <tr className="border-b border-white/[0.06]">
                           <th className="px-3 py-2">Method</th>
                           <th className="px-3 py-2">Endpoint</th>
@@ -389,7 +389,7 @@ export default function AutomationWorkflowDetailPage() {
                       <tbody className="divide-y divide-white/[0.04]">
                         {dbInfo.endpoints.map((ep) => (
                           <tr key={`${ep.method}-${ep.path}`}>
-                            <td className="px-3 py-2 font-mono text-[9px] font-semibold text-cyan-300">{ep.method}</td>
+                            <td className="px-3 py-2 font-mono text-[11px] font-semibold text-cyan-300">{ep.method}</td>
                             <td className="px-3 py-2 font-mono text-[9.5px] text-slate-200">{ep.path}</td>
                             <td className="px-3 py-2 text-slate-400">{ep.purpose}</td>
                           </tr>
@@ -400,7 +400,7 @@ export default function AutomationWorkflowDetailPage() {
                 )}
               </div>
             ) : (
-              <div className="mt-3"><Skeleton className="h-24 rounded-xl" /></div>
+              <div className="mt-3"><Skeleton className="h-24 rounded-md" /></div>
             )}
           </Card>
         </div>
@@ -415,22 +415,22 @@ export default function AutomationWorkflowDetailPage() {
               <Badge tone={failedCount ? "critical" : "low"} dot>{statusLabel(lastExecution?.status || "—")}</Badge>
             </div>
             <div className="grid grid-cols-3 gap-2 border-b border-white/[0.05] p-3">
-              <div className="rounded-xl border border-white/[0.05] bg-white/[0.015] p-2.5">
-                <p className="text-[8px] uppercase tracking-wider text-slate-600">Tổng</p>
+              <div className="rounded-md border border-white/[0.05] bg-white/[0.015] p-2.5">
+                <p className="text-[11px] tracking-normal text-slate-600">Tổng</p>
                 <p className="mt-0.5 font-mono text-base font-semibold text-slate-200">{executions.length}</p>
               </div>
-              <div className="rounded-xl border border-emerald-400/10 bg-emerald-500/[0.04] p-2.5">
-                <p className="text-[8px] uppercase tracking-wider text-slate-600">Thành công</p>
+              <div className="rounded-md border border-emerald-400/10 bg-emerald-500/[0.04] p-2.5">
+                <p className="text-[11px] tracking-normal text-slate-600">Thành công</p>
                 <p className="mt-0.5 font-mono text-base font-semibold text-emerald-300">{successCount}</p>
               </div>
-              <div className="rounded-xl border border-rose-400/10 bg-rose-500/[0.04] p-2.5">
-                <p className="text-[8px] uppercase tracking-wider text-slate-600">Thất bại</p>
+              <div className="rounded-md border border-rose-400/10 bg-rose-500/[0.04] p-2.5">
+                <p className="text-[11px] tracking-normal text-slate-600">Thất bại</p>
                 <p className="mt-0.5 font-mono text-base font-semibold text-rose-300">{failedCount}</p>
               </div>
             </div>
             <div className="max-h-[520px] divide-y divide-white/[0.04] overflow-y-auto">
               {history.loading && !history.data && Array.from({ length: 4 }).map((_, index) => (
-                <div key={index} className="p-3"><Skeleton className="h-14 rounded-xl" /></div>
+                <div key={index} className="p-3"><Skeleton className="h-14 rounded-md" /></div>
               ))}
               {executions.map((run: any) => {
                 const runUrl = executionUrl(workflowId, run.executionId || run.id);
@@ -440,11 +440,11 @@ export default function AutomationWorkflowDetailPage() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-[9.5px] text-slate-300">{String(run.executionId || run.id || "").slice(0, 12)}</span>
-                          <Badge tone={STATUS_TONE[run.status] || "neutral"} dot className="text-[8px]">{statusLabel(run.status)}</Badge>
-                          {run.mode && <Badge className="text-[8px]">{run.mode === "manual" ? "Thủ công" : titleCase(run.mode)}</Badge>}
-                          {run.metrics?.fallback && <Badge tone="warning" className="text-[8px]">Fallback</Badge>}
+                          <Badge tone={STATUS_TONE[run.status] || "neutral"} dot className="text-[11px]">{statusLabel(run.status)}</Badge>
+                          {run.mode && <Badge className="text-[11px]">{run.mode === "manual" ? "Thủ công" : titleCase(run.mode)}</Badge>}
+                          {run.metrics?.fallback && <Badge tone="warning" className="text-[11px]">Fallback</Badge>}
                         </div>
-                        <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-slate-500">{run.message || "Không có thông điệp"}</p>
+                        <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500">{run.message || "Không có thông điệp"}</p>
                         <p className="mt-1 flex flex-wrap items-center gap-2 text-[8.5px] text-slate-600">
                           <span className="inline-flex items-center gap-1"><Clock className="h-2.5 w-2.5" /> {relativeTime(run.created_at || run.createdAt)}</span>
                           {run.durationMs ? <span>· {run.durationMs}ms</span> : null}
@@ -452,7 +452,7 @@ export default function AutomationWorkflowDetailPage() {
                         </p>
                       </div>
                       {runUrl && (
-                        <a href={runUrl} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-cyan-400/20 bg-cyan-500/[0.07] px-2 py-1 text-[9px] font-medium text-cyan-200 transition hover:bg-cyan-500/15">
+                        <a href={runUrl} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-cyan-400/20 bg-cyan-500/[0.07] px-2 py-1 text-[11px] font-medium text-cyan-200 transition hover:bg-cyan-500/15">
                           n8n <ExternalLink className="h-2.5 w-2.5" />
                         </a>
                       )}
@@ -460,7 +460,7 @@ export default function AutomationWorkflowDetailPage() {
                     {run.metrics && Object.keys(run.metrics).length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1">
                         {Object.entries(run.metrics).slice(0, 5).map(([key, value]) => (
-                          <span key={key} className="rounded-md border border-white/[0.05] bg-white/[0.02] px-1.5 py-0.5 font-mono text-[8px] text-slate-500">
+                          <span key={key} className="rounded-md border border-white/[0.05] bg-white/[0.02] px-1.5 py-0.5 font-mono text-[11px] text-slate-500">
                             {key}: {typeof value === "boolean" ? (value ? "true" : "false") : String(value)}
                           </span>
                         ))}
@@ -487,18 +487,18 @@ export default function AutomationWorkflowDetailPage() {
               ))}
             </div>
             <div className="mt-4 space-y-2">
-              <a href={n8nUrl} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-xl border border-cyan-400/20 bg-cyan-500/[0.06] px-3 py-2.5 text-[10.5px] font-medium text-cyan-200 transition hover:bg-cyan-500/15">
+              <a href={n8nUrl} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-md border border-cyan-400/20 bg-cyan-500/[0.06] px-3 py-2.5 text-[10.5px] font-medium text-cyan-200 transition hover:bg-cyan-500/15">
                 <span className="flex items-center gap-2"><Workflow className="h-3.5 w-3.5" /> Mở workflow trong n8n UI</span>
                 <ExternalLink className="h-3 w-3" />
               </a>
               {lastExecution && (lastExecution.executionId || lastExecution.id) && (
-                <a href={executionUrl(workflowId, lastExecution.executionId || lastExecution.id)!} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 text-[10.5px] text-slate-300 transition hover:border-brand-400/25 hover:text-brand-200">
+                <a href={executionUrl(workflowId, lastExecution.executionId || lastExecution.id)!} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-md border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 text-[10.5px] text-slate-300 transition hover:border-brand-400/25 hover:text-brand-200">
                   <span className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5" /> Xem execution gần nhất trong n8n</span>
                   <ArrowRight className="h-3 w-3" />
                 </a>
               )}
             </div>
-            <div className="mt-4 rounded-xl border border-amber-400/15 bg-amber-500/[0.04] p-3 text-[9.5px] leading-relaxed text-amber-100/70">
+            <div className="mt-4 rounded-md border border-amber-400/15 bg-amber-500/[0.04] p-3 text-[9.5px] leading-relaxed text-amber-100/70">
               <p className="flex items-center gap-1.5 font-semibold text-amber-200"><ShieldCheck className="h-3 w-3" /> Guardrails vận hành</p>
               <p className="mt-1">Mọi workflow đều có nhánh lỗi ghi `activity_logs` mức error, gửi Telegram/Gmail và callback `/automation/executions/:id/complete` với trạng thái failed. AI Agent dùng Groq khi có khóa, nếu không sẽ fallback deterministic.</p>
             </div>

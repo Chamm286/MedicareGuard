@@ -17,7 +17,7 @@ import {
   Send,
   ShieldAlert,
   Siren,
-  Sparkles,
+  MessageSquareText,
   UserRound,
   Users,
   Workflow,
@@ -178,10 +178,10 @@ export default function IncidentDetailPage() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-44 rounded-xl" />
+        <Skeleton className="h-44 rounded-md" />
         <div className="grid gap-4 xl:grid-cols-3">
-          <Skeleton className="h-80 rounded-xl xl:col-span-2" />
-          <Skeleton className="h-80 rounded-xl" />
+          <Skeleton className="h-80 rounded-md xl:col-span-2" />
+          <Skeleton className="h-80 rounded-md" />
         </div>
       </div>
     );
@@ -195,13 +195,13 @@ export default function IncidentDetailPage() {
     { key: "title", header: "Cảnh báo tương quan", render: (row) => <span className="text-[11.5px] text-slate-300">{row.title}</span> },
     { key: "severity", header: "Mức độ", width: "100px", render: (row) => <SeverityBadge severity={row.severity} /> },
     { key: "status", header: "Trạng thái", width: "110px", render: (row) => <StatusBadge status={row.status} /> },
-    { key: "detected_at", header: "Phát hiện", width: "100px", render: (row) => <span className="text-[10px] text-slate-600">{relativeTime(row.detected_at)}</span> },
+    { key: "detected_at", header: "Phát hiện", width: "100px", render: (row) => <span className="text-[11px] text-slate-600">{relativeTime(row.detected_at)}</span> },
   ];
 
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-[10px] text-slate-600">
+        <div className="flex items-center gap-2 text-[11px] text-slate-600">
           <Link href="/incidents" className="flex items-center gap-1 transition hover:text-brand-300"><ArrowLeft className="h-3 w-3" /> Danh sách sự cố</Link>
           <span className="text-slate-800">/</span>
           <span className="font-mono text-slate-500">{incident.incident_key}</span>
@@ -216,33 +216,33 @@ export default function IncidentDetailPage() {
       </div>
 
       <Card className="mb-4 overflow-hidden">
-        <div className={cn("h-1 w-full", incident.severity === "critical" ? "bg-gradient-to-r from-critical via-rose-500 to-transparent" : incident.severity === "high" ? "bg-gradient-to-r from-high to-transparent" : "bg-gradient-to-r from-brand-500 to-transparent")} />
+        <div className={cn("h-1 w-full", incident.severity === "critical" ? "bg-critical" : incident.severity === "high" ? "bg-high" : "bg-brand-600")} />
         <div className="p-5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10px] text-slate-500">{incident.incident_key}</span>
+            <span className="font-mono text-[11px] text-slate-500">{incident.incident_key}</span>
             <SeverityBadge severity={incident.severity} />
             <StatusBadge status={incident.status} />
             <Badge tone={incident.priority === "P1" ? "critical" : incident.priority === "P2" ? "high" : "info"}>{incident.priority}</Badge>
             <Badge>{titleCase(incident.category)}</Badge>
-            <span className="ml-auto flex items-center gap-1.5 text-[10px] text-slate-600"><Clock className="h-3 w-3" /> Phát hiện {formatDate(incident.detected_at)}</span>
+            <span className="ml-auto flex items-center gap-1.5 text-[11px] text-slate-600"><Clock className="h-3 w-3" /> Phát hiện {formatDate(incident.detected_at)}</span>
           </div>
           <h1 className="mt-3 font-display text-xl font-semibold tracking-tight text-white md:text-2xl">{incident.title}</h1>
           <p className="mt-2 max-w-4xl text-[13px] leading-relaxed text-slate-400">{incident.description || "Chưa ghi nhận mô tả sự cố."}</p>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3">
-              <p className="text-[9px] uppercase tracking-[0.14em] text-slate-600">SLA</p>
+            <div className="rounded-md border border-white/[0.05] bg-white/[0.02] p-3">
+              <p className="text-[11px] tracking-normal text-slate-600">SLA</p>
               <p className={cn("mt-1 text-[12px] font-medium", sla.breached ? "text-critical" : "text-slate-200")}>{incident.resolved_at ? "Đạt" : sla.due || "—"}</p>
             </div>
-            <div className="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3">
-              <p className="text-[9px] uppercase tracking-[0.14em] text-slate-600">Tác động</p>
+            <div className="rounded-md border border-white/[0.05] bg-white/[0.02] p-3">
+              <p className="text-[11px] tracking-normal text-slate-600">Tác động</p>
               <p className="mt-1 truncate text-[12px] font-medium text-slate-200">{incident.impact || "Chưa đánh giá"}</p>
             </div>
-            <div className="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3">
-              <p className="text-[9px] uppercase tracking-[0.14em] text-slate-600">Trưởng nhóm sự cố</p>
+            <div className="rounded-md border border-white/[0.05] bg-white/[0.02] p-3">
+              <p className="text-[11px] tracking-normal text-slate-600">Trưởng nhóm sự cố</p>
               <p className="mt-1 truncate text-[12px] font-medium text-slate-200">{incident.assignee_name || "Chưa phân công"}</p>
             </div>
-            <div className="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3">
-              <p className="text-[9px] uppercase tracking-[0.14em] text-slate-600">Cảnh báo được liên kết</p>
+            <div className="rounded-md border border-white/[0.05] bg-white/[0.02] p-3">
+              <p className="text-[11px] tracking-normal text-slate-600">Cảnh báo được liên kết</p>
               <p className="mt-1 text-[12px] font-medium text-slate-200">{linkedAlerts.length} liên quan</p>
             </div>
           </div>
@@ -272,8 +272,8 @@ export default function IncidentDetailPage() {
                   <div className="min-w-0 flex-1 pb-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-xs font-medium text-slate-300">{entry.actor || "Hệ thống"}</p>
-                      <Badge tone={entry.kind === "escalation" ? "critical" : entry.kind === "resolution" ? "low" : "info"} className="text-[8px]">{titleCase(entry.kind || entry.type || "event")}</Badge>
-                      <span className="text-[9px] text-slate-700">{relativeTime(entry.created_at)}</span>
+                      <Badge tone={entry.kind === "escalation" ? "critical" : entry.kind === "resolution" ? "low" : "info"} className="text-[11px]">{titleCase(entry.kind || entry.type || "event")}</Badge>
+                      <span className="text-[11px] text-slate-700">{relativeTime(entry.created_at)}</span>
                     </div>
                     <p className="mt-1 whitespace-pre-wrap text-[12px] leading-relaxed text-slate-500">{entry.message}</p>
                   </div>
@@ -283,7 +283,7 @@ export default function IncidentDetailPage() {
             <form onSubmit={addNote} className="border-t border-white/[0.05] p-3">
               <Textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Các hành động ngăn chặn tài liệu, bằng chứng hoặc biên bản bàn giao…" className="min-h-[74px] text-xs" disabled={!canWrite} />
               <div className="mt-2 flex items-center justify-between">
-                <span className="text-[9px] text-slate-700">Các mục nhập dòng thời gian được giữ lại để kiểm tra.</span>
+                <span className="text-[11px] text-slate-700">Các mục nhập dòng thời gian được giữ lại để kiểm tra.</span>
                 <Button size="sm" variant="primary" icon={Send} loading={posting} disabled={!note.trim() || !canWrite}>Thêm mục</Button>
               </div>
             </form>
@@ -330,10 +330,10 @@ export default function IncidentDetailPage() {
             </div>
             <div className="mt-4 flex items-end justify-between">
               <p className={cn("font-display text-2xl font-semibold", sla.breached ? "text-critical" : "text-white")}>{incident.resolved_at ? "Đạt" : sla.due || "—"}</p>
-              <span className="text-[10px] text-slate-600">{Math.round(sla.pct)}% trôi qua</span>
+              <span className="text-[11px] text-slate-600">{Math.round(sla.pct)}% trôi qua</span>
             </div>
-            <ProgressBar value={sla.pct} barClassName={sla.breached ? "from-critical to-rose-400" : sla.pct > 75 ? "from-high to-amber-400" : "from-brand-500 to-cyan-400"} className="mt-2 h-2" />
-            <div className="mt-2 flex items-center justify-between text-[9px] text-slate-700">
+            <ProgressBar value={sla.pct} barClassName={sla.breached ? "bg-critical" : sla.pct > 75 ? "bg-high" : "bg-brand-500"} className="mt-2 h-2" />
+            <div className="mt-2 flex items-center justify-between text-[11px] text-slate-700">
               <span>Phát hiện {formatDate(incident.detected_at, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
               <span>Hạn {formatDate(incident.sla_due_at, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
             </div>
@@ -342,7 +342,7 @@ export default function IncidentDetailPage() {
           <Card className="overflow-hidden p-4">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200"><Sparkles className="h-4 w-4 text-violet-300" /> Trợ lý AI cho sự cố</h2>
+                <h2 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200"><MessageSquareText className="h-4 w-4 text-violet-300" /> Trợ lý AI cho sự cố</h2>
                 <p className="mt-0.5 text-[10.5px] text-slate-600">Hai workflow n8n chuyên biệt cho sự cố này</p>
               </div>
               <Badge tone="info" dot>AI Agent</Badge>
@@ -366,25 +366,25 @@ export default function IncidentDetailPage() {
                   badge: "Phân loại P1–P4",
                 },
               ].map((agent) => (
-                <div key={agent.id} className={cn("rounded-xl border p-3", agent.tone)}>
+                <div key={agent.id} className={cn("rounded-md border p-3", agent.tone)}>
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="text-[11px] font-semibold text-slate-100">{agent.name}</p>
-                      <p className="font-mono text-[8px] text-slate-500">{agent.id}</p>
+                      <p className="font-mono text-[11px] text-slate-500">{agent.id}</p>
                     </div>
-                    <Badge tone="info" className="text-[8px]">{agent.badge}</Badge>
+                    <Badge tone="info" className="text-[11px]">{agent.badge}</Badge>
                   </div>
                   <p className="mt-1.5 text-[9.5px] leading-relaxed text-slate-500">{agent.description}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     <Button size="sm" variant="primary" icon={Play} loading={runningAgent === agent.id} disabled={Boolean(runningAgent) || !canWrite} onClick={() => runAgentWorkflow(agent)}>{agent.name === "AI Summarizer" ? "Tóm tắt ngay" : "Chạy phân loại"}</Button>
-                    <Link href={`/automation/${agent.id}`} className="rounded-lg border border-white/[0.08] px-2 py-1.5 text-[9px] font-medium text-slate-400 transition hover:border-brand-400/30 hover:text-brand-200">Workflow</Link>
-                    <a href={`https://n8n.cham164.id.vn/workflow/${agent.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/20 px-2 py-1.5 text-[9px] font-medium text-cyan-300/80 transition hover:bg-cyan-500/10">n8n <ExternalLink className="h-2.5 w-2.5" /></a>
+                    <Link href={`/automation/${agent.id}`} className="rounded-lg border border-white/[0.08] px-2 py-1.5 text-[11px] font-medium text-slate-400 transition hover:border-brand-400/30 hover:text-brand-200">Workflow</Link>
+                    <a href={`https://n8n.cham164.id.vn/workflow/${agent.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/20 px-2 py-1.5 text-[11px] font-medium text-cyan-300/80 transition hover:bg-cyan-500/10">n8n <ExternalLink className="h-2.5 w-2.5" /></a>
                   </div>
                 </div>
               ))}
             </div>
             {agentRun && (
-              <div className="mt-3 rounded-xl border border-emerald-400/25 bg-emerald-500/[0.06] p-2.5 text-[9.5px]">
+              <div className="mt-3 rounded-md border border-emerald-400/25 bg-emerald-500/[0.06] p-2.5 text-[9.5px]">
                 <p className="flex items-center gap-1.5 font-semibold text-emerald-200"><CheckCircle2 className="h-3 w-3" /> {agentRun.workflowName}: {agentRun.dispatched ? "đã gửi tới n8n" : "đã xếp hàng"}</p>
                 <p className="mt-1 truncate font-mono text-[8.5px] text-emerald-100/70">executionId: {agentRun.executionId}</p>
                 <div className="mt-1.5 flex flex-wrap gap-2">
@@ -415,14 +415,14 @@ export default function IncidentDetailPage() {
               </div>
               <Button size="sm" variant="danger" className="w-full" icon={Flame} onClick={() => setEscalateOpen(true)} disabled={!canWrite}>Tăng mức độ ưu tiên</Button>
               <Button size="sm" variant="primary" className="w-full" icon={CheckCircle2} onClick={() => setResolveOpen(true)} disabled={!canWrite}>Giải quyết sự cố</Button>
-              {!canWrite && <p className="text-center text-[9px] text-slate-700">Vai trò chỉ đọc. Yêu cầu một nhà phân tích hành động.</p>}
+              {!canWrite && <p className="text-center text-[11px] text-slate-700">Vai trò chỉ đọc. Yêu cầu một nhà phân tích hành động.</p>}
             </div>
           </Card>
 
           <Card className="p-4">
             <h2 className="font-display text-sm font-semibold text-slate-200">Chi tiết sự cố</h2>
             <div className="mt-2">
-              <KeyValue label="Mã sự cố" value={<span className="font-mono text-[10px]">{incident.incident_key}</span>} />
+              <KeyValue label="Mã sự cố" value={<span className="font-mono text-[11px]">{incident.incident_key}</span>} />
               <KeyValue label="Danh mục" value={titleCase(incident.category)} />
               <KeyValue label="Người báo cáo" value={incident.reporter_name || "Hệ thống"} />
               <KeyValue label="Người phụ trách" value={incident.assignee_name || "Chưa phân công"} />
@@ -443,18 +443,18 @@ export default function IncidentDetailPage() {
                 <Avatar name={incident.assignee_name} email={incident.assignee_email} size="sm" />
                 <div className="min-w-0">
                   <p className="truncate text-[11px] text-slate-300">{incident.assignee_name || "Chưa phân công"}</p>
-                  <p className="text-[8.5px] uppercase tracking-wider text-slate-600">Trưởng nhóm sự cố</p>
+                  <p className="text-[8.5px] tracking-normal text-slate-600">Trưởng nhóm sự cố</p>
                 </div>
               </div>
               <div className="flex items-center gap-2.5 rounded-lg border border-white/[0.04] bg-white/[0.02] p-2.5">
                 <Avatar name={incident.reporter_name} email={incident.reporter_email} size="sm" />
                 <div className="min-w-0">
                   <p className="truncate text-[11px] text-slate-300">{incident.reporter_name || "Hệ thống"}</p>
-                  <p className="text-[8.5px] uppercase tracking-wider text-slate-600">Người báo cáo</p>
+                  <p className="text-[8.5px] tracking-normal text-slate-600">Người báo cáo</p>
                 </div>
               </div>
             </div>
-            <Link href="/playbooks" className="mt-3 flex items-center justify-center gap-1 text-[10px] text-brand-300/80 transition hover:text-brand-200">
+            <Link href="/playbooks" className="mt-3 flex items-center justify-center gap-1 text-[11px] text-brand-300/80 transition hover:text-brand-200">
               Mở cẩm nang phản hồi <ArrowUpRight className="h-3 w-3" />
             </Link>
           </Card>

@@ -82,7 +82,7 @@ export default function IncidentsPage() {
       render: (row) => (
         <div>
           <p className="font-mono text-[9.5px] text-slate-500">{row.incident_key}</p>
-          <p className="mt-0.5 text-[9px] uppercase tracking-wider text-slate-700">{titleCase(row.category || "uncategorised")}</p>
+          <p className="mt-0.5 text-[11px] tracking-normal text-slate-700">{titleCase(row.category || "uncategorised")}</p>
         </div>
       ),
     },
@@ -92,7 +92,7 @@ export default function IncidentsPage() {
       render: (row) => (
         <div className="min-w-0">
           <p className="max-w-[260px] truncate text-[12.5px] font-medium text-slate-200">{row.title}</p>
-          <p className="mt-0.5 max-w-[260px] truncate text-[10px] text-slate-600">{row.impact || row.description || "Chưa ghi nhận tác động"}</p>
+          <p className="mt-0.5 max-w-[260px] truncate text-[11px] text-slate-600">{row.impact || row.description || "Chưa ghi nhận tác động"}</p>
         </div>
       ),
     },
@@ -114,7 +114,7 @@ export default function IncidentsPage() {
         const breached = due?.startsWith("Quá hạn");
         return (
           <div>
-            <p className={cn("flex items-center gap-1 text-[10px]", breached ? "text-critical" : "text-slate-400")}>
+            <p className={cn("flex items-center gap-1 text-[11px]", breached ? "text-critical" : "text-slate-400")}>
               <Clock className="h-2.5 w-2.5" /> {due || "—"}
             </p>
             <p className="mt-0.5 text-[8.5px] text-slate-700">{row.resolved_at ? "đã xử lý" : "mục tiêu"}</p>
@@ -144,7 +144,7 @@ export default function IncidentsPage() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.loading && !stats.data ? (
-          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-xl" />)
+          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-md" />)
         ) : (
           <>
             <StatCard label="Sự cố đang hoạt động" value={formatNumber(openTotal)} hint={`${statusCount("investigating")} đang điều tra`} icon={Siren} tone="critical" />
@@ -163,12 +163,12 @@ export default function IncidentsPage() {
             <button key={level} onClick={() => setPriority(priority === level ? "" : level)} className={cn("panel panel-hover p-3 text-left", priority === level && "border-brand-400/30 bg-brand-500/[0.06]")}>
               <div className="flex items-center justify-between">
                 <span className={cn("font-mono text-xs font-semibold", level === "P1" ? "text-critical" : level === "P2" ? "text-high" : "text-slate-400")}>{level}</span>
-                <span className="text-[9px] text-slate-600">{total} trường hợp</span>
+                <span className="text-[11px] text-slate-600">{total} trường hợp</span>
               </div>
               <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06]">
                 <div className={cn("h-full rounded-full", level === "P1" ? "bg-critical" : level === "P2" ? "bg-high" : level === "P3" ? "bg-medium" : "bg-low")} style={{ width: `${pct}%` }} />
               </div>
-              <p className="mt-1.5 text-[9px] text-slate-700">{level === "P1" ? "SLA 4 giờ" : level === "P2" ? "SLA 12 giờ" : level === "P3" ? "SLA 48 giờ" : "SLA 72 giờ"}</p>
+              <p className="mt-1.5 text-[11px] text-slate-700">{level === "P1" ? "SLA 4 giờ" : level === "P2" ? "SLA 12 giờ" : level === "P3" ? "SLA 48 giờ" : "SLA 72 giờ"}</p>
             </button>
           );
         })}
@@ -179,7 +179,7 @@ export default function IncidentsPage() {
           <div className="flex items-center gap-2">
             <h2 className="font-display text-sm font-semibold text-slate-200">Đăng ký sự cố</h2>
             <Badge>{data?.pagination?.total || 0} trường hợp</Badge>
-            <button onClick={() => setOverdue(!overdue)} className={cn("flex items-center gap-1 rounded-md border px-2 py-1 text-[9px] transition", overdue ? "border-critical/30 bg-critical/10 text-critical" : "border-white/[0.06] text-slate-500 hover:text-slate-300")}>
+            <button onClick={() => setOverdue(!overdue)} className={cn("flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] transition", overdue ? "border-critical/30 bg-critical/10 text-critical" : "border-white/[0.06] text-slate-500 hover:text-slate-300")}>
               <Clock className="h-2.5 w-2.5" /> SLA bị vi phạm
             </button>
           </div>

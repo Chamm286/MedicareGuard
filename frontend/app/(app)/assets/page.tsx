@@ -98,7 +98,7 @@ export default function AssetsPage() {
         </span>
       ),
     },
-    { key: "ip_address", header: "Địa chỉ IP", width: "105px", render: (row) => <span className="font-mono text-[10px] text-slate-500">{row.ip_address || "—"}</span> },
+    { key: "ip_address", header: "Địa chỉ IP", width: "105px", render: (row) => <span className="font-mono text-[11px] text-slate-500">{row.ip_address || "—"}</span> },
     { key: "os", header: "Hệ điều hành", width: "110px", render: (row) => <span className="text-[10.5px] text-slate-500">{row.os || "—"}</span> },
     { key: "owner", header: "Chủ sở hữu", width: "110px", render: (row) => <span className="text-[10.5px] text-slate-500">{row.owner_name || <span className="text-slate-700">Không có chủ sở hữu</span>}</span> },
     {
@@ -109,7 +109,7 @@ export default function AssetsPage() {
         <div className="space-y-1">
           <div className="flex items-center justify-between">
             <span className={cn("font-mono text-[11px]", row.risk_score >= 80 ? "text-critical" : row.risk_score >= 60 ? "text-high" : row.risk_score >= 40 ? "text-medium" : "text-low")}>{row.risk_score}</span>
-            <span className="text-[8px] text-slate-700">/100</span>
+            <span className="text-[11px] text-slate-700">/100</span>
           </div>
           <ProgressBar value={row.risk_score} barClassName={riskBar(row.risk_score)} className="h-1" />
         </div>
@@ -137,7 +137,7 @@ export default function AssetsPage() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.loading && !stats.data ? (
-          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-xl" />)
+          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[112px] rounded-md" />)
         ) : (
           <>
             <StatCard label="Tài sản được quản lý" value={formatNumber(summary?.total)} hint={`${byType.length} lớp tài sản`} icon={HardDrive} tone="brand" />
@@ -155,7 +155,7 @@ export default function AssetsPage() {
               <h2 className="font-display text-sm font-semibold text-slate-200">Điểm nóng rủi ro</h2>
               <p className="mt-0.5 text-[11px] text-slate-600">Tài sản cần khắc phục</p>
             </div>
-            <Link href="/vulnerabilities" className="flex items-center gap-1 text-[10px] text-slate-500 transition hover:text-brand-300">Lỗ hổng <ArrowUpRight className="h-3 w-3" /></Link>
+            <Link href="/vulnerabilities" className="flex items-center gap-1 text-[11px] text-slate-500 transition hover:text-brand-300">Lỗ hổng <ArrowUpRight className="h-3 w-3" /></Link>
           </div>
           <div className="mt-3 space-y-2.5">
             {topRisk.slice(0, 6).map((asset: any) => (
@@ -164,8 +164,8 @@ export default function AssetsPage() {
                 <div className="flex-1">
                   <ProgressBar value={asset.risk_score} barClassName={riskBar(asset.risk_score)} />
                 </div>
-                <span className={cn("w-8 text-right font-mono text-[10px]", asset.risk_score >= 80 ? "text-critical" : asset.risk_score >= 60 ? "text-high" : "text-medium")}>{asset.risk_score}</span>
-                <span className="hidden w-24 truncate font-mono text-[9px] text-slate-700 sm:block">{asset.ip_address}</span>
+                <span className={cn("w-8 text-right font-mono text-[11px]", asset.risk_score >= 80 ? "text-critical" : asset.risk_score >= 60 ? "text-high" : "text-medium")}>{asset.risk_score}</span>
+                <span className="hidden w-24 truncate font-mono text-[11px] text-slate-700 sm:block">{asset.ip_address}</span>
               </Link>
             ))}
           </div>
@@ -177,11 +177,11 @@ export default function AssetsPage() {
           <div className="mt-3 space-y-2">
             {byType.slice(0, 7).map((item: any) => (
               <div key={item.type}>
-                <div className="mb-1 flex items-center justify-between text-[10px]">
+                <div className="mb-1 flex items-center justify-between text-[11px]">
                   <span className="text-slate-500">{titleCase(item.type)}</span>
                   <span className="text-slate-400">{item.total}</span>
                 </div>
-                <ProgressBar value={(item.total / Math.max(summary?.total || 1, 1)) * 100} barClassName="from-brand-500 to-cyan-400" className="h-1" />
+                <ProgressBar value={(item.total / Math.max(summary?.total || 1, 1)) * 100} barClassName="bg-brand-500" className="h-1" />
               </div>
             ))}
           </div>

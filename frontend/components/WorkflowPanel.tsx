@@ -113,12 +113,12 @@ export function WorkflowPanel({
   };
 
   if (detail.loading && !wf) {
-    return <Skeleton className={cn("h-40 rounded-2xl", className)} />;
+    return <Skeleton className={cn("h-40 rounded-lg", className)} />;
   }
 
   return (
     <Card className={cn("overflow-hidden border-brand-400/20", className)}>
-      <div className="flex flex-wrap items-start justify-between gap-2.5 border-b border-white/[0.06] bg-gradient-to-r from-brand-500/[0.06] via-transparent to-cyan-500/[0.05] px-4 py-3">
+      <div className="flex flex-wrap items-start justify-between gap-2.5 border-b border-white/[0.06]  px-4 py-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-brand-400/25 bg-brand-500/10 text-brand-300">
@@ -158,7 +158,7 @@ export function WorkflowPanel({
       </div>
 
       <div className="space-y-3 p-4">
-        <div className="flex flex-wrap items-center gap-2 text-[10px]">
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
           <span className="inline-flex items-center gap-1 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2 py-1 text-slate-300">
             <ListTree className="h-3 w-3 text-cyan-300" />
             <strong className="font-mono">{wf?.nodeCount ?? "—"}</strong> node
@@ -180,25 +180,25 @@ export function WorkflowPanel({
 
         {showStorage && dbInfo && !compact && (
           <div className="grid gap-2 sm:grid-cols-2">
-            <div className="rounded-xl border border-white/[0.05] bg-white/[0.015] p-2.5">
-              <p className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            <div className="rounded-md border border-white/[0.05] bg-white/[0.015] p-2.5">
+              <p className="flex items-center gap-1 text-[11px] font-semibold tracking-normal text-slate-500">
                 <Database className="h-3 w-3 text-cyan-300" /> DB đọc ({dbInfo.reads.length})
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1">
                 {dbInfo.reads.map((t) => (
-                  <span key={`r-${t.name}`} className="rounded border border-cyan-400/20 bg-cyan-500/[0.06] px-1.5 py-0.5 font-mono text-[9px] text-cyan-200">
+                  <span key={`r-${t.name}`} className="rounded border border-cyan-400/20 bg-cyan-500/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-cyan-200">
                     {t.name}{t.count !== null ? ` (${t.count})` : ""}
                   </span>
                 ))}
               </div>
             </div>
-            <div className="rounded-xl border border-white/[0.05] bg-white/[0.015] p-2.5">
-              <p className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            <div className="rounded-md border border-white/[0.05] bg-white/[0.015] p-2.5">
+              <p className="flex items-center gap-1 text-[11px] font-semibold tracking-normal text-slate-500">
                 <Database className="h-3 w-3 text-emerald-300" /> DB ghi ({dbInfo.writes.length}) · {dbInfo.endpoints.length} endpoint
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1">
                 {dbInfo.writes.map((t) => (
-                  <span key={`w-${t.name}`} className="rounded border border-emerald-400/20 bg-emerald-500/[0.06] px-1.5 py-0.5 font-mono text-[9px] text-emerald-200">
+                  <span key={`w-${t.name}`} className="rounded border border-emerald-400/20 bg-emerald-500/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-emerald-200">
                     {t.name}{t.count !== null ? ` (${t.count})` : ""}
                   </span>
                 ))}
@@ -208,7 +208,7 @@ export function WorkflowPanel({
         )}
 
         {lastRun && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/25 bg-emerald-500/[0.08] px-3 py-2 text-[10.5px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-400/25 bg-emerald-500/[0.08] px-3 py-2 text-[10.5px]">
             <div className="flex items-center gap-2 text-emerald-200">
               {lastRun.dispatched ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> : <XCircle className="h-3.5 w-3.5 shrink-0 text-amber-300" />}
               <span className="font-mono">{lastRun.executionId}</span>
@@ -223,7 +223,7 @@ export function WorkflowPanel({
               href={`${N8N_UI}/workflow/${workflowId}/executions/${encodeURIComponent(lastRun.executionId)}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[10px] font-medium text-cyan-300 hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-cyan-300 hover:underline"
             >
               Mở execution <ExternalLink className="h-3 w-3" />
             </a>
@@ -231,7 +231,7 @@ export function WorkflowPanel({
         )}
 
         {latestExec && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.05] bg-white/[0.015] px-3 py-2 text-[10px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/[0.05] bg-white/[0.015] px-3 py-2 text-[11px]">
             <div className="flex flex-wrap items-center gap-2 text-slate-400">
               <span>Execution gần nhất:</span>
               <span className="font-mono text-slate-200">{latestExec.executionId}</span>

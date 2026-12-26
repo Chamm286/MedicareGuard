@@ -162,30 +162,30 @@ export default function SettingsPage() {
           <div className="space-y-4">
             <Card className="p-5">
               <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-brand-400/20 bg-brand-500/10 font-display text-base font-semibold text-brand-200">
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-brand-400/20 bg-brand-500/10 font-display text-base font-semibold text-brand-200">
                   {(user?.fullName || "MG").split(" ").map((part: string) => part[0]).slice(0, 2).join("")}
                 </div>
                 <div>
                   <p className="text-[13px] font-medium text-slate-100">{user?.fullName}</p>
-                  <p className="text-[10px] text-slate-600">{titleCase(user?.role)} · Cấp độ truy cập</p>
+                  <p className="text-[11px] text-slate-600">{titleCase(user?.role)} · Cấp độ truy cập</p>
                 </div>
               </div>
               <div className="mt-4 space-y-2">
-                <div className="flex justify-between text-[10px]"><span className="text-slate-600">Quyền</span><span className="text-slate-300">{user?.permissions?.includes("*") ? "Toàn quyền" : user?.permissions?.length || 0}</span></div>
-                <div className="flex justify-between text-[10px]"><span className="text-slate-600">MFA</span><span className={cn(user?.mfaEnabled ? "text-low" : "text-high")}>{user?.mfaEnabled ? "Bật" : "Chưa bật"}</span></div>
-                <div className="flex justify-between text-[10px]"><span className="text-slate-600">Lần đăng nhập cuối cùng</span><span className="text-slate-300">{user?.lastLoginAt ? relativeTime(user.lastLoginAt) : "—"}</span></div>
-                <div className="flex justify-between text-[10px]"><span className="text-slate-600">Thành viên kể từ</span><span className="text-slate-300">{formatDate(user?.createdAt, { day: "2-digit", month: "short", year: "numeric" })}</span></div>
+                <div className="flex justify-between text-[11px]"><span className="text-slate-600">Quyền</span><span className="text-slate-300">{user?.permissions?.includes("*") ? "Toàn quyền" : user?.permissions?.length || 0}</span></div>
+                <div className="flex justify-between text-[11px]"><span className="text-slate-600">MFA</span><span className={cn(user?.mfaEnabled ? "text-low" : "text-high")}>{user?.mfaEnabled ? "Bật" : "Chưa bật"}</span></div>
+                <div className="flex justify-between text-[11px]"><span className="text-slate-600">Lần đăng nhập cuối cùng</span><span className="text-slate-300">{user?.lastLoginAt ? relativeTime(user.lastLoginAt) : "—"}</span></div>
+                <div className="flex justify-between text-[11px]"><span className="text-slate-600">Thành viên kể từ</span><span className="text-slate-300">{formatDate(user?.createdAt, { day: "2-digit", month: "short", year: "numeric" })}</span></div>
               </div>
             </Card>
             <Card className="p-5">
               <div className="flex items-center gap-2">
                 <Server className="h-3.5 w-3.5 text-slate-600" />
-                <h3 className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Thời gian chạy</h3>
+                <h3 className="font-display text-[11px] font-semibold tracking-normal text-slate-400">Thời gian chạy</h3>
               </div>
               <div className="mt-3 space-y-2">
-                <div className="flex items-center justify-between text-[10px]"><span className="text-slate-600">API</span><span className="flex items-center gap-1 text-low"><span className="h-1.5 w-1.5 rounded-full bg-low" /> hoạt động</span></div>
-                <div className="flex items-center justify-between text-[10px]"><span className="text-slate-600">PostgreSQL</span><span className={cn("flex items-center gap-1", health.data ? "text-low" : "text-high")}><span className={cn("h-1.5 w-1.5 rounded-full", health.data ? "bg-low" : "bg-high")} /> {health.data ? `${health.data.latencyMs}ms` : "đang kiểm tra"}</span></div>
-                <div className="flex items-center justify-between text-[10px]"><span className="text-slate-600">Cơ sở dữ liệu</span><span className="text-slate-400">{health.data?.database || "medicareguard"}</span></div>
+                <div className="flex items-center justify-between text-[11px]"><span className="text-slate-600">API</span><span className="flex items-center gap-1 text-low"><span className="h-1.5 w-1.5 rounded-full bg-low" /> hoạt động</span></div>
+                <div className="flex items-center justify-between text-[11px]"><span className="text-slate-600">PostgreSQL</span><span className={cn("flex items-center gap-1", health.data ? "text-low" : "text-high")}><span className={cn("h-1.5 w-1.5 rounded-full", health.data ? "bg-low" : "bg-high")} /> {health.data ? `${health.data.latencyMs}ms` : "đang kiểm tra"}</span></div>
+                <div className="flex items-center justify-between text-[11px]"><span className="text-slate-600">Cơ sở dữ liệu</span><span className="text-slate-400">{health.data?.database || "medicareguard"}</span></div>
               </div>
             </Card>
           </div>
@@ -219,17 +219,17 @@ export default function SettingsPage() {
                 </div>
                 <ShieldCheck className={cn("h-4 w-4", user?.mfaEnabled ? "text-low" : "text-slate-600")} />
               </div>
-              <div className="mt-4 flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-3">
+              <div className="mt-4 flex items-center justify-between rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-3">
                 <div className="flex items-center gap-2">
                   <span className={cn("flex h-7 w-7 items-center justify-center rounded-lg", user?.mfaEnabled ? "bg-low/10 text-low" : "bg-white/[0.04] text-slate-600")}><ShieldCheck className="h-3.5 w-3.5" /></span>
                   <div>
                     <p className="text-[11px] text-slate-300">{user?.mfaEnabled ? "MFA đang bật" : "MFA chưa bật"}</p>
-                    <p className="text-[9px] text-slate-600">{user?.mfaEnabled ? "Bắt buộc yếu tố thứ hai khi đăng nhập." : "Bật để tăng cường bảo mật tài khoản."}</p>
+                    <p className="text-[11px] text-slate-600">{user?.mfaEnabled ? "Bắt buộc yếu tố thứ hai khi đăng nhập." : "Bật để tăng cường bảo mật tài khoản."}</p>
                   </div>
                 </div>
                 <Toggle checked={Boolean(user?.mfaEnabled)} onChange={toggleMfa} label="MFA" />
               </div>
-              {mfaSaving && <p className="mt-2 text-[9px] text-slate-600">Đang cập nhật chính sách bảo mật…</p>}
+              {mfaSaving && <p className="mt-2 text-[11px] text-slate-600">Đang cập nhật chính sách bảo mật…</p>}
             </Card>
 
             <Card className="p-5">
@@ -237,7 +237,7 @@ export default function SettingsPage() {
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {user?.permissions?.includes("*") ? <Badge tone="info">Tất cả quyền truy cập · mọi mô-đun</Badge> : (user?.permissions || []).map((permission: string) => <Badge key={permission} tone="info">{permission}</Badge>)}
               </div>
-              <p className="mt-3 text-[9px] leading-relaxed text-slate-700">Các thay đổi về vai trò được quản lý bởi quản trị viên nền tảng trong Người dùng &amp; Vai trò.</p>
+              <p className="mt-3 text-[11px] leading-relaxed text-slate-700">Các thay đổi về vai trò được quản lý bởi quản trị viên nền tảng trong Người dùng &amp; Vai trò.</p>
             </Card>
           </div>
         </div>
@@ -250,13 +250,13 @@ export default function SettingsPage() {
             <Badge tone={connected === integrationList.length ? "low" : "warning"} dot>{connected === integrationList.length ? "tất cả ổn định" : "cần chú ý"}</Badge>
           </div>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {integrations.loading && !integrations.data && Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-36 rounded-xl" />)}
+            {integrations.loading && !integrations.data && Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-36 rounded-md" />)}
             {integrationList.map((integration: any) => {
               const Icon = INTEGRATION_ICONS[integration.type] || Plug;
               return (
                 <Card key={integration.id} className="panel-hover flex flex-col p-4">
                   <div className="flex items-start justify-between">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-400/20 bg-brand-500/10 text-brand-300"><Icon className="h-4 w-4" /></div>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-md border border-brand-400/20 bg-brand-500/10 text-brand-300"><Icon className="h-4 w-4" /></div>
                     <StatusBadge status={integration.status} />
                   </div>
                   <h3 className="mt-3 font-display text-[13px] font-semibold text-slate-100">{integration.name}</h3>
@@ -265,7 +265,7 @@ export default function SettingsPage() {
                     <pre className="max-h-16 overflow-hidden font-mono text-[8.5px] leading-relaxed text-slate-600">{JSON.stringify(integration.config || {}, null, 1)}</pre>
                   </div>
                   <div className="mt-auto flex items-center justify-between pt-3">
-                    <span className="text-[9px] text-slate-700">Đồng bộ lần cuối {integration.last_sync_at ? relativeTime(integration.last_sync_at) : "chưa bao giờ"}</span>
+                    <span className="text-[11px] text-slate-700">Đồng bộ lần cuối {integration.last_sync_at ? relativeTime(integration.last_sync_at) : "chưa bao giờ"}</span>
                     <Button size="sm" variant="ghost" icon={PlugZap} loading={syncing === integration.id} onClick={() => syncIntegration(integration)}>Đồng bộ hóa</Button>
                   </div>
                 </Card>
@@ -290,8 +290,8 @@ export default function SettingsPage() {
               {settingList.map((setting: any) => (
                 <div key={setting.id} className="flex items-start justify-between gap-3 px-4 py-2.5 transition hover:bg-white/[0.02]">
                   <div className="min-w-0">
-                    <p className="truncate font-mono text-[10px] text-slate-300">{setting.key}</p>
-                    <p className="mt-0.5 truncate text-[9px] text-slate-600">{setting.description || setting.scope}</p>
+                    <p className="truncate font-mono text-[11px] text-slate-300">{setting.key}</p>
+                    <p className="mt-0.5 truncate text-[11px] text-slate-600">{setting.description || setting.scope}</p>
                     <pre className="mt-1 max-h-16 overflow-hidden font-mono text-[8.5px] text-slate-700">{JSON.stringify(setting.value)}</pre>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -300,22 +300,22 @@ export default function SettingsPage() {
                   </div>
                 </div>
               ))}
-              {!settings.loading && !settingList.length && <p className="px-4 py-10 text-center text-[10px] text-slate-600">Không có khóa cấu hình</p>}
+              {!settings.loading && !settingList.length && <p className="px-4 py-10 text-center text-[11px] text-slate-600">Không có khóa cấu hình</p>}
             </div>
           </Card>
 
           <div className="space-y-4">
             <Card className="p-5">
-              <div className="flex items-center gap-2"><Server className="h-3.5 w-3.5 text-slate-600" /><h3 className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Tình trạng dịch vụ</h3></div>
+              <div className="flex items-center gap-2"><Server className="h-3.5 w-3.5 text-slate-600" /><h3 className="font-display text-[11px] font-semibold tracking-normal text-slate-400">Tình trạng dịch vụ</h3></div>
               <div className="mt-3 space-y-2">
-                <div className="flex items-center justify-between text-[10px]"><span className="text-slate-600">Độ trễ API</span><span className="text-slate-300">{health.data?.latencyMs ?? "—"}ms</span></div>
-                <div className="flex items-center justify-between text-[10px]"><span className="text-slate-600">Cơ sở dữ liệu</span><span className="text-slate-300">{health.data?.database || "—"}</span></div>
-                <div className="flex items-center justify-between text-[10px]"><span className="text-slate-600">Thời gian máy chủ</span><span className="text-slate-300">{health.data?.serverTime ? formatDate(health.data.serverTime) : "—"}</span></div>
+                <div className="flex items-center justify-between text-[11px]"><span className="text-slate-600">Độ trễ API</span><span className="text-slate-300">{health.data?.latencyMs ?? "—"}ms</span></div>
+                <div className="flex items-center justify-between text-[11px]"><span className="text-slate-600">Cơ sở dữ liệu</span><span className="text-slate-300">{health.data?.database || "—"}</span></div>
+                <div className="flex items-center justify-between text-[11px]"><span className="text-slate-600">Thời gian máy chủ</span><span className="text-slate-300">{health.data?.serverTime ? formatDate(health.data.serverTime) : "—"}</span></div>
               </div>
             </Card>
             <Card className="p-5">
-              <div className="flex items-center gap-2"><Activity className="h-3.5 w-3.5 text-brand-300" /><h3 className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Lưu ý tuân thủ</h3></div>
-              <p className="mt-2 text-[10px] leading-relaxed text-slate-600">Các thay đổi cấu hình được ghi lại trong nhật ký kiểm toán bất biến. Xuất bằng chứng từ mô-đun Báo cáo để đánh giá HIPAA và ISO 27001.</p>
+              <div className="flex items-center gap-2"><Activity className="h-3.5 w-3.5 text-brand-300" /><h3 className="font-display text-[11px] font-semibold tracking-normal text-slate-400">Lưu ý tuân thủ</h3></div>
+              <p className="mt-2 text-[11px] leading-relaxed text-slate-600">Các thay đổi cấu hình được ghi lại trong nhật ký kiểm toán bất biến. Xuất bằng chứng từ mô-đun Báo cáo để đánh giá HIPAA và ISO 27001.</p>
             </Card>
           </div>
         </div>

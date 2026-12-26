@@ -19,7 +19,7 @@ import {
   Radar,
   RefreshCw,
   ShieldAlert,
-  Sparkles,
+  MessageSquareText,
   Waypoints,
 } from "lucide-react";
 import { api, useApi } from "@/lib/api";
@@ -85,10 +85,10 @@ export default function ThreatDetailPage() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-44 rounded-xl" />
+        <Skeleton className="h-44 rounded-md" />
         <div className="grid gap-4 xl:grid-cols-3">
-          <Skeleton className="h-72 rounded-xl xl:col-span-2" />
-          <Skeleton className="h-72 rounded-xl" />
+          <Skeleton className="h-72 rounded-md xl:col-span-2" />
+          <Skeleton className="h-72 rounded-md" />
         </div>
       </div>
     );
@@ -100,14 +100,14 @@ export default function ThreatDetailPage() {
     { key: "title", header: "Cảnh báo liên quan", render: (row) => <span className="text-[11.5px] text-slate-300">{row.title}</span> },
     { key: "severity", header: "Mức độ", width: "100px", render: (row) => <SeverityBadge severity={row.severity} /> },
     { key: "status", header: "Trạng thái", width: "110px", render: (row) => <StatusBadge status={row.status} /> },
-    { key: "detected_at", header: "Phát hiện", width: "100px", render: (row) => <span className="text-[10px] text-slate-600">{relativeTime(row.detected_at)}</span> },
+    { key: "detected_at", header: "Phát hiện", width: "100px", render: (row) => <span className="text-[11px] text-slate-600">{relativeTime(row.detected_at)}</span> },
     { key: "open", header: "", width: "34px", render: () => <ArrowUpRight className="h-3 w-3 text-slate-700" /> },
   ];
 
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-[10px] text-slate-600">
+        <div className="flex items-center gap-2 text-[11px] text-slate-600">
           <Link href="/threats" className="flex items-center gap-1 transition hover:text-brand-300"><ArrowLeft className="h-3 w-3" /> Tình báo đe dọa</Link>
           <span className="text-slate-800">/</span>
           <span className="font-mono text-slate-500">{String(id).slice(0, 8)}</span>
@@ -124,14 +124,14 @@ export default function ThreatDetailPage() {
       </div>
 
       <Card className="mb-4 overflow-hidden">
-        <div className={cn("h-1 w-full", threat.severity === "critical" ? "bg-gradient-to-r from-critical via-rose-500 to-transparent" : "bg-gradient-to-r from-high to-transparent")} />
+        <div className={cn("h-1 w-full", threat.severity === "critical" ? "bg-critical" : "bg-high")} />
         <div className="p-5">
           <div className="flex flex-wrap items-center gap-2">
             <SeverityBadge severity={threat.severity} />
             <StatusBadge status={threat.status} />
             <Badge>{titleCase(threat.category || "uncategorised")}</Badge>
             {threat.country && <Badge>{countryFlag(threat.country_code)} {countryName(threat.country)}</Badge>}
-            <span className="ml-auto text-[10px] text-slate-600">Quan sát lần cuối {formatDate(threat.last_seen)}</span>
+            <span className="ml-auto text-[11px] text-slate-600">Quan sát lần cuối {formatDate(threat.last_seen)}</span>
           </div>
           <h1 className="mt-3 font-display text-xl font-semibold tracking-tight text-white md:text-2xl">{threat.name}</h1>
           <p className="mt-2 max-w-4xl text-[13px] leading-relaxed text-slate-400">{threat.description || "Chưa ghi nhận mô tả cho mối đe dọa này."}</p>
@@ -154,10 +154,10 @@ export default function ThreatDetailPage() {
               <Fingerprint className="h-4 w-4 text-brand-400" />
             </div>
             <div className="mt-3 space-y-2">
-              <div className="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3">
+              <div className="rounded-md border border-white/[0.05] bg-white/[0.02] p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[9px] uppercase tracking-[0.16em] text-slate-600">IP nguồn</p>
-                  <span className="text-[8px] uppercase tracking-wider text-slate-700">mạng</span>
+                  <p className="text-[11px] tracking-normal text-slate-600">IP nguồn</p>
+                  <span className="text-[11px] tracking-normal text-slate-700">mạng</span>
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <p className="font-mono text-[12px] text-slate-300">{threat.source_ip || "chưa quan sát thấy"}</p>
@@ -165,10 +165,10 @@ export default function ThreatDetailPage() {
                 </div>
               </div>
               {threat.ioc_type && (
-                <div className="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3">
+                <div className="rounded-md border border-white/[0.05] bg-white/[0.02] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[9px] uppercase tracking-[0.16em] text-slate-600">Chỉ báo · {threat.ioc_type}</p>
-                    <span className="text-[8px] uppercase tracking-wider text-slate-700">{threat.confidence}% độ tin cậy</span>
+                    <p className="text-[11px] tracking-normal text-slate-600">Chỉ báo · {threat.ioc_type}</p>
+                    <span className="text-[11px] tracking-normal text-slate-700">{threat.confidence}% độ tin cậy</span>
                   </div>
                   <div className="mt-1 flex items-center justify-between gap-2">
                     <p className="break-all font-mono text-[11px] text-slate-300">{threat.ioc_value || "—"}</p>
@@ -188,27 +188,27 @@ export default function ThreatDetailPage() {
               <Crosshair className="h-4 w-4 text-cyan-400" />
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3.5">
-                <p className="text-[9px] uppercase tracking-[0.16em] text-slate-600">Chiến thuật</p>
+              <div className="rounded-md border border-white/[0.05] bg-white/[0.02] p-3.5">
+                <p className="text-[11px] tracking-normal text-slate-600">Chiến thuật</p>
                 <p className="mt-1 text-[13px] font-medium text-slate-200">{threat.mitre_tactic?.replace(/^(TA\d+)\s*/, "") || "Chưa ánh xạ"}</p>
-                <p className="mt-1 font-mono text-[9px] text-brand-300/80">{threat.mitre_tactic?.split(" ")[0] || "—"}</p>
+                <p className="mt-1 font-mono text-[11px] text-brand-300/80">{threat.mitre_tactic?.split(" ")[0] || "—"}</p>
               </div>
-              <div className="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3.5">
-                <p className="text-[9px] uppercase tracking-[0.16em] text-slate-600">Kỹ thuật</p>
+              <div className="rounded-md border border-white/[0.05] bg-white/[0.02] p-3.5">
+                <p className="text-[11px] tracking-normal text-slate-600">Kỹ thuật</p>
                 <p className="mt-1 text-[13px] font-medium text-slate-200">{threat.mitre_technique?.replace(/^(T\d+\.?\d*)\s*/, "") || "Chưa ánh xạ"}</p>
-                <p className="mt-1 font-mono text-[9px] text-cyan-300/80">{threat.mitre_technique?.split(" ")[0] || "—"}</p>
+                <p className="mt-1 font-mono text-[11px] text-cyan-300/80">{threat.mitre_technique?.split(" ")[0] || "—"}</p>
               </div>
             </div>
           </Card>
 
           {enriched && (
-            <Card className="border-cyan-400/20 bg-gradient-to-b from-cyan-500/[0.05] to-transparent p-4">
+            <Card className="border-cyan-400/20  p-4">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-cyan-300" />
+                <MessageSquareText className="h-4 w-4 text-cyan-300" />
                 <h2 className="font-display text-sm font-semibold text-slate-200">Làm giàu CTI</h2>
                 <Badge tone={enriched.enrichment?.verdict === "malicious" ? "critical" : "warning"} className="ml-auto">{titleCase(enriched.enrichment?.verdict)}</Badge>
               </div>
-              <div className="mt-2 grid grid-cols-3 gap-2 text-[10px]">
+              <div className="mt-2 grid grid-cols-3 gap-2 text-[11px]">
                 <div className="rounded-lg border border-white/[0.05] bg-white/[0.02] p-2">
                   <p className="text-slate-600">Nhà cung cấp</p>
                   <p className="mt-0.5 text-slate-300">{enriched.enrichment?.provider || "MedicareGuard CTI"}</p>
@@ -224,13 +224,13 @@ export default function ThreatDetailPage() {
               </div>
               <div className="mt-2 space-y-1.5">
                 {(enriched.intel_matches || []).map((match: any, index: number) => (
-                  <div key={index} className="flex items-center gap-2 rounded-lg border border-white/[0.04] px-2.5 py-1.5 text-[10px]">
+                  <div key={index} className="flex items-center gap-2 rounded-lg border border-white/[0.04] px-2.5 py-1.5 text-[11px]">
                     <Waypoints className="h-3 w-3 text-cyan-400" />
                     <span className="truncate font-mono text-slate-400">{match.indicator}</span>
                     <span className="ml-auto text-slate-600">{titleCase(match.type || match.ioc_type)}</span>
                   </div>
                 ))}
-                {!enriched.intel_matches?.length && <p className="text-[10px] text-slate-600">Không tìm thấy kết quả trùng khớp CTI bên ngoài nào cho chỉ báo này.</p>}
+                {!enriched.intel_matches?.length && <p className="text-[11px] text-slate-600">Không tìm thấy kết quả trùng khớp CTI bên ngoài nào cho chỉ báo này.</p>}
               </div>
             </Card>
           )}
@@ -292,7 +292,7 @@ export default function ThreatDetailPage() {
               {threat.status === "blocked" ? "Chỉ báo đã bị chặn" : "Chặn tại tường lửa"}
             </Button>
             <Button className="mt-2 w-full" icon={RefreshCw} onClick={enrich} loading={enriching}>Chạy lại làm giàu CTI</Button>
-            <Link href="/firewall" className="mt-2 flex items-center justify-center gap-1 text-[10px] text-slate-500 transition hover:text-brand-300">
+            <Link href="/firewall" className="mt-2 flex items-center justify-center gap-1 text-[11px] text-slate-500 transition hover:text-brand-300">
               Xem chính sách tường lửa <ArrowRight className="h-3 w-3" />
             </Link>
           </Card>
@@ -302,12 +302,12 @@ export default function ThreatDetailPage() {
             <div className="mt-2 space-y-2">
               {["Chặn chỉ báo tại biên", "Săn tìm IOC trên toàn bộ dữ liệu đo từ xa", "Cô lập tài sản bị ảnh hưởng và xoay vòng thông tin xác thực", "Cập nhật phát hiện và thông báo cho các bên liên quan"].map((step, index) => (
                 <div key={step} className="flex gap-2.5">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-brand-500/10 font-mono text-[9px] text-brand-300">{index + 1}</span>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-brand-500/10 font-mono text-[11px] text-brand-300">{index + 1}</span>
                   <p className="text-[10.5px] leading-relaxed text-slate-500">{step}</p>
                 </div>
               ))}
             </div>
-            <Link href="/playbooks" className="mt-3 flex items-center gap-1 text-[10px] text-brand-300/80 transition hover:text-brand-200">
+            <Link href="/playbooks" className="mt-3 flex items-center gap-1 text-[11px] text-brand-300/80 transition hover:text-brand-200">
               Mở thư viện cẩm nang <Layers className="h-3 w-3" />
             </Link>
           </Card>

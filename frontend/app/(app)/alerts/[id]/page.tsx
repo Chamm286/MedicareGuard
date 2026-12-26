@@ -21,7 +21,7 @@ import {
   Server,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
+  MessageSquareText,
   UserRound,
   Workflow,
 } from "lucide-react";
@@ -166,10 +166,10 @@ export default function AlertDetailPage() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-40 rounded-md" />
         <div className="grid gap-4 xl:grid-cols-3">
-          <Skeleton className="h-80 rounded-xl xl:col-span-2" />
-          <Skeleton className="h-80 rounded-xl" />
+          <Skeleton className="h-80 rounded-md xl:col-span-2" />
+          <Skeleton className="h-80 rounded-md" />
         </div>
       </div>
     );
@@ -186,7 +186,7 @@ export default function AlertDetailPage() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-[10px] text-slate-600">
+        <div className="flex items-center gap-2 text-[11px] text-slate-600">
           <Link href="/alerts" className="flex items-center gap-1 transition hover:text-brand-300">
             <ArrowLeft className="h-3 w-3" /> Hàng đợi cảnh báo
           </Link>
@@ -202,21 +202,21 @@ export default function AlertDetailPage() {
       </div>
 
       <Card className="mb-4 overflow-hidden">
-        <div className={cn("h-1 w-full", alert.severity === "critical" ? "bg-gradient-to-r from-critical via-rose-500 to-transparent" : alert.severity === "high" ? "bg-gradient-to-r from-high to-transparent" : "bg-gradient-to-r from-brand-500 to-transparent")} />
+        <div className={cn("h-1 w-full", alert.severity === "critical" ? "bg-critical" : alert.severity === "high" ? "bg-high" : "bg-brand-600")} />
         <div className="p-5">
           <div className="flex flex-wrap items-center gap-2">
             <SeverityBadge severity={alert.severity} />
             <StatusBadge status={alert.status} />
             <Badge>{alert.source || "cảm biến"}</Badge>
             {alert.country && <Badge>{countryFlag(alert.country_code)} {countryName(alert.country)}</Badge>}
-            <span className="ml-auto flex items-center gap-1.5 text-[10px] text-slate-600">
+            <span className="ml-auto flex items-center gap-1.5 text-[11px] text-slate-600">
               <Clock className="h-3 w-3" /> Phát hiện {formatDate(alert.detected_at)}
             </span>
           </div>
           <h1 className="mt-3 font-display text-xl font-semibold tracking-tight text-white md:text-2xl">{alert.title}</h1>
           <p className="mt-2 max-w-4xl text-[13px] leading-relaxed text-slate-400">{alert.description || "Không có mô tả cho phát hiện này."}</p>
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            {(alert.tags || []).map((tag: string) => <span key={tag} className="rounded-md border border-white/[0.06] bg-white/[0.03] px-2 py-0.5 font-mono text-[9px] text-slate-500">#{tag}</span>)}
+            {(alert.tags || []).map((tag: string) => <span key={tag} className="rounded-md border border-white/[0.06] bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] text-slate-500">#{tag}</span>)}
           </div>
         </div>
       </Card>
@@ -232,15 +232,15 @@ export default function AlertDetailPage() {
               <Crosshair className="h-4 w-4 text-brand-400" />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-white/[0.05] bg-gradient-to-br from-brand-500/[0.06] to-transparent p-3.5">
-                <p className="text-[9px] uppercase tracking-[0.16em] text-slate-600">Chiến thuật</p>
+              <div className="rounded-md border border-white/[0.05]  p-3.5">
+                <p className="text-[11px] tracking-normal text-slate-600">Chiến thuật</p>
                 <p className="mt-1 text-[13px] font-medium text-slate-200">{alert.mitre_tactic?.replace(/^(TA\d+)\s*/, "") || "Chưa ánh xạ"}</p>
-                <p className="mt-1 font-mono text-[9px] text-brand-300/80">{alert.mitre_tactic?.split(" ")[0] || "—"}</p>
+                <p className="mt-1 font-mono text-[11px] text-brand-300/80">{alert.mitre_tactic?.split(" ")[0] || "—"}</p>
               </div>
-              <div className="rounded-xl border border-white/[0.05] bg-gradient-to-br from-cyan-500/[0.05] to-transparent p-3.5">
-                <p className="text-[9px] uppercase tracking-[0.16em] text-slate-600">Kỹ thuật</p>
+              <div className="rounded-md border border-white/[0.05]  p-3.5">
+                <p className="text-[11px] tracking-normal text-slate-600">Kỹ thuật</p>
                 <p className="mt-1 text-[13px] font-medium text-slate-200">{alert.mitre_technique?.replace(/^(T\d+\.?\d*)\s*/, "") || "Chưa ánh xạ"}</p>
-                <p className="mt-1 font-mono text-[9px] text-cyan-300/80">{alert.mitre_technique?.split(" ")[0] || "—"}</p>
+                <p className="mt-1 font-mono text-[11px] text-cyan-300/80">{alert.mitre_technique?.split(" ")[0] || "—"}</p>
               </div>
             </div>
           </Card>
@@ -256,10 +256,10 @@ export default function AlertDetailPage() {
 
             <div className="space-y-4 p-4">
               {entries.length === 0 && (
-                <div className="rounded-xl border border-dashed border-white/[0.06] px-4 py-8 text-center">
+                <div className="rounded-md border border-dashed border-white/[0.06] px-4 py-8 text-center">
                   <MessageSquare className="mx-auto h-5 w-5 text-slate-700" />
                   <p className="mt-2 text-xs text-slate-500">Chưa có biên bản điều tra</p>
-                  <p className="mt-0.5 text-[10px] text-slate-700">Thêm ghi chú đầu tiên để bắt đầu dòng thời gian của vụ việc.</p>
+                  <p className="mt-0.5 text-[11px] text-slate-700">Thêm ghi chú đầu tiên để bắt đầu dòng thời gian của vụ việc.</p>
                 </div>
               )}
               {entries.map((entry: any, index: number) => (
@@ -271,8 +271,8 @@ export default function AlertDetailPage() {
                   <div className="min-w-0 flex-1 pb-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-xs font-medium text-slate-300">{entry.actor || "Hệ thống"}</p>
-                      <Badge tone={entry.type === "comment" ? "info" : "low"} className="text-[8px]">{titleCase(entry.type)}</Badge>
-                      <span className="text-[9px] text-slate-700">{relativeTime(entry.created_at)}</span>
+                      <Badge tone={entry.type === "comment" ? "info" : "low"} className="text-[11px]">{titleCase(entry.type)}</Badge>
+                      <span className="text-[11px] text-slate-700">{relativeTime(entry.created_at)}</span>
                     </div>
                     <p className="mt-1 whitespace-pre-wrap text-[12px] leading-relaxed text-slate-500">{entry.message}</p>
                   </div>
@@ -283,7 +283,7 @@ export default function AlertDetailPage() {
             <form onSubmit={addComment} className="border-t border-white/[0.05] p-3">
               <Textarea value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Thêm ghi chú điều tra, bằng chứng hoặc các bước tiếp theo…" className="min-h-[74px] text-xs" disabled={!canWrite} />
               <div className="mt-2 flex items-center justify-between">
-                <span className="text-[9px] text-slate-700">Ghi chú được đính kèm vào dấu vết kiểm tra bất biến.</span>
+                <span className="text-[11px] text-slate-700">Ghi chú được đính kèm vào dấu vết kiểm tra bất biến.</span>
                 <Button size="sm" variant="primary" icon={Send} loading={posting} disabled={!comment.trim() || !canWrite}>Thêm ghi chú</Button>
               </div>
             </form>
@@ -292,31 +292,31 @@ export default function AlertDetailPage() {
           <Card className="p-4">
             <h2 className="font-display text-sm font-semibold text-slate-200">Bối cảnh tương quan</h2>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              <div className="flex items-center gap-3 rounded-xl border border-white/[0.05] bg-white/[0.02] p-3">
+              <div className="flex items-center gap-3 rounded-md border border-white/[0.05] bg-white/[0.02] p-3">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500/10 text-brand-300"><Globe2 className="h-4 w-4" /></span>
                 <div className="min-w-0">
-                  <p className="text-[9px] uppercase tracking-wider text-slate-600">IP nguồn</p>
+                  <p className="text-[11px] tracking-normal text-slate-600">IP nguồn</p>
                   <p className="truncate font-mono text-[11px] text-slate-300">{alert.source_ip || "nội bộ"}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 rounded-xl border border-white/[0.05] bg-white/[0.02] p-3">
+              <div className="flex items-center gap-3 rounded-md border border-white/[0.05] bg-white/[0.02] p-3">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-300"><Server className="h-4 w-4" /></span>
                 <div className="min-w-0">
-                  <p className="text-[9px] uppercase tracking-wider text-slate-600">Tài sản bị ảnh hưởng</p>
+                  <p className="text-[11px] tracking-normal text-slate-600">Tài sản bị ảnh hưởng</p>
                   <p className="truncate text-[11px] text-slate-300">{alert.asset_name || metadata.assetName || "Tài sản không xác định"}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 rounded-xl border border-white/[0.05] bg-white/[0.02] p-3">
+              <div className="flex items-center gap-3 rounded-md border border-white/[0.05] bg-white/[0.02] p-3">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-300"><Fingerprint className="h-4 w-4" /></span>
                 <div className="min-w-0">
-                  <p className="text-[9px] uppercase tracking-wider text-slate-600">Tác nhân đe dọa</p>
+                  <p className="text-[11px] tracking-normal text-slate-600">Tác nhân đe dọa</p>
                   <p className="truncate text-[11px] text-slate-300">{metadata.threatActor || alert.threat_name || "Không xác định nguồn"}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 rounded-xl border border-white/[0.05] bg-white/[0.02] p-3">
+              <div className="flex items-center gap-3 rounded-md border border-white/[0.05] bg-white/[0.02] p-3">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-300"><ShieldAlert className="h-4 w-4" /></span>
                 <div className="min-w-0">
-                  <p className="text-[9px] uppercase tracking-wider text-slate-600">Quy tắc phát hiện</p>
+                  <p className="text-[11px] tracking-normal text-slate-600">Quy tắc phát hiện</p>
                   <p className="truncate font-mono text-[11px] text-slate-300">{metadata.detectionRule || "—"}</p>
                 </div>
               </div>
@@ -336,38 +336,38 @@ export default function AlertDetailPage() {
             <ComplianceGauge score={alert.risk_score || 0} size={168} label="Điểm rủi ro" />
             <div className="mt-1 space-y-2.5">
               <div>
-                <div className="mb-1 flex items-center justify-between text-[10px]">
+                <div className="mb-1 flex items-center justify-between text-[11px]">
                   <span className="text-slate-600">Độ tin cậy phát hiện</span>
                   <span className="text-slate-400">{alert.confidence}%</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
-                  <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-cyan-400" style={{ width: `${alert.confidence}%` }} />
+                  <div className="h-full rounded-full bg-brand-600" style={{ width: `${alert.confidence}%` }} />
                 </div>
               </div>
               <KeyValue label="Đã giải quyết tại" value={alert.resolved_at ? formatDate(alert.resolved_at) : "Chưa xử lý"} />
               <KeyValue label="Tạo" value={formatDate(alert.created_at)} />
             </div>
-            <Button variant="primary" className="mt-3 w-full" icon={analyzing ? undefined : Sparkles} loading={analyzing} onClick={runAnalysis}>
+            <Button variant="primary" className="mt-3 w-full" icon={analyzing ? undefined : MessageSquareText} loading={analyzing} onClick={runAnalysis}>
               Chạy phân loại AI
             </Button>
           </Card>
 
           {analysis && (
-            <Card className="border-brand-400/20 bg-gradient-to-b from-brand-500/[0.05] to-transparent p-4">
+            <Card className="border-brand-400/20  p-4">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300"><Sparkles className="h-3.5 w-3.5" /></span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300"><MessageSquareText className="h-3.5 w-3.5" /></span>
                 <h2 className="font-display text-sm font-semibold text-slate-200">Phân loại AI</h2>
                 <Badge tone="info" className="ml-auto">{analysis.risk_score} rủi ro</Badge>
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-slate-400">{analysis.summary}</p>
-              <div className="mt-2 flex items-center gap-3 text-[9px] text-slate-600">
+              <div className="mt-2 flex items-center gap-3 text-[11px] text-slate-600">
                 <span>Độ tin cậy {analysis.confidence}%</span>
                 <span>·</span>
                 <span>Ngăn chặn ≈ {analysis.containment_eta_minutes}m</span>
               </div>
-              <p className="mt-3 text-[9px] uppercase tracking-[0.14em] text-slate-600">Có khả năng tác động</p>
+              <p className="mt-3 text-[11px] tracking-normal text-slate-600">Có khả năng tác động</p>
               <p className="mt-0.5 text-[11px] text-amber-200/80">{analysis.likely_impact}</p>
-              <p className="mt-3 text-[9px] uppercase tracking-[0.14em] text-slate-600">Hành động được đề xuất</p>
+              <p className="mt-3 text-[11px] tracking-normal text-slate-600">Hành động được đề xuất</p>
               <ul className="mt-1.5 space-y-1.5">
                 {(analysis.recommended_actions || []).map((action: string, index: number) => (
                   <li key={index} className="flex gap-2 text-[11px] leading-relaxed text-slate-400">
@@ -398,7 +398,7 @@ export default function AlertDetailPage() {
                 <Button size="sm" onClick={() => updateStatus("contained")} disabled={!canWrite || updating}>Cô lập</Button>
               </div>
               <Button size="sm" variant="danger" className="w-full" icon={ShieldCheck} onClick={() => setResolveOpen(true)} disabled={!canWrite}>Giải quyết cảnh báo</Button>
-              {!canWrite && <p className="text-center text-[9px] text-slate-700">Vai trò chỉ đọc. Yêu cầu một nhà phân tích hành động.</p>}
+              {!canWrite && <p className="text-center text-[11px] text-slate-700">Vai trò chỉ đọc. Yêu cầu một nhà phân tích hành động.</p>}
             </div>
           </Card>
 
@@ -411,7 +411,7 @@ export default function AlertDetailPage() {
               <Badge tone="info">{workflows.data?.data?.length || 0} gợi ý</Badge>
             </div>
             {workflowRun && (
-              <div className="mt-3 rounded-xl border border-emerald-400/25 bg-emerald-500/[0.06] p-2.5 text-[9.5px]">
+              <div className="mt-3 rounded-md border border-emerald-400/25 bg-emerald-500/[0.06] p-2.5 text-[9.5px]">
                 <p className="flex items-center gap-1.5 font-semibold text-emerald-200"><CheckCircle2 className="h-3 w-3" /> {workflowRun.workflowName || workflowRun.name}: {workflowRun.dispatched ? "đã gửi tới n8n" : "đã xếp hàng"}</p>
                 <p className="mt-1 truncate font-mono text-[8.5px] text-emerald-100/70">execution {workflowRun.executionId}</p>
                 <div className="mt-1.5 flex flex-wrap gap-2">
@@ -421,20 +421,20 @@ export default function AlertDetailPage() {
               </div>
             )}
             <div className="mt-3 space-y-2">
-              {workflows.loading && !workflows.data && Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} className="h-16 rounded-xl" />)}
+              {workflows.loading && !workflows.data && Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} className="h-16 rounded-md" />)}
               {(workflows.data?.data || []).slice(0, 5).map((workflow: any) => (
-                <div key={workflow.id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 transition hover:border-brand-400/25 hover:bg-brand-500/[0.04]">
+                <div key={workflow.id} className="rounded-md border border-white/[0.06] bg-white/[0.02] p-2.5 transition hover:border-brand-400/25 hover:bg-brand-500/[0.04]">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <Link href={`/automation/${workflow.id}`} className="truncate text-[11px] font-semibold text-slate-200 hover:text-brand-200">{workflow.name}</Link>
-                      <p className="mt-0.5 text-[9px] leading-relaxed text-slate-500">{workflow.reason}</p>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">{workflow.reason}</p>
                     </div>
-                    {typeof workflow.priority === "number" && <span className="shrink-0 rounded-md border border-white/[0.06] px-1.5 py-0.5 font-mono text-[8px] text-slate-500">P{workflow.priority}</span>}
+                    {typeof workflow.priority === "number" && <span className="shrink-0 rounded-md border border-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-slate-500">P{workflow.priority}</span>}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-md bg-white/[0.04] px-1.5 py-0.5 text-[8px] text-slate-500">{workflow.nodeCount} nút</span>
-                    <span className="rounded-md bg-violet-500/10 px-1.5 py-0.5 text-[8px] text-violet-300">{workflow.aiAgentCount} AI Agent</span>
-                    <code className="truncate font-mono text-[8px] text-cyan-200/60">{workflow.webhook}</code>
+                    <span className="rounded-md bg-white/[0.04] px-1.5 py-0.5 text-[11px] text-slate-500">{workflow.nodeCount} nút</span>
+                    <span className="rounded-md bg-violet-500/10 px-1.5 py-0.5 text-[11px] text-violet-300">{workflow.aiAgentCount} AI Agent</span>
+                    <code className="truncate font-mono text-[11px] text-cyan-200/60">{workflow.webhook}</code>
                     <div className="ml-auto flex items-center gap-1.5">
                       <a href={workflow.n8nUrl} target="_blank" rel="noreferrer" className="rounded-lg border border-white/[0.06] p-1.5 text-slate-500 transition hover:border-cyan-400/30 hover:text-cyan-200" title="Mở trong n8n UI"><ExternalLink className="h-3 w-3" /></a>
                       <Button size="sm" variant="primary" icon={Play} loading={runningWorkflow === workflow.id} disabled={Boolean(runningWorkflow)} onClick={() => runPlaybook(workflow)}>Run playbook</Button>
@@ -443,9 +443,9 @@ export default function AlertDetailPage() {
                 </div>
               ))}
               {!workflows.loading && !(workflows.data?.data || []).length && (
-                <div className="rounded-xl border border-dashed border-white/[0.07] p-4 text-center">
+                <div className="rounded-md border border-dashed border-white/[0.07] p-4 text-center">
                   <Workflow className="mx-auto h-5 w-5 text-slate-700" />
-                  <p className="mt-2 text-[10px] text-slate-500">Chưa có workflow gợi ý cho cảnh báo này.</p>
+                  <p className="mt-2 text-[11px] text-slate-500">Chưa có workflow gợi ý cho cảnh báo này.</p>
                   <Link href="/automation" className="mt-1 inline-block text-[9.5px] text-brand-300 hover:underline">Xem tất cả workflow →</Link>
                 </div>
               )}
@@ -455,7 +455,7 @@ export default function AlertDetailPage() {
           <Card className="p-4">
             <h2 className="font-display text-sm font-semibold text-slate-200">Liên kết</h2>
             <div className="mt-2">
-              <KeyValue label="ID cảnh báo" value={<span className="font-mono text-[10px]">{String(alert.id).slice(0, 18)}…</span>} />
+              <KeyValue label="ID cảnh báo" value={<span className="font-mono text-[11px]">{String(alert.id).slice(0, 18)}…</span>} />
               <KeyValue label="Mối đe dọa" value={alert.threat_name ? <Link href={`/threats/${alert.threat_id}`} className="text-brand-300 hover:underline">{alert.threat_name}</Link> : "—"} />
               <KeyValue label="Tài sản" value={alert.asset_name ? <Link href={`/assets/${alert.asset_id}`} className="text-brand-300 hover:underline">{alert.asset_name}</Link> : "—"} />
               <KeyValue label="IP tài sản" value={alert.asset_ip || "—"} mono />
@@ -491,10 +491,10 @@ export default function AlertDetailPage() {
               <button
                 key={option.value}
                 onClick={() => setResolution(option.value)}
-                className={cn("rounded-xl border p-3 text-left transition", resolution === option.value ? "border-brand-400/40 bg-brand-500/10" : "border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04]")}
+                className={cn("rounded-md border p-3 text-left transition", resolution === option.value ? "border-brand-400/40 bg-brand-500/10" : "border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04]")}
               >
                 <p className="text-xs font-medium text-slate-200">{option.label}</p>
-                <p className="mt-0.5 text-[10px] text-slate-600">{option.hint}</p>
+                <p className="mt-0.5 text-[11px] text-slate-600">{option.hint}</p>
               </button>
             ))}
           </div>
